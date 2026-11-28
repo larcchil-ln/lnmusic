@@ -3620,6 +3620,8 @@
         if (window.lnDrawRecv) window.lnDrawRecv(data, senderConn);
       } else if (data.type === 'FLAPPY') {
         if (window.lnFlappyRecv) window.lnFlappyRecv(data, senderConn);
+      } else if (data.type === 'PERNAH') {
+        if (window.lnPernahRecv) window.lnPernahRecv(data, senderConn);
       } else if (data.type === 'LYR_OFFSET') {
         lyrApplyRemote(data.id, +data.offset);
       } else if (data.type === 'MEMBERS') {
@@ -6461,6 +6463,7 @@
   <script src="./ln-game.js"></script>
   <script src="./ln-draw.js"></script>
   <script src="./ln-flappy.js"></script>
+  <script src="./ln-pernah.js"></script>
   <script src="./ln-desktop.js"></script>
   <script src="./ln-trending.js"></script>
   <script src="./ln-playlist-plus.js"></script>

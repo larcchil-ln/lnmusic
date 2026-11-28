@@ -408,7 +408,7 @@
   function openGame(autoAccept) {
     S.open = true; ui.classList.add('on'); fit(); if (S.phase === 'end' && !S.invite && !inMatch()) { /* tetap tampilkan hasil */ }
     if (S.phase !== 'idle' && S.phase !== 'end' && S.phase !== 'wait' && S.phase !== 'joining' && !inMatch()) S.phase = 'idle';
-    renderOv(); if (autoAccept && S.invite && S.phase === 'idle') accept();
+    renderOv(); if (autoAccept && S.invite && (S.phase === 'idle' || S.phase === 'end')) accept();
   }
   function closeGame(force) {
     if (!S.open) return;
