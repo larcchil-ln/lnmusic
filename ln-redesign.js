@@ -184,17 +184,28 @@
       document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target) || (e.target.closest && e.target.closest('.lr-menu button'))) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
     }
 
-    // Tab Chat / Lagu (layar < 1024px)
+    // Tab Chat / Semua game. "Lagu & Antrean" kini ada di bawah chat (satu halaman, tinggal gulir)
     var voice = $('tg-voice');
     if (voice) {
       var tabs = document.createElement('div'); tabs.id = 'lr-tabs'; tabs.setAttribute('role', 'tablist');
-      tabs.innerHTML = '<button type="button" role="tab" data-p="chat" aria-selected="true">Chat</button><button type="button" role="tab" data-p="queue" aria-selected="false">Lagu &amp; Antrean</button>';
+      tabs.innerHTML = '<button type="button" role="tab" data-p="chat" aria-selected="true">Chat</button>' +
+        '<button type="button" role="tab" data-p="game" aria-selected="false">Semua game<em id="lr-gn" hidden></em><i class="lr-dot" hidden></i></button>';
       tabs.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-p]'); if (!b) return;
-        area.classList.toggle('lr-pane-chat', b.dataset.p === 'chat'); area.classList.toggle('lr-pane-queue', b.dataset.p === 'queue');
+        area.classList.toggle('lr-pane-chat', b.dataset.p === 'chat'); area.classList.toggle('lr-pane-game', b.dataset.p === 'game');
         tabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
       });
       voice.parentNode.insertBefore(tabs, voice);
+
+      // Bagian Lagu & Antrean: cari lagu, antrean, putar lewat link (id elemen lama tetap sama)
+      var oldT = area.querySelector('.tg-section-title'), srch = $('room-search-main'), lnk = area.querySelector('.tg-link');
+      if (srch && lnk) {
+        var sec = document.createElement('section'); sec.id = 'lr-songs';
+        sec.innerHTML = '<div class="lr-sh"><span class="lr-sh-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>' +
+          '<div><b>Lagu &amp; Antrean</b><small>Cari lagu, tambah ke antrean, atau putar lewat link</small></div></div>';
+        voice.insertAdjacentElement('afterend', sec); sec.appendChild(srch); sec.appendChild(lnk);
+        if (oldT) oldT.style.display = 'none';
+      }
     }
 
     // Latar blur dari cover lagu + avatar berdenyut saat lagu diputar

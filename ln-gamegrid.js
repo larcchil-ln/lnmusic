@@ -50,11 +50,11 @@
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a0f1f"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg5)"/>' +
       '<g opacity=".18" fill="#fff"><circle cx="30" cy="170" r="50"/><circle cx="300" cy="24" r="44"/></g>' +
-      '<g transform="translate(160 104)"><circle r="80" fill="#1f1f23"/><circle r="72" fill="#1c1c1f"/><path d="M-72 0 A72 72 0 0 1 72 0 Z" fill="#f4f4f5"/>' +
-      '<path d="M-14 -78 h28 l-14 -22z" fill="#fff"/><circle r="20" fill="#1a1a1d" stroke="#2c2c33" stroke-width="4"/></g>' +
-      T(160, 78, 26, '💭') + T(160, 150, 26, '🔥') + T(160, 112, 18, '❤️') +
-      '<text x="160" y="58" font-size="14" font-weight="800" text-anchor="middle" fill="#111" font-family="system-ui,sans-serif">JUJUR</text>' +
-      '<text x="160" y="134" font-size="13" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">TANTANGAN</text>' +
+      '<g transform="translate(160 106)"><circle r="82" fill="#1f1f23"/><circle r="74" fill="#1c1c1f"/><path d="M-74 0 A74 74 0 0 1 74 0 Z" fill="#f4f4f5"/>' +
+      '<path d="M-13 -80 h26 l-13 -20z" fill="#fff"/><circle r="15" fill="#1a1a1d" stroke="#2c2c33" stroke-width="3"/></g>' +
+      T(160, 72, 24, '💭') + T(160, 160, 24, '🔥') + T(160, 118, 13, '❤️') +
+      '<text x="160" y="90" font-size="12" font-weight="800" text-anchor="middle" fill="#111" font-family="system-ui,sans-serif">JUJUR</text>' +
+      '<text x="160" y="137" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">TANTANGAN</text>' +
       T(34, 40, 24, '💗', -10) + T(288, 168, 22, '✨') + '</svg>',
     'pb-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset="1" stop-color="#ffc3df"/></linearGradient></defs>' +
@@ -71,45 +71,45 @@
   // ---------- gaya ----------
   const css = document.createElement('style');
   css.textContent = `
-  #lnGG{display:flex;flex-direction:column;gap:12px}
-  #lnGG .gg-head{display:flex;align-items:center;gap:10px;padding:0 2px}
-  #lnGG .gg-head h2{font-size:1.15rem;font-weight:800;color:#fff;letter-spacing:.005em}
-  #lnGG .gg-n{padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);font-size:.74rem;font-weight:800;color:#d7d7de}
-  #lnGG .gg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,250px));gap:14px;justify-content:start;align-items:start}
-  #lnGG .gg-grid>div[id$="-card"]{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;gap:9px;padding:8px 8px 10px;border-radius:22px;background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:2px solid rgba(var(--gg-c),.45);box-shadow:0 10px 30px -18px rgba(var(--gg-c),.7);transition:transform .18s ease,box-shadow .18s ease;min-width:0}
-  #lnGG .gg-grid>div[id$="-card"]:hover{transform:translateY(-3px);box-shadow:0 16px 34px -16px rgba(var(--gg-c),.9)}
-  #lnGG .gg-grid>div[id$="-card"].pulse{animation:ggPulse 1.1s ease-in-out infinite}
-  @keyframes ggPulse{50%{box-shadow:0 0 0 6px rgba(var(--gg-c),.25)}}
+  #lnGG{display:block}
+  #lnGG .gg-head{display:none}
+  #lnGG .gg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+  @media (min-width:620px){#lnGG .gg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+  @media (min-width:1100px){#lnGG .gg-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  #lnGG .gg-grid>div[id$="-card"]{position:relative;display:flex;flex-direction:column;gap:0;padding:0;border-radius:20px;overflow:hidden;background:#101014;border:1px solid rgba(var(--gg-c),.38);min-width:0;contain:layout paint style;transition:transform .15s ease,border-color .15s ease}
+  #lnGG .gg-grid>div[id$="-card"]:active{transform:scale(.985)}
+  @media (hover:hover){#lnGG .gg-grid>div[id$="-card"]:hover{border-color:rgba(var(--gg-c),.8)}}
+  #lnGG .gg-grid>div[id$="-card"].pulse{border-color:#f59e0b}
   #lnGG .gg-grid>div[id$="-card"] .ic{display:none}
-  #lnGG .gg-cover{position:relative;flex:0 0 100%;aspect-ratio:16/10;border-radius:15px;overflow:hidden;background:#111}
+  #lnGG .gg-cover{position:relative;flex:0 0 auto;width:100%;aspect-ratio:16/10;overflow:hidden;background:#111;cursor:pointer}
   #lnGG .gg-cover svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-  #lnGG .gg-badge{position:absolute;top:8px;left:8px;padding:4px 10px;border-radius:999px;font-size:.62rem;font-weight:900;letter-spacing:.07em;color:#fff;background:#e11d48;box-shadow:0 4px 12px -4px rgba(0,0,0,.5);display:none}
+  #lnGG .gg-cover::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,rgba(16,16,20,.9));pointer-events:none}
+  #lnGG .gg-badge{position:absolute;z-index:2;top:8px;left:8px;padding:4px 10px;border-radius:999px;font-size:.62rem;font-weight:900;letter-spacing:.07em;color:#fff;background:#e11d48;display:none}
   #lnGG .gg-badge.on{display:block}
-  #lnGG .gg-badge.live{background:#16a34a}#lnGG .gg-badge.inv{background:#f59e0b;color:#2b1700;animation:ggBlink 1s ease-in-out infinite}
-  @keyframes ggBlink{50%{transform:scale(1.06)}}
-  #lnGG .gg-grid>div[id$="-card"] .tx{flex:1 1 0;min-width:0;padding:0 2px}
-  #lnGG .gg-grid>div[id$="-card"] .tx b{font-size:.95rem;font-weight:800;line-height:1.25;color:#fff;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  #lnGG .gg-meta{display:block;margin-top:3px;font-size:.7rem;font-weight:600;color:#a9a9b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #lnGG .gg-grid>div[id$="-card"] .tx small{display:none;margin-top:5px;font-size:.7rem;line-height:1.35;color:#ffd9e8}
+  #lnGG .gg-badge.live{background:#16a34a}
+  #lnGG .gg-badge.inv{background:#f59e0b;color:#2b1700}
+  #lnGG .gg-grid>div[id$="-card"] .tx{flex:1 1 auto;min-width:0;padding:10px 12px 0}
+  #lnGG .gg-grid>div[id$="-card"] .tx b{display:block;font-size:.95rem;font-weight:800;line-height:1.25;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #lnGG .gg-meta{display:block;margin-top:2px;font-size:.72rem;font-weight:600;color:#9a9aa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lnGG .gg-grid>div[id$="-card"] .tx small{display:none;margin-top:5px;font-size:.72rem;line-height:1.35;color:#ffd9e8}
   #lnGG .gg-grid>div[id$="-card"].gg-live .tx small{display:block}
-  #lnGG .gg-grid>div[id$="-card"] button{flex:none;align-self:flex-end;height:34px;padding:0 15px;font-size:.76rem}
-  @media (max-width:560px){
-    #lnGG .gg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    #lnGG .gg-grid>div[id$="-card"]{padding:6px 6px 9px;border-radius:18px}
-    #lnGG .gg-cover{border-radius:12px}
-    #lnGG .gg-grid>div[id$="-card"] .tx{flex:0 0 100%}
-    #lnGG .gg-grid>div[id$="-card"] button{flex:1 1 100%;align-self:stretch}
-  }`;
+  #lnGG .gg-grid>div[id$="-card"] button{flex:none;align-self:stretch;height:40px;margin:10px 12px 12px;padding:0 14px;font-size:.82rem;touch-action:manipulation}
+  `;
   document.head.appendChild(css);
 
   // ---------- susun ----------
-  let wrap = null, grid = null;
+  let wrap = null, grid = null, lastN = -1, lastInv = null, lastSig = '';
   function ensureWrap(ra) {
-    if (wrap && wrap.isConnected) return true;
-    const first = ra.firstElementChild; if (!first) return false;
+    if (wrap && wrap.isConnected) { if (wrap.parentNode !== ra) ra.appendChild(wrap); return true; }
     wrap = document.createElement('section'); wrap.id = 'lnGG';
     wrap.innerHTML = '<div class="gg-head"><h2>Semua game</h2><span class="gg-n" id="gg-n">0</span></div><div class="gg-grid" id="gg-grid"></div>';
-    first.insertAdjacentElement('afterend', wrap); grid = $('gg-grid'); return true;
+    ra.appendChild(wrap); grid = $('gg-grid');
+    // ketuk cover = tekan tombol game (lebih mudah di HP/tablet)
+    grid.addEventListener('click', e => {
+      const cv = e.target.closest('.gg-cover'); if (!cv) return;
+      const b = cv.parentElement.querySelector('button'); if (b) b.click();
+    });
+    return true;
   }
   function decorate(card, g) {
     if (card.dataset.gg) return; card.dataset.gg = '1';
@@ -119,30 +119,36 @@
     card.insertBefore(cover, card.firstChild);
     const b = card.querySelector('.tx b'); if (b) b.insertAdjacentHTML('afterend', '<span class="gg-meta">' + g.meta + '</span>');
   }
+  const setCls = (el, c, on) => { if (el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); };
+  const setTxt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function status(card, g) {
     const bd = card.querySelector('.gg-badge'), sm = card.querySelector('small'), bt = card.querySelector('button');
     const txt = sm ? sm.textContent : '', btn = bt ? bt.textContent.trim() : '';
     const inv = /mengajak|ajakan/i.test(txt) || btn === 'Gabung', run = !inv && (btn === 'Lanjut' || /sedang berjalan/i.test(txt)), busy = !inv && !run && /lagi (main|foto)|tunggu/i.test(txt);
-    card.classList.toggle('gg-live', inv || run || busy);
-    if (!bd) return;
-    bd.classList.toggle('inv', inv); bd.classList.toggle('live', run || busy);
-    if (inv) { bd.textContent = 'AJAKAN MASUK!'; bd.classList.add('on'); }
-    else if (run) { bd.textContent = 'SEDANG MAIN'; bd.classList.add('on'); }
-    else if (busy) { bd.textContent = 'TEMAN MAIN'; bd.classList.add('on'); }
-    else { bd.textContent = g.badge; bd.classList.toggle('on', !!g.badge); }
+    setCls(card, 'gg-live', inv || run || busy);
+    if (bd) {
+      setCls(bd, 'inv', inv); setCls(bd, 'live', run || busy);
+      if (inv) { setTxt(bd, 'AJAKAN MASUK!'); setCls(bd, 'on', true); }
+      else if (run) { setTxt(bd, 'SEDANG MAIN'); setCls(bd, 'on', true); }
+      else if (busy) { setTxt(bd, 'TEMAN MAIN'); setCls(bd, 'on', true); }
+      else { setTxt(bd, g.badge); setCls(bd, 'on', !!g.badge); }
+    }
+    return inv;
   }
   function tick() {
-    const ra = $('room-active-area'); if (!ra || !ra.firstElementChild) return;
+    if (document.hidden) return;                                   // tab browser/app di latar: tidak perlu kerja
+    const ra = $('room-active-area'); if (!ra || ra.classList.contains('hidden') || !ra.firstElementChild) return;
     const present = GAMES.filter(g => $(g.id)); if (!present.length) return;
     if (!ensureWrap(ra)) return;
-    // pastikan wrap tepat setelah header
-    if (wrap.previousElementSibling !== ra.firstElementChild) ra.firstElementChild.insertAdjacentElement('afterend', wrap);
+    let anyInv = false;
     present.forEach((g, i) => {
       const c = $(g.id); decorate(c, g);
       if (c.parentElement !== grid || grid.children[i] !== c) grid.insertBefore(c, grid.children[i] || null);
-      status(c, g);
+      if (status(c, g)) anyInv = true;
     });
-    $('gg-n').textContent = String(present.length);
+    const n = present.length;
+    if (n !== lastN) { lastN = n; setTxt($('gg-n'), String(n)); const t = $('lr-gn'); if (t) { t.textContent = String(n); t.hidden = false; } }
+    if (anyInv !== lastInv) { lastInv = anyInv; const d = document.querySelector('#lr-tabs .lr-dot'); if (d) d.hidden = !anyInv; }
   }
-  setInterval(tick, 700); tick();
+  setInterval(tick, 1000); tick();
 })();

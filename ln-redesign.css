@@ -151,14 +151,7 @@ html #active-room-id-badge { font-family: ui-monospace, monospace; letter-spacin
 .lr-menu #btn-leave-room { color: #fda4af !important; }
 html #tab-together .tg-sub, html #tab-together .tg-hint { display: none; }
 html #tab-together .tg-card { background: rgba(21, 21, 26, .66) !important; border-color: rgba(255, 255, 255, .08) !important; backdrop-filter: blur(14px); }
-#lr-tabs { display: none; }
-@media (max-width: 1023.98px) {
-  #lr-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); }
-  #lr-tabs button { flex: 1; height: 40px; border-radius: 999px; font-size: .9rem; font-weight: 700; color: #a1a1b5; transition: background .2s, color .2s; }
-  #lr-tabs button[aria-selected="true"] { color: #04210f; background: var(--lr-grad); }
-  .lr-room.lr-pane-chat .tg-section-title, .lr-room.lr-pane-chat #room-search-main, .lr-room.lr-pane-chat .tg-link { display: none !important; }
-  .lr-room.lr-pane-queue .tg-chat { display: none !important; }
-}
+/* (aturan tab & pane room ada di bagian "Room v2" paling bawah file ini) */
 @media (prefers-reduced-motion: no-preference) {
   .lr-room.lr-playing .seat .ring { animation: lrPulse 1.7s ease-in-out infinite; }
   .lr-room.lr-playing .seat:nth-child(2n) .ring { animation-delay: -.6s; }
@@ -222,3 +215,51 @@ html #room-setup-area > div:not(#lr-start) { display: none !important; }
 #lr-create, #lr-go, #lr-kita-card form button[type=submit] { transition: transform .12s, opacity .15s, filter .15s; touch-action: manipulation; }
 #lr-create:active, #lr-go:not(:disabled):active, #lr-kita-card form button[type=submit]:active { transform: scale(.96); filter: brightness(1.08); }
 #lr-kita-card form button[type=submit]:disabled { opacity: .7; }
+
+
+/* =====================================================================
+   Room v2: tab Chat / Semua game, Lagu & Antrean di bawah chat, ringan (tanpa blur berat)
+   ===================================================================== */
+/* Susunan kolom tunggal; urutan diatur lewat "order" supaya game tampil paling atas di tab Semua game */
+html #room-active-area.lr-room:not(.hidden) { display: flex !important; flex-direction: column; gap: 14px; }
+html #room-active-area.lr-room > * { margin: 0 !important; }
+html #room-active-area::before { display: none !important; }          /* blur 64px seluas layar = penyebab lag di tablet */
+html.ln-ui #ln-appbar { z-index: 45 !important; }                      /* konten room tidak boleh menimpa bar atas */
+
+#lr-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #101014; border: 1px solid rgba(255, 255, 255, .08); }
+#lr-tabs button { flex: 1; height: 44px; border-radius: 999px; font-size: .92rem; font-weight: 700; color: #a1a1b5; transition: background .2s, color .2s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; position: relative; touch-action: manipulation; }
+#lr-tabs button[aria-selected="true"] { color: #04210f; background: var(--lr-grad); }
+#lr-tabs em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: .72rem; font-weight: 800; display: inline-grid; place-items: center; background: rgba(255, 255, 255, .12); color: #e4e4ee; }
+#lr-tabs em[hidden], #lr-tabs .lr-dot[hidden] { display: none; }
+#lr-tabs button[aria-selected="true"] em { background: rgba(4, 33, 15, .16); color: #04210f; }
+#lr-tabs .lr-dot { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; animation: lrDot 1.4s ease-out infinite; }
+@keyframes lrDot { 0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .65); } 70%, 100% { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0); } }
+
+/* Tab Chat: voice room + chat, lalu Lagu & Antrean di bawahnya */
+.lr-room.lr-pane-chat #lnGG { display: none !important; }
+.tg-chat { min-height: 0 !important; max-height: none !important; height: clamp(21rem, 56dvh, 34rem); }
+@media (min-width: 1024px) { .tg-chat { height: auto; min-height: 33rem !important; max-height: 42rem !important; } }
+
+/* Tab Semua game: game dulu, voice room ringkas di bawahnya */
+.lr-room.lr-pane-game #lnGG { order: 1; }
+.lr-room.lr-pane-game #tg-voice { order: 2; }
+.lr-room.lr-pane-game .tg-chat, .lr-room.lr-pane-game #lr-songs, .lr-room.lr-pane-game .tg-voice-head { display: none !important; }
+.lr-room.lr-pane-game #tg-voice { padding: .9rem !important; }
+
+/* Bagian Lagu & Antrean */
+#lr-songs { display: flex; flex-direction: column; gap: 12px; content-visibility: auto; contain-intrinsic-size: auto 640px; }
+#lr-songs .lr-sh { display: flex; align-items: center; gap: 12px; padding: 4px 2px 0; }
+#lr-songs .lr-sh-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(34, 211, 106, .14); border: 1px solid rgba(34, 211, 106, .3); color: #4ade80; }
+#lr-songs .lr-sh-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#lr-songs .lr-sh b { display: block; font-size: 1.12rem; font-weight: 800; color: #fff; letter-spacing: -.01em; }
+#lr-songs .lr-sh small { display: block; margin-top: 1px; font-size: .76rem; color: #8d8d9a; line-height: 1.35; }
+#lr-songs #room-search-main, #lr-songs .tg-link { display: block; }
+#lr-songs .tg-link { display: flex; }
+#lr-songs .tg-link-title { font-size: 1rem; }
+#lr-songs .tg-link .tg-sub { display: block; font-size: .78rem; }
+@media (max-width: 1023.98px) { #lr-songs .tg-link { flex-direction: column; } }
+
+/* Ringan: animasi cincin kursi tanpa animasi box-shadow (memicu repaint tiap frame) */
+.lr-room.lr-playing .seat .ring, .lr-room.lr-playing .seat:nth-child(2n) .ring, .lr-room.lr-playing .seat:nth-child(3n) .ring { animation: none !important; box-shadow: 0 0 0 2px rgba(34, 211, 106, .5); }
+#room-chat-messages { overscroll-behavior: contain; contain: content; }
