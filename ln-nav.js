@@ -154,6 +154,7 @@
   function toast(m) { try { showToast(m); } catch (e) {} }
   function closeTop() {
     try { if (window.lnPhotoBack && window.lnPhotoBack()) return true; } catch (e) {}
+    try { if (window.lnTodBack && window.lnTodBack()) return true; } catch (e) {}
     try { if (window.lnPernahBack && window.lnPernahBack()) return true; } catch (e) {}
     try { if (window.lnFlappyBack && window.lnFlappyBack()) return true; } catch (e) {}
     try { if (window.lnDrawBack && window.lnDrawBack()) return true; } catch (e) {}

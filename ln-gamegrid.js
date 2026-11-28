@@ -12,6 +12,7 @@
     { id: 'ld-card', meta: '10 menit · Suara nyala', col: '34,211,106', badge: '' },
     { id: 'fl-card', meta: '5 menit · Suara nyala', col: '255,150,215', badge: '' },
     { id: 'pn-card', meta: '5 menit · Suara nyala', col: '255,143,196', badge: '' },
+    { id: 'td-card', meta: '10 menit · Suara nyala', col: '255,138,92', badge: 'BARU' },
     { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' }
   ];
 
@@ -45,6 +46,16 @@
       '<g><rect x="120" y="108" width="182" height="54" rx="22" fill="#ffd6ea"/><path d="M270 160 L282 182 L250 162Z" fill="#ffd6ea"/>' +
       '<text x="211" y="142" font-size="21" font-weight="800" text-anchor="middle" fill="#6a1b9a" font-family="system-ui,sans-serif">Tidak Pernah 🙅</text></g>' +
       T(262, 52, 26, '💖', 12) + T(34, 150, 22, '💘', -10) + T(290, 104, 16, '✨') + '</svg>',
+    'td-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a0f1f"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg5)"/>' +
+      '<g opacity=".18" fill="#fff"><circle cx="30" cy="170" r="50"/><circle cx="300" cy="24" r="44"/></g>' +
+      '<g transform="translate(160 104)"><circle r="80" fill="#1f1f23"/><circle r="72" fill="#1c1c1f"/><path d="M-72 0 A72 72 0 0 1 72 0 Z" fill="#f4f4f5"/>' +
+      '<path d="M-14 -78 h28 l-14 -22z" fill="#fff"/><circle r="20" fill="#1a1a1d" stroke="#2c2c33" stroke-width="4"/></g>' +
+      T(160, 78, 26, '💭') + T(160, 150, 26, '🔥') + T(160, 112, 18, '❤️') +
+      '<text x="160" y="58" font-size="14" font-weight="800" text-anchor="middle" fill="#111" font-family="system-ui,sans-serif">JUJUR</text>' +
+      '<text x="160" y="134" font-size="13" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">TANTANGAN</text>' +
+      T(34, 40, 24, '💗', -10) + T(288, 168, 22, '✨') + '</svg>',
     'pb-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset="1" stop-color="#ffc3df"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg4)"/>' +
