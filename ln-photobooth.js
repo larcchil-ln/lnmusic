@@ -1,0 +1,537 @@
+/* LNMusic — Photobooth Berdua di dalam room Bareng.
+   Dua orang memakai kamera masing-masing, hitung mundur bareng, lalu foto kalian masuk ke satu strip/grid yang bisa disimpan.
+   - Grid bebas: kolom 1-4 x baris 1-4 (maks 16 frame), ada preset 1x4 strip, 2x2, 2x3, 3x3, 4x4.
+   - Mode "Selang-seling" (frame bergantian foto kamu & dia) atau "Satu frame berdua" (tiap frame berisi dua orang).
+   - 6 tema bingkai, 5 filter, pose acak lucu & romantis tiap jepretan.
+   - Foto dikirim lewat koneksi room (PeerJS) dalam potongan kecil: pesan type "PHOTO" otomatis diteruskan host.
+   - Video tidak pernah dikirim; hanya foto hasil jepretan yang dikirim ke pasangan. */
+(function () {
+  'use strict';
+  if (window.__lnPhoto) return; window.__lnPhoto = 1;
+
+  const $ = id => document.getElementById(id);
+  const peerOpen = () => { try { return connections.filter(c => c.open); } catch (e) { return []; } };
+  const myId = () => { try { return peer.id || ''; } catch (e) { return ''; } };
+  const myName = () => { try { return String(myDisplayName || 'Pemain').slice(0, 14); } catch (e) { return 'Pemain'; } };
+  const toast = t => { try { showToast(t); } catch (e) {} };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const send = m => { m.type = 'PHOTO'; m.from = myId(); peerOpen().forEach(c => { try { c.send(m); } catch (e) {} }); };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // ---------- data ----------
+  const CAP_W = 480, CAP_H = 640;          // ukuran foto lokal (3:4)
+  const NET_W = 300, NET_H = 400, NET_Q = 0.72, CHUNK = 7000;
+  const MAX_CELLS = 16, PAIR_MAX = 9;
+  const POSES = [
+    ['Senyum manis dulu 😊', 'smile'], ['Bikin hati pakai jari 🫶', 'heart'], ['Muka lucu! 🤪', 'silly'], ['Kiss jauh 😘', 'kiss'],
+    ['Pura-pura kaget 😲', 'shock'], ['Pose kucing 🐱', 'cat'], ['Tempel pipi ke layar 🥰', 'cheek'], ['Kedip satu mata 😉', 'wink'],
+    ['Tos jari bikin love ✌️', 'peace'], ['Peluk virtual 🤗', 'hug'], ['Pura-pura galau 🥺', 'sad'], ['Tunjuk ke pasangan 👉👈', 'point'],
+    ['Pose imut pegang pipi 🥹', 'cute'], ['Ketawa lepas! 😆', 'laugh'], ['Pose sok keren 😎', 'cool'], ['Mata berbinar 🤩', 'wow']
+  ];
+  const THEMES = {
+    blush:  { n: 'Pink Blush', e: '💗', bg: ['#ffe3ef', '#ffb7d3'], ink: '#8a1e4d', line: '#ffffff', st: ['💗', '✨', '🌸', '💖', '🎀'] },
+    berry:  { n: 'Strawberry Milk', e: '🍓', bg: ['#fff6f8', '#ffd9e0'], ink: '#c9184a', line: '#ff4d6d', st: ['🍓', '🤍', '🎀', '✨', '🍰'] },
+    night:  { n: 'Midnight Love', e: '🌙', bg: ['#1b1035', '#4a1f6e'], ink: '#ffd6f0', line: '#ffd6f0', st: ['🌙', '⭐', '💜', '✨', '🪐'] },
+    bear:   { n: 'Kawaii Bear', e: '🧸', bg: ['#fff4e1', '#ffe0b8'], ink: '#7a4a2b', line: '#ffffff', st: ['🧸', '🍯', '🤎', '🎀', '🐻'] },
+    sakura: { n: 'Sakura', e: '🌸', bg: ['#fde8f5', '#e4d4ff'], ink: '#7b3fa0', line: '#ffffff', st: ['🌸', '🦋', '💮', '✨', '🌷'] },
+    film:   { n: 'Retro Film', e: '🎞️', bg: ['#161616', '#2a2a2a'], ink: '#f4f1ea', line: '#f4f1ea', st: ['❤', '✦', '♡'], mono: true }
+  };
+  const FILTERS = {
+    normal:  { n: 'Normal', css: 'none', tint: null },
+    warm:    { n: 'Hangat', css: 'sepia(.25) saturate(1.2) brightness(1.05)', tint: 'rgba(255,170,90,.14)' },
+    pink:    { n: 'Pink Dream', css: 'sepia(.3) hue-rotate(-30deg) saturate(1.6) brightness(1.08)', tint: 'rgba(255,110,170,.2)' },
+    bw:      { n: 'Hitam Putih', css: 'grayscale(1) contrast(1.1)', tint: null, gray: true },
+    vintage: { n: 'Vintage', css: 'sepia(.5) contrast(.92) brightness(1.1) saturate(.85)', tint: 'rgba(190,140,80,.18)' }
+  };
+  const PRESETS = [[1, 4, 'Strip 1×4'], [2, 2, '2×2'], [2, 3, '2×3'], [3, 3, '3×3'], [4, 4, '4×4']];
+  const canFilter = (() => { try { return 'filter' in document.createElement('canvas').getContext('2d'); } catch (e) { return false; } })();
+  const isNative = () => { try { const c = window.Capacitor; return !!(c && ((c.isNativePlatform && c.isNativePlatform()) || (c.getPlatform && c.getPlatform() !== 'web'))); } catch (e) { return false; } };
+
+  const cellsOf = c => c.c * c.r;
+  const roundsOf = c => c.m === 'pair' ? cellsOf(c) : Math.ceil(cellsOf(c) / 2);
+  const cleanCfg = c => {
+    const o = { c: Math.min(4, Math.max(1, (c && c.c) | 0 || 2)), r: Math.min(4, Math.max(1, (c && c.r) | 0 || 2)), m: c && c.m === 'pair' ? 'pair' : 'alt', t: c && THEMES[c.t] ? c.t : 'blush', f: c && FILTERS[c.f] ? c.f : 'normal' };
+    const cap = o.m === 'pair' ? PAIR_MAX : MAX_CELLS;
+    while (o.c * o.r > cap) { if (o.c >= o.r) o.c--; else o.r--; }
+    return o;
+  };
+  const cfgText = c => c.c + '×' + c.r + ' · ' + (c.m === 'pair' ? 'satu frame berdua' : 'selang-seling') + ' · ' + THEMES[c.t].n;
+
+  // ---------- state ----------
+  const S = {
+    open: false, phase: 'idle',              // idle | wait | joining | cam | count | shot | reveal | next | end
+    ov: null, invite: null, opp: null, role: 0, names: ['', ''], cfg: cleanCfg({ c: 2, r: 2 }), seed: 0, poses: [],
+    r: 0, rounds: 0, photos: [], rx: {}, cdEnd: 0, shotAt: 0, revEnd: 0, nextAt: 0, camAt: 0,
+    meReady: 0, opReady: 0, lastMsg: 0, waitT: 0, joinT: 0, note: '', seen: {}, _n: -1, out: null, miss: 0, facing: 'user'
+  };
+  let stream = null;
+  const inGame = () => ['cam', 'count', 'shot', 'reveal', 'next'].indexOf(S.phase) >= 0;
+  const showStage = () => inGame();
+
+  // ---------- UI ----------
+  const css = document.createElement('style');
+  css.textContent = `
+  #pb{position:fixed;inset:0;z-index:2147482000;display:none;align-items:flex-start;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:radial-gradient(120% 90% at 50% 0%,#40152f 0%,#1b0a1a 52%,#0c050d 100%);color:#fff;font-family:inherit;-webkit-user-select:none;user-select:none;overflow:auto;-webkit-overflow-scrolling:touch}
+  #pb.on{display:flex}
+  .pb-box{width:min(100%,520px);display:flex;flex-direction:column;gap:12px;margin:auto 0}
+  .pb-top{display:flex;align-items:center;gap:10px}
+  .pb-top .t{flex:1;font-size:1.05rem;font-weight:800}
+  .pb-top .r{font-size:.78rem;font-weight:700;color:#ffc9a8;padding:5px 11px;border-radius:999px;background:rgba(255,150,100,.14);border:1px solid rgba(255,170,130,.3)}
+  .pb-x{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#fff;font-size:15px;cursor:pointer;padding:0}
+  .pb-card{position:relative;padding:20px 16px;border-radius:24px;background:linear-gradient(160deg,rgba(255,140,170,.16),rgba(255,180,120,.09));border:1px solid rgba(255,160,190,.28);box-shadow:0 18px 50px -20px rgba(255,110,150,.5);text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;overflow:hidden}
+  .pb-card h3{font-size:1.2rem;font-weight:800;line-height:1.4;color:#ffe3ee}
+  .pb-card p{font-size:.86rem;line-height:1.55;color:#dcc6cf;max-width:38ch}
+  .pb-tag{font-size:.7rem;font-weight:800;letter-spacing:.14em;color:#ffae9d}
+  .pb-btn{height:46px;padding:0 24px;border-radius:999px;border:0;font-weight:800;font-size:.9rem;color:#33121f;background:linear-gradient(100deg,#ff9ab8,#ffc59a);cursor:pointer}
+  .pb-btn.alt{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+  .pb-btn:disabled{opacity:.5}
+  .pb-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+  .pb-sec{width:100%;text-align:left;display:flex;flex-direction:column;gap:7px}
+  .pb-sec>b{font-size:.74rem;letter-spacing:.08em;color:#ffb9a6;font-weight:800}
+  .pb-chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}.pb-chips::-webkit-scrollbar{display:none}
+  .pb-chip{flex:none;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .pb-chip.on{background:linear-gradient(100deg,#ff8fb1,#ffc08f);color:#33121f;border-color:transparent}
+  .pb-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pb-step .g{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);flex:1;justify-content:space-between}
+  .pb-step .g small{font-size:.72rem;color:#d9c1ca}.pb-step .g strong{font-size:1.05rem;min-width:1.4ch;text-align:center}
+  .pb-step button{width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.1rem;font-weight:800;cursor:pointer;padding:0}
+  .pb-mini{display:grid;gap:4px;padding:8px;border-radius:14px;background:rgba(255,255,255,.06);justify-content:center}
+  .pb-mini i{display:block;border-radius:5px;background:linear-gradient(140deg,#ff9ab8,#ffc59a);opacity:.85}
+  .pb-sum{font-size:.78rem;color:#f1d4dc;font-weight:700}
+  /* stage */
+  .pb-stage{display:none;flex-direction:column;gap:10px}.pb-stage.on{display:flex}
+  .pb-pose{min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+  .pb-pose b{font-size:1.08rem;color:#ffe3ee}.pb-pose small{font-size:.74rem;color:#ffae9d;letter-spacing:.1em;font-weight:800}
+  .pb-cam{position:relative;width:100%;max-width:420px;margin:0 auto;aspect-ratio:3/4;max-height:58vh;border-radius:26px;overflow:hidden;background:#150912;border:2px solid rgba(255,170,200,.4);box-shadow:0 20px 60px -24px rgba(255,100,160,.7)}
+  .pb-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#150912}
+  .pb-cam video.mir{transform:scaleX(-1)}
+  .pb-cnt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7rem;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(255,80,140,.9);pointer-events:none}
+  .pb-cnt.pop{animation:pbPop .9s ease-out}
+  @keyframes pbPop{0%{transform:scale(1.8);opacity:0}25%{opacity:1}100%{transform:scale(.9);opacity:.2}}
+  .pb-fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.pb-fl.go{animation:pbFl .6s ease-out}
+  @keyframes pbFl{0%{opacity:.95}100%{opacity:0}}
+  .pb-msg{position:absolute;left:0;right:0;bottom:0;padding:12px;text-align:center;font-size:.82rem;font-weight:700;background:linear-gradient(0deg,rgba(20,6,16,.85),transparent);pointer-events:none}
+  .pb-rev{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;background:rgba(20,6,16,.88)}
+  .pb-rev.on{display:flex}
+  .pb-rev .pp{display:flex;gap:10px;width:100%;justify-content:center}
+  .pb-rev .pp div{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;align-items:center}
+  .pb-rev img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:3px solid #fff;box-shadow:0 10px 24px -8px #000;animation:pbIn .5s cubic-bezier(.2,1.4,.4,1)}
+  .pb-rev small{font-size:.72rem;color:#e8cbd5;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pb-rev .ok{font-size:1.1rem;font-weight:800;color:#ffd1e1}
+  @keyframes pbIn{0%{transform:scale(.6) rotate(-6deg);opacity:0}100%{transform:none;opacity:1}}
+  .pb-fx{position:absolute;bottom:-30px;font-size:22px;pointer-events:none;animation:pbUp 2.2s ease-out forwards}
+  @keyframes pbUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-360px) scale(1.2);opacity:0}}
+  .pb-info{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .pb-pill{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:.74rem;font-weight:700;color:#e8d3da}.pb-pill.ok{color:#8ef3c8}
+  .pb-flip{height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:.76rem;font-weight:700;cursor:pointer}
+  .pb-dots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}.pb-dots i{font-style:normal;font-size:14px;filter:grayscale(1) opacity(.35);transition:.3s}.pb-dots i.on{filter:none;transform:scale(1.15)}
+  /* hasil */
+  .pb-out{width:100%;display:flex;justify-content:center}
+  .pb-out canvas{max-width:100%;max-height:62vh;width:auto;height:auto;border-radius:12px;box-shadow:0 18px 40px -14px #000;background:#fff}
+  .pb-big{position:fixed;inset:0;z-index:2147482500;background:rgba(8,3,8,.96);display:none;flex-direction:column;align-items:center;gap:10px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));overflow:auto}
+  .pb-big.on{display:flex}.pb-big img{max-width:100%;border-radius:12px;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+  .pb-big p{font-size:.82rem;color:#f2d6df;text-align:center;max-width:36ch;line-height:1.5}
+  /* kartu di room */
+  #pb-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:linear-gradient(110deg,rgba(255,150,120,.2),rgba(255,120,170,.1));border:1px solid rgba(255,160,140,.38)}
+  #pb-card.pulse{animation:pbp 1.1s ease-in-out infinite}@keyframes pbp{50%{box-shadow:0 0 0 6px rgba(255,160,140,.2)}}
+  #pb-card .ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(120deg,#ff8a7a,#ff6fae)}
+  #pb-card .tx{flex:1;min-width:0}#pb-card .tx b{display:block;font-size:.95rem;color:#fff}#pb-card .tx small{display:block;margin-top:2px;font-size:.74rem;color:#a1a1ab;line-height:1.4}
+  #pb-card button{flex:none;height:38px;padding:0 18px;border-radius:999px;border:0;font-weight:800;font-size:.8rem;color:#33121f;background:linear-gradient(100deg,#ffa38f,#ffc2dd);cursor:pointer}`;
+  document.head.appendChild(css);
+
+  const ui = document.createElement('div');
+  ui.id = 'pb';
+  ui.innerHTML =
+    '<div class="pb-box"><div class="pb-top"><div class="t">📸 Photobooth Berdua</div><div class="r" id="pb-r">siap</div><button class="pb-x" id="pb-x" type="button" aria-label="Tutup">✕</button></div>' +
+    '<div class="pb-card" id="pb-cd"></div>' +
+    '<div class="pb-stage" id="pb-stage">' +
+      '<div class="pb-pose" id="pb-pose"></div>' +
+      '<div class="pb-cam"><video id="pb-v" autoplay playsinline muted></video><div class="pb-cnt" id="pb-ct"></div><div class="pb-fl" id="pb-fl"></div><div class="pb-msg" id="pb-sm"></div>' +
+      '<div class="pb-rev" id="pb-rev"></div></div>' +
+      '<div class="pb-info"><span class="pb-pill" id="pb-me"></span><span class="pb-pill" id="pb-op"></span><button class="pb-flip" id="pb-flip" type="button">🔄 Putar kamera</button></div>' +
+      '<div class="pb-dots" id="pb-dots"></div>' +
+    '</div></div>';
+  document.body.appendChild(ui);
+  const big = document.createElement('div'); big.className = 'pb-big'; big.id = 'pb-big'; document.body.appendChild(big);
+  const cd = $('pb-cd'), vid = $('pb-v');
+
+  const btn = (a, label, alt) => '<button type="button" class="pb-btn ' + (alt ? 'alt' : '') + '" data-a="' + a + '">' + label + '</button>';
+  const chip = (a, v, label, on) => '<button type="button" class="pb-chip' + (on ? ' on' : '') + '" data-a="' + a + '" data-v="' + v + '">' + label + '</button>';
+
+  function miniGrid(c) {
+    const cells = cellsOf(c), w = c.m === 'pair' ? 22 : 15, h = c.m === 'pair' ? 15 : 20;
+    return '<div class="pb-mini" style="grid-template-columns:repeat(' + c.c + ',' + w + 'px)">' + Array.from({ length: cells }, () => '<i style="width:' + w + 'px;height:' + h + 'px"></i>').join('') + '</div>';
+  }
+  function setupHtml() {
+    const c = S.cfg, n = peerOpen().length, cells = cellsOf(c), rd = roundsOf(c);
+    return '<div style="font-size:40px">📸</div><h3>Photobooth Berdua</h3><p>Kamu dan pasangan sama-sama menyalakan kamera, hitung mundur bareng, lalu foto kalian masuk ke satu grid yang bisa disimpan.</p>' +
+      '<div class="pb-sec"><b>UKURAN GRID</b><div class="pb-chips">' + PRESETS.map(p => chip('pre', p[0] + 'x' + p[1], p[2], c.c === p[0] && c.r === p[1])).join('') + '</div>' +
+      '<div class="pb-step"><div class="g"><small>Kolom</small><button type="button" data-a="cm">−</button><strong>' + c.c + '</strong><button type="button" data-a="cp">+</button></div>' +
+      '<div class="g"><small>Baris</small><button type="button" data-a="rm">−</button><strong>' + c.r + '</strong><button type="button" data-a="rp">+</button></div></div></div>' +
+      '<div class="pb-sec"><b>GAYA FRAME</b><div class="pb-chips">' + chip('mode', 'alt', '🔀 Selang-seling', c.m === 'alt') + chip('mode', 'pair', '👫 Satu frame berdua', c.m === 'pair') + '</div></div>' +
+      '<div class="pb-sec"><b>TEMA</b><div class="pb-chips">' + Object.keys(THEMES).map(k => chip('theme', k, THEMES[k].e + ' ' + THEMES[k].n, c.t === k)).join('') + '</div></div>' +
+      '<div class="pb-sec"><b>FILTER</b><div class="pb-chips">' + Object.keys(FILTERS).map(k => chip('filt', k, FILTERS[k].n, c.f === k)).join('') + '</div></div>' +
+      miniGrid(c) + '<div class="pb-sum">' + cells + ' frame · ' + rd + '× jepret · sekitar ' + Math.max(1, Math.round(rd * 11 / 60 * 10) / 10) + ' menit</div>' +
+      (n ? '' : '<p style="color:#ffb9a6">Masuk room bareng dulu untuk mengajak pasangan.</p>') +
+      '<div class="pb-row">' + (n ? btn('inv', 'Ajak foto bareng') : '') + btn('close', 'Tutup', 1) + '</div>';
+  }
+
+  function render() {
+    if (S.ov === 'confirm' && S.open) { showConfirm(); return; }
+    const st = showStage();
+    $('pb-stage').classList.toggle('on', st); cd.style.display = st ? 'none' : '';
+    $('pb-r').textContent = st ? (S.phase === 'cam' ? 'siap-siap' : 'Foto ' + Math.min(S.rounds, S.r + 1) + '/' + S.rounds) : S.phase === 'end' ? 'hasil' : 'siap';
+    if (st) { renderStage(); return; }
+    let h = '';
+    if (S.ov === 'confirm') h = '<h3>Keluar dari photobooth?</h3><p>Sesi foto berhenti untuk kalian berdua.</p><div class="pb-row">' + btn('stay', 'Lanjut foto') + btn('quit', 'Keluar', 1) + '</div>';
+    else if (S.phase === 'end') {
+      if (S.invite) h = '<h3>Foto lagi?</h3><p>' + esc(S.invite.name) + ' mengajak photobooth ' + esc(cfgText(S.invite.cfg)) + '.</p><div class="pb-row">' + btn('acc', 'Terima') + btn('close', 'Tutup', 1) + '</div>';
+      else if (!S.out) h = '<div style="font-size:40px">🙈</div><h3>Belum ada foto</h3><p>' + esc(S.note || 'Sesi photobooth berakhir sebelum ada foto yang masuk.') + '</p><div class="pb-row">' + btn('inv', '🔁 Coba lagi') + btn('close', 'Tutup', 1) + '</div>';
+      else {
+        const c = S.cfg;
+        h = '<div class="pb-tag">HASIL FOTO KALIAN 💞</div>' + (S.note ? '<p>' + esc(S.note) + '</p>' : '') + '<div class="pb-out" id="pb-out"></div>' +
+          '<div class="pb-sec"><b>GANTI TEMA</b><div class="pb-chips">' + Object.keys(THEMES).map(k => chip('rtheme', k, THEMES[k].e + ' ' + THEMES[k].n, c.t === k)).join('') + '</div></div>' +
+          '<div class="pb-sec"><b>GANTI FILTER</b><div class="pb-chips">' + Object.keys(FILTERS).map(k => chip('rfilt', k, FILTERS[k].n, c.f === k)).join('') + '</div></div>' +
+          '<div class="pb-row">' + btn('save', '💾 Simpan') + (navigator.share ? btn('share', '📤 Bagikan', 1) : '') + '</div>' +
+          '<div class="pb-row">' + btn('inv', '🔁 Foto lagi', 1) + btn('close', 'Tutup', 1) + '</div>';
+      }
+    } else if (S.phase === 'wait') h = '<h3>Menunggu…</h3><p>Ajakan terkirim (' + esc(cfgText(S.cfg)) + '). Menunggu pasanganmu menerima.</p><div class="pb-row">' + btn('cancel', 'Batal', 1) + '</div>';
+    else if (S.phase === 'joining') h = '<h3>Menyambung…</h3><p>Bersiap masuk ke photobooth.</p>';
+    else if (S.invite) h = '<div style="font-size:40px">📸</div><h3>Ajakan photobooth!</h3><p>' + esc(S.invite.name) + ' mengajak foto bareng.<br><b>' + esc(cfgText(S.invite.cfg)) + '</b><br>Siapkan wajah dan senyum terbaikmu. Kamu akan diminta izin kamera.</p><div class="pb-row">' + btn('acc', 'Terima') + btn('close', 'Nanti', 1) + '</div>';
+    else h = setupHtml();
+    cd.innerHTML = h;
+    if (S.phase === 'end' && !S.invite && S.out && $('pb-out')) $('pb-out').appendChild(S.out);
+  }
+
+  function renderStage() {
+    const p = S.phase, rev = $('pb-rev'), ct = $('pb-ct'), sm = $('pb-sm');
+    vid.classList.toggle('mir', S.facing === 'user');
+    const pose = S.poses[S.r] || POSES[0];
+    $('pb-pose').innerHTML = p === 'cam' ? '<small>KAMERA</small><b>Mengaktifkan kamera…</b>' :
+      '<small>JEPRETAN ' + (S.r + 1) + ' DARI ' + S.rounds + '</small><b>' + esc(pose[0]) + '</b>';
+    rev.classList.toggle('on', p === 'reveal');
+    if (p !== 'count') ct.textContent = '';
+    sm.textContent = p === 'cam' ? (S.meReady ? 'Menunggu ' + S.opp.name + ' siap…' : 'Izinkan akses kamera saat diminta') :
+      p === 'shot' ? 'Menunggu foto ' + S.opp.name + '…' : p === 'next' ? 'Bersiap jepretan berikutnya…' : p === 'count' ? 'Lihat kamera dan berpose!' : '';
+    $('pb-me').textContent = '📷 ' + myName() + ' (kamu)';
+    const op = $('pb-op'); op.textContent = (S.opReady ? '✓ ' : '… ') + S.opp.name; op.classList.toggle('ok', !!S.opReady);
+    const dots = $('pb-dots'), ph = S.photos;
+    dots.innerHTML = Array.from({ length: S.rounds }, (_, i) => '<i class="' + (ph[i] && ph[i].me && (ph[i].op || ph[i].miss) ? 'on' : '') + '">📸</i>').join('');
+    if (p === 'reveal') {
+      const f = S.photos[S.r] || {};
+      const mine = f.meUrl || '', theirs = f.opUrl || '';
+      rev.innerHTML = '<div class="ok">Cantik & ganteng semua! 💖</div><div class="pp"><div><img alt="" src="' + mine + '"><small>' + esc(myName()) + '</small></div><div>' +
+        (theirs ? '<img alt="" src="' + theirs + '">' : '<div style="aspect-ratio:3/4;width:100%;display:grid;place-items:center;font-size:42px;border-radius:14px;background:rgba(255,255,255,.08)">🙈</div>') +
+        '<small>' + esc(S.opp.name) + '</small></div></div>';
+      fx(rev);
+    }
+  }
+  function fx(host) {
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('span'); s.className = 'pb-fx'; s.textContent = pick(['❤️', '💖', '💗', '💘', '✨', '🌸']);
+      s.style.left = (6 + Math.random() * 86) + '%'; s.style.animationDelay = (Math.random() * .6) + 's'; host.appendChild(s); setTimeout(() => s.remove(), 3200);
+    }
+  }
+
+  cd.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, v = b.dataset.v, c = S.cfg;
+    const set = o => { S.cfg = cleanCfg(Object.assign({}, c, o)); render(); };
+    const cap = c.m === 'pair' ? PAIR_MAX : MAX_CELLS;
+    if (a === 'pre') { const p = v.split('x'); set({ c: +p[0], r: +p[1] }); }
+    else if (a === 'cm') set({ c: c.c - 1 }); else if (a === 'rm') set({ r: c.r - 1 });
+    else if (a === 'cp') { if ((c.c + 1) * c.r > cap) toast('Maksimal ' + cap + ' frame untuk gaya ini'); else set({ c: c.c + 1 }); }
+    else if (a === 'rp') { if (c.c * (c.r + 1) > cap) toast('Maksimal ' + cap + ' frame untuk gaya ini'); else set({ r: c.r + 1 }); }
+    else if (a === 'mode') set({ m: v });
+    else if (a === 'theme') set({ t: v }); else if (a === 'filt') set({ f: v });
+    else if (a === 'rtheme' || a === 'rfilt') { S.cfg = cleanCfg(Object.assign({}, c, a === 'rtheme' ? { t: v } : { f: v })); compose(); render(); }
+    else if (a === 'inv') { if (S.phase === 'end') { S.phase = 'idle'; S.note = ''; S.out = null; render(); } else invite(); } else if (a === 'acc') accept();
+    else if (a === 'cancel') { send({ k: 'cx' }); S.phase = 'idle'; render(); }
+    else if (a === 'close') { if (S.invite && S.phase === 'end') S.invite = null; closeGame(true); }
+    else if (a === 'stay') { S.ov = null; render(); } else if (a === 'quit') closeGame(true);
+    else if (a === 'save') save(false); else if (a === 'share') save(true);
+  });
+  $('pb-flip').addEventListener('click', () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; startCamera(true); });
+
+  // ---------- kamera ----------
+  function stopCam() { if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} } stream = null; try { vid.srcObject = null; } catch (e) {} }
+  async function startCamera(switching) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFail('Kamera belum didukung di perangkat ini.');
+    try {
+      stopCam();
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: S.facing }, width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false });
+      vid.srcObject = stream; await vid.play().catch(() => {});
+      if (!S.meReady) { S.meReady = 1; send({ k: 'rdy', to: S.opp && S.opp.id }); }
+      vid.classList.toggle('mir', S.facing === 'user');
+      if (!switching) tryStart();
+    } catch (e) {
+      camFail(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di pengaturan untuk aplikasi/situs ini, lalu coba lagi.' :
+        'Kamera tidak bisa dipakai. Pastikan tidak sedang dipakai aplikasi lain (misalnya video call).');
+    }
+  }
+  function camFail(msg) { if (S.opp) send({ k: 'bye', to: S.opp.id }); finishGame(msg, true); }
+
+  // ---------- jalannya game ----------
+  function invite() {
+    S.cfg = cleanCfg(S.cfg); send({ k: 'inv', n: myName(), cfg: S.cfg }); S.phase = 'wait'; S.waitT = performance.now() + 25000; S.invite = null; render();
+  }
+  function accept() { const iv = S.invite; if (!iv) return; send({ k: 'acc', to: iv.id, n: myName() }); S.phase = 'joining'; S.joinT = performance.now() + 5000; render(); }
+  function begin(oppId, oppName, role, seed, cfg) {
+    S.opp = { id: oppId, name: String(oppName || 'Pasangan').slice(0, 14) }; S.role = role; S.names[role] = myName(); S.names[1 - role] = S.opp.name;
+    S.cfg = cleanCfg(cfg); S.seed = seed >>> 0; S.rounds = roundsOf(S.cfg);
+    const rnd = mulberry(S.seed), idx = POSES.map((_, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    S.poses = Array.from({ length: S.rounds }, (_, i) => POSES[idx[i % idx.length]]);
+    S.r = 0; S.photos = []; S.rx = {}; S.meReady = 0; S.opReady = 0; S.invite = null; S.note = ''; S.ov = null; S.out = null; S.miss = 0; S.facing = 'user';
+    S.lastMsg = performance.now(); S.camAt = performance.now() + 25000;
+    S.open = true; ui.classList.add('on'); S.phase = 'cam'; render(); startCamera(false);
+  }
+  function tryStart() { if (S.phase === 'cam' && S.role === 0 && S.meReady && S.opReady) goRound(0, true); }
+  function goRound(r, announce) { if (announce) send({ k: 'go', to: S.opp.id, r }); startRound(r); }
+  function startRound(r) {
+    S.r = r; S.phase = 'count'; S.cdEnd = performance.now() + 4000; S.photos[r] = S.photos[r] || {}; render();
+  }
+  function takePhoto() {
+    const cv = document.createElement('canvas'); cv.width = CAP_W; cv.height = CAP_H; const g = cv.getContext('2d');
+    const vw = vid.videoWidth, vh = vid.videoHeight;
+    if (vw && vh) {
+      const ta = CAP_W / CAP_H, va = vw / vh; let sw = vw, sh = vh, sx = 0, sy = 0;
+      if (va > ta) { sw = vh * ta; sx = (vw - sw) / 2; } else { sh = vw / ta; sy = (vh - sh) / 2; }
+      g.save(); if (S.facing === 'user') { g.translate(CAP_W, 0); g.scale(-1, 1); } g.drawImage(vid, sx, sy, sw, sh, 0, 0, CAP_W, CAP_H); g.restore();
+    } else { g.fillStyle = '#ffb7d3'; g.fillRect(0, 0, CAP_W, CAP_H); g.font = '120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🙈', CAP_W / 2, CAP_H / 2); }
+    const sc = document.createElement('canvas'); sc.width = NET_W; sc.height = NET_H; sc.getContext('2d').drawImage(cv, 0, 0, NET_W, NET_H);
+    const url = sc.toDataURL('image/jpeg', NET_Q);
+    const f = S.photos[S.r] = S.photos[S.r] || {}; f.me = cv; f.meUrl = url;
+    const fl = $('pb-fl'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    S.phase = 'shot'; S.shotAt = performance.now(); render(); sendPhoto(S.r, url); check();
+  }
+  function sendPhoto(r, url) {
+    const b64 = url.split(',')[1] || '', n = Math.ceil(b64.length / CHUNK);
+    for (let i = 0; i < n; i++) send({ k: 'pc', to: S.opp.id, r, i, n, d: b64.slice(i * CHUNK, (i + 1) * CHUNK) });
+  }
+  function gotChunk(d) {
+    const r = d.r | 0, i = d.i | 0, n = d.n | 0;
+    if (r < 0 || r >= S.rounds || n < 1 || n > 24 || i < 0 || i >= n || typeof d.d !== 'string' || d.d.length > CHUNK + 50 || !/^[A-Za-z0-9+\/=]*$/.test(d.d)) return;
+    const f = S.photos[r] = S.photos[r] || {}; if (f.op) return;
+    const b = S.rx[r] = S.rx[r] || { n, parts: {}, got: 0 };
+    if (b.n !== n || b.parts[i] !== undefined) return;
+    b.parts[i] = d.d; b.got++;
+    if (b.got === n) {
+      let s = ''; for (let k = 0; k < n; k++) s += b.parts[k];
+      const url = 'data:image/jpeg;base64,' + s, im = new Image();
+      im.onload = () => { f.op = im; f.opUrl = url; delete S.rx[r]; if (S.phase === 'end') compose(); check(); if (S.phase === 'reveal' && S.r === r) render(); };
+      im.onerror = () => { delete S.rx[r]; };
+      im.src = url;
+    }
+  }
+  function check() {
+    const f = S.photos[S.r];
+    if (S.phase === 'shot' && f && f.me && f.op) toReveal();
+  }
+  function toReveal() { S.phase = 'reveal'; S.revEnd = performance.now() + 3000; render(); }
+  function finishGame(note, noPhotos) {
+    stopCam(); S.phase = 'end'; S.note = note || ''; S.ov = null; S.out = null;
+    const have = S.photos.some(f => f && f.me);
+    if (have && !noPhotos) compose(); else if (!have) S.note = S.note || 'Belum ada foto yang berhasil diambil.';
+    ui.classList.add('on'); render();
+  }
+
+  // ---------- gabung foto jadi grid ----------
+  function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function cover(g, im, x, y, w, h) {
+    const iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight; if (!iw || !ih) return;
+    const ta = w / h, ia = iw / ih; let sw = iw, sh = ih, sx = 0, sy = 0;
+    if (ia > ta) { sw = ih * ta; sx = (iw - sw) / 2; } else { sh = iw / ta; sy = (ih - sh) * 0.4; }
+    g.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  }
+  const photoOf = (r, role) => { const f = S.photos[r]; if (!f) return null; return role === S.role ? f.me : f.op; };
+  function drawPhoto(g, im, x, y, w, h, F) {
+    if (!im) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x, y, w, h); g.fillStyle = '#999'; g.font = Math.round(h * .28) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🙈', x + w / 2, y + h / 2); return; }
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    if (canFilter) { g.filter = F.css; cover(g, im, x, y, w, h); g.filter = 'none'; }
+    else {
+      cover(g, im, x, y, w, h);
+      if (F.gray) { g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(x, y, w, h); }
+      else if (F.tint) { g.globalCompositeOperation = 'soft-light'; g.fillStyle = F.tint; g.fillRect(x, y, w, h); }
+    }
+    g.restore();
+  }
+  function emoji(g, ch, x, y, size, rot, alpha) {
+    g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(x, y); g.rotate(rot || 0); g.font = Math.round(size) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, 0); g.restore();
+  }
+  function compose() {
+    const c = S.cfg, T = THEMES[c.t], F = FILTERS[c.f], pair = c.m === 'pair', cells = cellsOf(c);
+    const pad = 44, gap = 26, aspect = pair ? 3 / 2 : 3 / 4;
+    let cw = Math.floor((1400 - pad * 2 - gap * (c.c - 1)) / c.c); cw = Math.min(cw, pair ? 720 : 480);
+    const ch = Math.round(cw / aspect), W = pad * 2 + cw * c.c + gap * (c.c - 1), foot = Math.max(150, Math.round(W * .17));
+    const H = pad + ch * c.r + gap * (c.r - 1) + foot;
+    const cv = S.out && S.out.tagName === 'CANVAS' ? S.out : document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, T.bg[0]); bg.addColorStop(1, T.bg[1]); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const rnd = mulberry(S.seed + 17);
+    // pola emoji kecil di latar
+    for (let i = 0; i < 26; i++) emoji(g, pick2(T.st, rnd), rnd() * W, rnd() * H, 26 + rnd() * 22, (rnd() - .5) * .8, T.mono ? .12 : .2);
+    const rad = T.mono ? 6 : 26;
+    for (let k = 0; k < cells; k++) {
+      const col = k % c.c, row = Math.floor(k / c.c), x = pad + col * (cw + gap), y = pad + row * (ch + gap);
+      g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 22; g.shadowOffsetY = 8; g.fillStyle = T.line; rr(g, x - 8, y - 8, cw + 16, ch + 16, rad + 6); g.fill(); g.restore();
+      g.save(); rr(g, x, y, cw, ch, rad); g.clip();
+      if (pair) {
+        const hw = cw / 2; drawPhoto(g, photoOf(k, 0), x, y, hw, ch, F); drawPhoto(g, photoOf(k, 1), x + hw, y, hw, ch, F);
+      } else if (cells % 2 === 1 && k === cells - 1) {
+        const rd = S.rounds - 1, hh = ch / 2; drawPhoto(g, photoOf(rd, 0), x, y, cw, hh, F); drawPhoto(g, photoOf(rd, 1), x, y + hh, cw, hh, F);
+      } else drawPhoto(g, photoOf(Math.floor(k / 2), k % 2), x, y, cw, ch, F);
+      g.restore();
+      // hati di sambungan dua foto
+      if (pair) { g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; emoji(g, T.mono ? '♡' : '💗', x + cw / 2, y + ch / 2, cw * .12, 0, 1); g.restore(); }
+      else if (cells % 2 === 1 && k === cells - 1) { g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; emoji(g, T.mono ? '♡' : '💗', x + cw / 2, y + ch / 2, cw * .16, 0, 1); g.restore(); }
+      // stiker lucu di sudut frame
+      const sr = mulberry(S.seed + k * 7919 + 3), n = T.mono ? 0 : 1 + (sr() > .45 ? 1 : 0);
+      for (let s = 0; s < n; s++) {
+        const corner = Math.floor(sr() * 4), sx = x + (corner % 2 ? cw : 0) + (sr() - .5) * 10, sy = y + (corner < 2 ? 0 : ch) + (sr() - .5) * 10;
+        g.save(); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 8; emoji(g, pick2(T.st, sr), sx, sy, Math.min(cw, ch) * .24, (sr() - .5) * .7, 1); g.restore();
+      }
+    }
+    // footer
+    const fy = pad + ch * c.r + gap * (c.r - 1), cy = fy + foot / 2 + 4, fs = Math.round(W * .056);
+    g.fillStyle = T.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 ' + fs + 'px system-ui,"Segoe UI",Roboto,sans-serif';
+    const nm = (S.names[0] || 'Kamu') + '  ' + (T.mono ? '♡' : '💞') + '  ' + (S.names[1] || 'Dia'); g.fillText(nm, W / 2, cy - fs * .35, W - pad);
+    g.globalAlpha = .75; g.font = '600 ' + Math.round(fs * .52) + 'px system-ui,"Segoe UI",Roboto,sans-serif';
+    let ds = ''; try { ds = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {}
+    g.fillText(ds + ' · LNMusic Photobooth', W / 2, cy + fs * .75, W - pad); g.globalAlpha = 1;
+    S.out = cv; return cv;
+  }
+  function pick2(a, rnd) { return a[Math.floor(rnd() * a.length)]; }
+
+  // ---------- simpan ----------
+  async function save(share) {
+    if (!S.out) return;
+    try {
+      const blob = await new Promise(res => S.out.toBlob(res, 'image/jpeg', .93)); if (!blob) throw 0;
+      const name = 'LNMusic-Photobooth-' + Date.now() + '.jpg';
+      let file = null; try { file = new File([blob], name, { type: 'image/jpeg' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && (share || isNative())) {
+        try { await navigator.share({ files: [file], title: 'Photobooth LNMusic' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const url = URL.createObjectURL(blob);
+      if (isNative()) { showBig(S.out.toDataURL('image/jpeg', .93), true); return; }
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000); toast('💾 Foto disimpan ke folder Download');
+    } catch (e) { try { showBig(S.out.toDataURL('image/jpeg', .93), false); } catch (e2) { toast('Gagal menyimpan foto'); } }
+  }
+  function showBig(url, native) {
+    big.innerHTML = '<p>' + (native ? 'Tekan dan tahan foto, lalu pilih Simpan/Unduh gambar. Atau screenshot layar ini.' : 'Tekan dan tahan foto untuk menyimpannya.') + '</p><img alt="Hasil photobooth" src="' + url + '"><div class="pb-row">' + btn('bigx', 'Tutup', 1) + '</div>';
+    big.classList.add('on');
+  }
+  big.addEventListener('click', e => { if (e.target.closest('[data-a="bigx"]')) { big.classList.remove('on'); big.innerHTML = ''; } });
+
+  // ---------- jaringan ----------
+  window.lnPhotoRecv = function (d) {
+    if (!d || d.from === myId()) return;
+    const now = performance.now(), mine = !d.to || d.to === myId();
+    if (d.k === 'inv') {
+      if (S.phase === 'idle' || S.phase === 'end') {
+        S.invite = { id: d.from, name: String(d.n || 'Teman').slice(0, 14), cfg: cleanCfg(d.cfg), at: now };
+        toast('📸 ' + S.invite.name + ' mengajak photobooth! Buka card di room'); if (S.open) render(); refreshCard();
+      }
+      return;
+    }
+    if (d.k === 'cx') { if (S.invite && S.invite.id === d.from) { S.invite = null; if (S.open) render(); refreshCard(); } return; }
+    if (d.k === 'acc') { if (mine && S.phase === 'wait') { const seed = (Math.random() * 4294967295) >>> 0, cfg = S.cfg; send({ k: 'beg', to: d.from, seed, n: myName(), cfg }); begin(d.from, d.n, 0, seed, cfg); } return; }
+    if (d.k === 'beg') { if (mine && S.phase === 'joining') begin(d.from, d.n, 1, d.seed, d.cfg); return; }
+    if (d.k === 'hb' && !mine) { S.seen[d.from] = now; return; }
+    if (!mine || !S.opp || d.from !== S.opp.id) return;
+    S.lastMsg = now;
+    if (d.k === 'hb') { if (d.rdy && !S.opReady) { S.opReady = 1; tryStart(); if (S.phase === 'cam') render(); } }
+    else if (d.k === 'rdy') { S.opReady = 1; tryStart(); if (S.phase === 'cam') render(); }
+    else if (d.k === 'go') { const r = d.r | 0; if (S.role === 1 && r >= 0 && r < S.rounds && (S.phase === 'cam' || r > S.r || S.phase === 'next')) startRound(r); }
+    else if (d.k === 'pc') gotChunk(d);
+    else if (d.k === 'bye') { if (inGame()) { finishGame(S.photos.some(f => f && f.me) ? 'Pasanganmu keluar dari photobooth. Ini foto yang sempat diambil.' : 'Pasanganmu keluar dari photobooth.'); toast('Pasangan keluar dari photobooth'); } }
+  };
+  window.addEventListener('pagehide', () => { if (inGame() && S.opp) send({ k: 'bye', to: S.opp.id }); stopCam(); });
+
+  // ---------- timer ----------
+  setInterval(() => {
+    if (!S.open) return; const now = performance.now();
+    if (S.phase === 'count') {
+      const left = S.cdEnd - now, ct = $('pb-ct');
+      if (left > 0) {
+        const n = Math.ceil((left - 1000) / 1000);
+        if (n >= 1 && n <= 3) { if (ct.textContent !== String(n)) { ct.textContent = n; ct.classList.remove('pop'); void ct.offsetWidth; ct.classList.add('pop'); } }
+        else if (n < 1) { if (ct.textContent !== '📸') { ct.textContent = '📸'; ct.classList.remove('pop'); void ct.offsetWidth; ct.classList.add('pop'); } }
+        else ct.textContent = '';
+      } else { ct.textContent = ''; takePhoto(); }
+    }
+  }, 100);
+  setInterval(() => {
+    if (!S.open) return; const now = performance.now();
+    if (S.phase === 'shot') {
+      if (S.role === 0 && now - S.shotAt > 12000) { const f = S.photos[S.r]; if (f && !f.op) { f.miss = 1; S.miss++; toReveal(); } }
+      else if (S.role === 1 && now - S.shotAt > 25000) finishGame('Koneksi pasanganmu terputus.');
+    } else if (S.phase === 'reveal' && now >= S.revEnd) {
+      if (S.r + 1 >= S.rounds) finishGame(S.miss ? 'Beberapa foto pasangan tidak masuk, tapi kenangannya tetap manis 💞' : 'Selesai! Semua jepretan sudah masuk 💞');
+      else if (S.role === 0) goRound(S.r + 1, true);
+      else { S.phase = 'next'; S.nextAt = now + 12000; render(); }
+    } else if (S.phase === 'next' && now > S.nextAt) finishGame('Koneksi pasanganmu terputus.');
+    else if (S.phase === 'cam' && now > S.camAt) { if (S.opp) send({ k: 'bye', to: S.opp.id }); finishGame('Pasangan belum siap. Coba ajak lagi.', true); }
+    if (inGame()) {
+      send({ k: 'hb', to: S.opp.id, rdy: S.meReady ? 1 : 0 });
+      if (now - S.lastMsg > 15000) { finishGame(S.photos.some(f => f && f.me) ? 'Koneksi pasanganmu terputus. Ini foto yang sempat diambil.' : 'Koneksi pasanganmu terputus.', !S.photos.some(f => f && f.me)); toast('Koneksi pasangan terputus'); }
+    }
+    if (S.phase === 'wait' && now > S.waitT) { S.phase = 'idle'; render(); }
+    if (S.phase === 'joining' && now > S.joinT) { S.phase = 'idle'; toast('Ajakan sudah kedaluwarsa'); render(); }
+    const pn = peerOpen().length; if (pn !== S._n) { S._n = pn; if (S.phase === 'idle') render(); }
+  }, 1000);
+
+  // ---------- buka / tutup ----------
+  function openGame(auto) {
+    S.open = true; ui.classList.add('on');
+    if (inGame()) { render(); return; }
+    if (S.phase !== 'end' && S.phase !== 'wait' && S.phase !== 'joining') S.phase = 'idle';
+    render(); if (auto && S.invite && (S.phase === 'idle' || S.phase === 'end')) accept();
+  }
+  function closeGame(force) {
+    if (!S.open) return;
+    if (!force && (inGame() || S.ov === 'confirm')) { S.ov = 'confirm'; ui.classList.add('on'); showConfirm(); return; }
+    if (inGame() && S.opp) send({ k: 'bye', to: S.opp.id });
+    if (S.phase === 'wait') send({ k: 'cx' });
+    stopCam(); big.classList.remove('on');
+    S.open = false; S.phase = 'idle'; S.ov = null; S.opp = null; S.note = ''; S.photos = []; S.rx = {}; S.out = null; S.meReady = 0; S.opReady = 0;
+    ui.classList.remove('on'); render(); refreshCard();
+  }
+  function showConfirm() {
+    $('pb-stage').classList.remove('on'); cd.style.display = '';
+    cd.innerHTML = '<h3>Keluar dari photobooth?</h3><p>Sesi foto berhenti untuk kalian berdua.</p><div class="pb-row">' + btn('stay', 'Lanjut foto') + btn('quit', 'Keluar', 1) + '</div>';
+  }
+  window.lnPhotoBack = () => {
+    if (big.classList.contains('on')) { big.classList.remove('on'); big.innerHTML = ''; return true; }
+    if (!S.open) return false;
+    if (S.ov === 'confirm') { S.ov = null; render(); } else closeGame(false); return true;
+  };
+  $('pb-x').addEventListener('click', () => closeGame(false));
+  window.addEventListener('keydown', e => { if (S.open && e.key === 'Escape') { e.preventDefault(); window.lnPhotoBack(); } }, true);
+
+  // ---------- kartu di dalam room ----------
+  const busy = () => { const t = performance.now(); return Object.keys(S.seen).some(id => t - S.seen[id] < 4000); };
+  function refreshCard() {
+    const c = $('pb-card'); if (!c) return;
+    if (S.invite && performance.now() - S.invite.at > 30000 && S.phase === 'idle') S.invite = null;
+    const tx = c.querySelector('small'), bt = c.querySelector('button'), on = inGame() || S.phase === 'wait' || S.phase === 'joining';
+    if (on) { tx.textContent = 'Photobooth sedang berjalan.'; bt.textContent = 'Lanjut'; }
+    else if (S.invite) { tx.textContent = S.invite.name + ' mengajak foto bareng (' + S.invite.cfg.c + '×' + S.invite.cfg.r + ')'; bt.textContent = 'Gabung'; }
+    else if (busy()) { tx.textContent = 'Temanmu lagi foto. Tunggu selesai ya.'; bt.textContent = 'Ajak'; }
+    else { tx.textContent = 'Foto bareng pakai kamera masing-masing, pilih grid & tema, lalu simpan.'; bt.textContent = 'Main'; }
+    c.classList.toggle('pulse', !on && !!S.invite);
+  }
+  function ensureCard() {
+    if ($('pb-card')) { refreshCard(); return; }
+    const ra = $('room-active-area'); if (!ra || !ra.firstElementChild) return;
+    const c = document.createElement('div'); c.id = 'pb-card';
+    c.innerHTML = '<span class="ic">📸</span><span class="tx"><b>Photobooth Berdua</b><small></small></span><button type="button">Main</button>';
+    const ref = $('pn-card') || $('fl-card') || $('ld-card') || ra.firstElementChild; ref.insertAdjacentElement('afterend', c);
+    c.querySelector('button').addEventListener('click', () => openGame(!!S.invite));
+    refreshCard();
+  }
+  setInterval(ensureCard, 1500); ensureCard();
+})();
