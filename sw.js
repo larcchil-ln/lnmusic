@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v33-photobooth-fx';
+const VERSION = 'v34-air-hockey';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -35,6 +35,7 @@ const SHELL = [
   '/ln-android.js',
   '/ln-photobooth.js',
   '/ln-photobooth-fx.js',
+  '/ln-hockey.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

@@ -1,5 +1,5 @@
 /* LNMusic — Grid "Semua game" di dalam room Bareng.
-   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Photobooth Berdua) ke satu grid kartu bercover,
+   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey) ke satu grid kartu bercover,
    bukan lagi baris panjang bertumpuk. Logika tiap game tidak diubah: card aslinya hanya dipindah & ditata ulang.
    Status ajakan ("X mengajak main", "sedang berjalan") otomatis muncul sebagai lencana di cover. */
 (function () {
@@ -14,7 +14,8 @@
     { id: 'pn-card', meta: '5 menit · Suara nyala', col: '255,143,196', badge: '' },
     { id: 'td-card', meta: '10 menit · Suara nyala', col: '255,138,92', badge: 'BARU' },
     { id: 'ut-card', meta: '10 menit · Suara nyala', col: '143,124,255', badge: 'BARU' },
-    { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' }
+    { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' },
+    { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' }
   ];
 
   // ---------- cover (SVG orisinal) ----------
@@ -67,6 +68,16 @@
       '<circle cx="72" cy="-70" r="11" fill="#2f9f2f"/><circle cx="68" cy="-73" r="3" fill="#fff"/><circle cx="76" cy="-73" r="3" fill="#fff"/></g>' +
       '<g transform="translate(246 142) rotate(12)"><rect x="-22" y="-22" width="44" height="44" rx="11" fill="#fff"/><g fill="#2a2272"><circle cx="-10" cy="-10" r="4"/><circle cx="10" cy="-10" r="4"/><circle cx="0" cy="0" r="4"/><circle cx="-10" cy="10" r="4"/><circle cx="10" cy="10" r="4"/></g></g>' +
       T(48, 38, 24, '🐍', -10) + T(278, 60, 22, '🏆', 10) + '</svg>',
+    'hk-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0f33"/><stop offset="1" stop-color="#1b4fb4"/></linearGradient><clipPath id="gg7c"><rect x="98" y="12" width="124" height="176" rx="20"/></clipPath><radialGradient id="gg7p" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd0d4"/><stop offset=".55" stop-color="#e03247"/><stop offset="1" stop-color="#7d1223"/></radialGradient><radialGradient id="gg7b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d4eeff"/><stop offset=".55" stop-color="#3a8ff0"/><stop offset="1" stop-color="#123b86"/></radialGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg7)"/><g opacity=".5"><circle cx="20" cy="110" r="70" fill="#2b7bff" opacity=".35"/><circle cx="310" cy="150" r="76" fill="#ff3c5a" opacity=".35"/></g>' +
+      '<g transform="rotate(-8 160 100)"><g clip-path="url(#gg7c)"><rect x="98" y="12" width="124" height="90" fill="#1f56b0"/><rect x="98" y="100" width="124" height="90" fill="#a8324c"/></g>' +
+      '<rect x="98" y="12" width="124" height="176" rx="20" fill="none" stroke="#c6d2ff" stroke-opacity=".55" stroke-width="3"/>' +
+      '<line x1="98" y1="100" x2="222" y2="100" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><circle cx="160" cy="100" r="22" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>' +
+      '<path d="M138 14 H182" stroke="#5db0ff" stroke-width="5" stroke-linecap="round"/><path d="M138 186 H182" stroke="#ff6a82" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="176" cy="58" r="15" fill="url(#gg7b)" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/><circle cx="142" cy="146" r="15" fill="url(#gg7p)" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/>' +
+      '<circle cx="152" cy="98" r="8" fill="#cfdcff" stroke="#fff" stroke-width="2"/><path d="M146 116 L134 138" stroke="#cfdcff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/></g>' +
+      T(48, 52, 26, '🏒', -12) + T(276, 168, 24, '⚡', 10) + T(282, 46, 18, '✨') + '</svg>',
     'pb-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset="1" stop-color="#ffc3df"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg4)"/>' +

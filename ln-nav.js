@@ -153,6 +153,7 @@
   function trap() { try { history.pushState({ ln: 1 }, ''); } catch (e) {} }
   function toast(m) { try { showToast(m); } catch (e) {} }
   function closeTop() {
+    try { if (window.lnHockeyBack && window.lnHockeyBack()) return true; } catch (e) {}
     try { if (window.lnPhotoBack && window.lnPhotoBack()) return true; } catch (e) {}
     try { if (window.lnUlarBack && window.lnUlarBack()) return true; } catch (e) {}
     try { if (window.lnArtistBack && window.lnArtistBack()) return true; } catch (e) {}
