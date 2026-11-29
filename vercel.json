@@ -28,6 +28,10 @@
     {
       "source": "/api/resolve",
       "destination": "/api/import?_fn=resolve"
+    },
+    {
+      "source": "/api/artist",
+      "destination": "/api/import?_fn=artist"
     }
   ]
 }

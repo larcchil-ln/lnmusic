@@ -1788,6 +1788,7 @@
     // 2. CORE HELPERS & APP STATE
     // =========================================================================
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const lnArH = t => (window.lnAr ? window.lnAr(t) : esc(t.artist));
     const GENERIC_TITLE = /^(YouTube Stream|Watch \/ Listen Party|Video YouTube) \(/;
 
     const starterTracks = [
@@ -2025,6 +2026,7 @@
                 id: vidId,
                 title: item.title,
                 artist: item.uploaderName || 'YouTube',
+                ch: ((item.uploaderUrl || '').match(/\/channel\/([\w-]+)/) || [])[1] || '',
                 thumb: item.thumbnail || `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`,
                 type: 'youtube',
                 isVideo: mode === 'video'
@@ -2049,6 +2051,7 @@
                 id: item.videoId,
                 title: item.title,
                 artist: item.author || 'YouTube',
+                ch: item.authorId || '',
                 thumb: item.videoThumbnails?.[0]?.url || `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`,
                 type: 'youtube',
                 isVideo: mode === 'video'
@@ -2722,9 +2725,9 @@
       enterRoom('custom', guestName);
     }
 
-    const slimTrack = t => ({ id: t.id, title: t.title, artist: t.artist, thumb: t.thumb, type: t.type, isVideo: !!t.isVideo });
+    const slimTrack = t => ({ id: t.id, title: t.title, artist: t.artist, thumb: t.thumb, type: t.type, isVideo: !!t.isVideo, ch: t.ch || '' });
     // FIX SYNC: payload ke peer dibuat kecil (koneksi pakai serialization 'json' yang tidak memecah pesan besar).
-    const netTrack = t => ({ id: t.id, title: String(t.title || '').slice(0, 80), artist: String(t.artist || '').slice(0, 40), type: t.type, isVideo: !!t.isVideo });
+    const netTrack = t => ({ id: t.id, title: String(t.title || '').slice(0, 80), artist: String(t.artist || '').slice(0, 40), type: t.type, isVideo: !!t.isVideo, ch: String(t.ch || '').slice(0, 30) });
     const netList = () => queue.filter(t => t && t.type === 'youtube').slice(0, 20).map(netTrack);
     // ===== DEBUG SINKRON: dimatikan (tombol SYNC disembunyikan). Ubah ke true kalau perlu debug lagi =====
     var LN_BUILD = 'sync-debug-2', LN_SYNC_DEBUG = false, lnSyncLogs = [], lnSyncPanel = null, lnSyncBtn = null;
@@ -4666,7 +4669,7 @@
 
     const rsRow = (t, i, kind, total = 0) => `<div class="flex items-center gap-2 p-1.5 rounded-xl bg-white/5">
       <img src="${esc(t.thumb || DEFAULT_LOGO)}" class="w-9 h-9 rounded-lg object-cover shrink-0" />
-      <div class="min-w-0 flex-1"><div class="text-[11px] font-semibold text-white truncate">${esc(t.title)}</div><div class="text-[10px] text-zinc-400 truncate">${esc(t.artist)}${t.by ? ' • ' + esc(t.by) : ''}</div></div>
+      <div class="min-w-0 flex-1"><div class="text-[11px] font-semibold text-white truncate">${esc(t.title)}</div><div class="text-[10px] text-zinc-400 truncate">${lnArH(t)}${t.by ? ' • ' + esc(t.by) : ''}</div></div>
       ${kind === 'res'
         ? `<button onclick="rsPlay(${i})" class="px-2 py-1 rounded-lg bg-rose-600 text-[10px] font-bold text-white">Putar</button><button onclick="rsAdd(${i})" class="px-2 py-1 rounded-lg bg-white/10 text-[10px] font-bold text-white">+ Antre</button>`
         : `<div class="flex items-center gap-1 shrink-0">
@@ -5093,7 +5096,7 @@
     }
 
     function ytRows(list, call, rank) {
-      return list.map((t, i) => `<button onclick="${call(i)}" class="yt-row">${rank ? `<i class="rk">${i + 1}</i>` : ''}<img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><span><b>${esc(t.title)}</b><small>${esc(t.artist)}${t.views ? ' • ' + esc(t.views) : ''}</small></span></button>`).join('');
+      return list.map((t, i) => `<button onclick="${call(i)}" class="yt-row">${rank ? `<i class="rk">${i + 1}</i>` : ''}<img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><span><b>${esc(t.title)}</b><small>${lnArH(t)}${t.views ? ' • ' + esc(t.views) : ''}</small></span></button>`).join('');
     }
     function renderShelves() {
       const ok = shelves.filter(Boolean), tl = topList();
@@ -6004,7 +6007,7 @@
       const after = ci >= 0 ? queue.slice(ci + 1) : queue.filter(x => !cur || x.id !== cur.id);
       const base = ci >= 0 ? ci + 1 : 0;
       const xi = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-      const row = (t, click, isCur, rm) => `<div class="ln-qr ${isCur ? 'cur' : ''}" onclick="${click}"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><div class="ln-qm"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div>${isCur && isPlaying ? '<i class="ln-eq"><u></u><u></u><u></u></i>' : ''}${rm ? `<button class="ln-qx" onclick="event.stopPropagation();queueRemove('${esc(rm)}')" aria-label="Hapus dari antrean">${xi}</button>` : ''}</div>`;
+      const row = (t, click, isCur, rm) => `<div class="ln-qr ${isCur ? 'cur' : ''}" onclick="${click}"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><div class="ln-qm"><b>${esc(t.title)}</b><small>${lnArH(t)}</small></div>${isCur && isPlaying ? '<i class="ln-eq"><u></u><u></u><u></u></i>' : ''}${rm ? `<button class="ln-qx" onclick="event.stopPropagation();queueRemove('${esc(rm)}')" aria-label="Hapus dari antrean">${xi}</button>` : ''}</div>`;
       let h = '';
       if (cur) h += '<p class="ln-qh">Sedang diputar</p>' + row(cur, 'lnQueueClose();openFullscreenPlayer()', true);
       if (rq.length) h += '<p class="ln-qh">Antrean pilihan kita</p>' + rq.map(t => row(t, `rsQueuePlay('${esc(t.qid)}')`, false, t.qid)).join('');
@@ -6131,7 +6134,7 @@
       const grid = document.getElementById('online-tracks-grid');
       grid.innerHTML = onlineTracks.map((t, idx) => {
         const active = currentTrack?.id === t.id;
-        return `<div class="yt-row ${active ? 'on' : ''}"><div onclick="playTrackFromList(onlineTracks, ${idx}, true)" class="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><span class="yt-mid"><b${active ? ' style="color:#fb7185"' : ''}>${esc(t.title)}</b><small>${esc(t.artist)} • ${t.isVideo ? 'Video / Film' : 'YT Music'}</small></span></div><button onclick="openAddToPlaylistModal(onlineTracks[${idx}])" class="yt-add" title="Tambah ke Playlist">+ Playlist</button>${isRoomConnected ? `<button onclick="queueAdd(onlineTracks[${idx}]); showToast('Masuk antrean room');" class="yt-add" title="Tambah ke Antrean Room">+ Antre</button>` : ''}</div>`;
+        return `<div class="yt-row ${active ? 'on' : ''}"><div onclick="playTrackFromList(onlineTracks, ${idx}, true)" class="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><span class="yt-mid"><b${active ? ' style="color:#fb7185"' : ''}>${esc(t.title)}</b><small>${lnArH(t)} • ${t.isVideo ? 'Video / Film' : 'YT Music'}</small></span></div><button onclick="openAddToPlaylistModal(onlineTracks[${idx}])" class="yt-add" title="Tambah ke Playlist">+ Playlist</button>${isRoomConnected ? `<button onclick="queueAdd(onlineTracks[${idx}]); showToast('Masuk antrean room');" class="yt-add" title="Tambah ke Antrean Room">+ Antre</button>` : ''}</div>`;
       }).join('');
     }
 
@@ -6233,7 +6236,7 @@
       try { lnRenderQD(); } catch (e) {}
       const qList = document.getElementById('fs-queue-list'); if (!qList) return;
       const hd = t => `<p class="text-xs font-extrabold uppercase tracking-wider text-zinc-400 px-1 pt-2 pb-0.5">${t}</p>`;
-      const row = (t, click, cur) => `<div onclick="${click}" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer transition ${cur ? 'bg-rose-500/20 border border-rose-500/30' : 'hover:bg-white/10'}"><img src="${esc(t.thumb || DEFAULT_LOGO)}" class="w-11 h-11 rounded-lg object-cover shrink-0" /><div class="min-w-0 flex-1"><p class="text-sm font-bold truncate ${cur ? 'text-rose-300' : 'text-white'}">${esc(t.title)}</p><p class="text-xs text-zinc-400 truncate">${esc(t.artist)}</p></div></div>`;
+      const row = (t, click, cur) => `<div onclick="${click}" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer transition ${cur ? 'bg-rose-500/20 border border-rose-500/30' : 'hover:bg-white/10'}"><img src="${esc(t.thumb || DEFAULT_LOGO)}" class="w-11 h-11 rounded-lg object-cover shrink-0" /><div class="min-w-0 flex-1"><p class="text-sm font-bold truncate ${cur ? 'text-rose-300' : 'text-white'}">${esc(t.title)}</p><p class="text-xs text-zinc-400 truncate">${lnArH(t)}</p></div></div>`;
       let rq = []; try { rq = roomQueue || []; } catch (e) {}
       let h = '';
       if (rq.length) h += hd('Antrean pilihan kita') + rq.map(t => row(t, `rsQueuePlay('${esc(t.qid)}')`, false)).join('');
@@ -6550,6 +6553,7 @@
   <script src="./ln-pernah.js"></script>
   <script src="./ln-tod.js"></script>
   <script src="./ln-ular.js"></script>
+  <script src="./ln-artist.js"></script>
   <script src="./ln-photobooth-fx.js"></script>
   <script src="./ln-photobooth.js"></script>
   <script src="./ln-gamegrid.js"></script>
