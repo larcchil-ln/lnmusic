@@ -84,12 +84,48 @@
     if (pre && pre.dataset.o != null) { pre.textContent = pre.dataset.o; delete pre.dataset.trN; }
   }
 
-  // ---------- minta terjemahan ke server ----------
-  function post(lines, detect) {
-    var ctrl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : 0;
-    return fetch(api('/api/translate'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: lines, detect: !!detect }), signal: ctrl ? ctrl.signal : undefined })
+  // ---------- minta terjemahan: lewat server dulu, kalau gagal langsung dari aplikasi ----------
+  var serverBadAt = 0;
+  function timed(url, opt, ms) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : 0;
+    if (ctrl) opt.signal = ctrl.signal;
+    return fetch(url, opt).then(function (r) { clearTimeout(tm); return r; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function postServer(lines, detect) {
+    return timed(api('/api/translate'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: lines, detect: !!detect }) }, 15000)
       .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
-      .then(function (j) { clearTimeout(tm); return j && Array.isArray(j.tr) ? j : null; }, function () { clearTimeout(tm); return null; });
+      .then(function (j) { return j && Array.isArray(j.tr) ? j : null; }, function () { return null; });
+  }
+  // Cadangan: endpoint terjemahan publik Google dipanggil langsung (di APK lewat HTTP native, jadi tidak kena CORS).
+  function gtDirect(text) {
+    return timed('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q=' + encodeURIComponent(text), { method: 'GET' }, 9000)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { return j ? { text: (Array.isArray(j[0]) ? j[0] : []).map(function (x) { return (x && x[0]) || ''; }).join('').trim(), src: String(j[2] || '') } : null; }, function () { return null; });
+  }
+  async function postDirect(lines, detect) {
+    var src = '', out = new Array(lines.length).fill('');
+    if (detect) {
+      var sample = lines.filter(hasLetter).slice(0, 8).join('. '), d = await gtDirect(sample);
+      if (!d) return null;
+      src = d.src; if (src === 'id') return { src: 'id', tr: [] };
+    }
+    var next = 0, ok = 0, fail = 0;
+    async function worker() {
+      while (next < lines.length) {
+        var k = next++; if (!hasLetter(lines[k])) continue;
+        var d2 = await gtDirect(lines[k]); if (d2) { out[k] = d2.text; ok++; if (!src) src = d2.src; } else fail++;
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    return ok ? { src: src, tr: out, partial: fail > 0 } : null;
+  }
+  async function post(lines, detect) {
+    if (Date.now() - serverBadAt > 5 * 60 * 1000) {
+      var j = await postServer(lines, detect);
+      if (j) return j;
+      serverBadAt = Date.now();                    // server belum siap / error: 5 menit berikutnya langsung pakai jalur cadangan
+    }
+    return postDirect(lines, detect);
   }
 
   async function translate(info, S) {
