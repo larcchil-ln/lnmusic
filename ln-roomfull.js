@@ -193,7 +193,7 @@
     $('lrf-sheet-n').textContent = list.length ? '(' + list.length + ')' : '';
     var me = ''; try { me = peer && peer.id; } catch (e) {}
     $('lrf-sheet-list').innerHTML = list.length ? list.map(function (m) {
-      var role = m.owner ? 'Pemilik room' : (m.role === 'admin' ? 'Admin' : 'Tamu') + (m.ctl ? ' · bisa play' : '');
+      var role = m.owner ? 'Pemilik room' : (m.role === 'admin' ? 'Admin' : 'Tamu') + (m.ctl ? ' · bisa play' : '') + (m.seat < 0 ? ' · menunggu' : '');
       var mic = m.locked ? '🔒' : (m.mic === 'on' ? '🎙️' : '🔇');
       var h = 0, n = String(m.name || '?'); for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360;
       return '<div class="row"><span class="av" style="background:linear-gradient(135deg,hsl(' + h + ' 85% 62%),hsl(' + ((h + 55) % 360) + ' 85% 55%))">' + esc(n.charAt(0).toUpperCase()) + '</span>' +

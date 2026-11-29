@@ -1,0 +1,197 @@
+/* LNMusic — tab Bareng gaya aplikasi chat/kencan (HANYA APK / html.ln-android).
+   Fungsi lama (ln-redesign.js) tidak diubah: elemen lama dipindah & ditata ulang di sini. */
+
+html.ln-android {
+  --lb-g1: #22d36a; --lb-g2: #4ade80; --lb-teal: #14b8a6; --lb-lime: #a3e635;
+  --lb-bg2: #121217; --lb-field: #0e0e12; --lb-line: rgba(255, 255, 255, .07);
+  --lb-grad: linear-gradient(135deg, #22d36a, #4ade80 55%, #a3e635);
+}
+
+/* ---- Susunan layar ---- */
+html.ln-android #lr-hero,
+html.ln-android #ln-bh { display: none !important; }
+html.ln-android #room-setup-area { max-width: none; }
+html.ln-android #lr-start.lb { gap: 14px; padding: 4px 0 8px; }
+html.ln-android #lr-start.lb > .lb-top { order: 1; }
+html.ln-android #lr-start.lb > .lb-stories { order: 2; }
+html.ln-android #lr-start.lb > .lb-hero { order: 3; }
+html.ln-android #lr-start.lb > #lr-last { order: 4; }
+html.ln-android #lr-start.lb > .lb-card { order: 5; }
+html.ln-android #lr-start.lb > .lb-tile { order: 6; }
+html.ln-android #lr-start.lb > .lr-foot { order: 7; }
+html.ln-android #lr-start.lb > #lr-note { order: 8; }
+html.ln-android #lr-start.lb > .lr-or { display: none !important; }
+html.ln-android #lr-start.lb > #lr-last:empty { display: none; }
+
+/* ---- Bar atas ---- */
+.lb-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 0; }
+.lb-top h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; color: #fff; }
+.lb-top p { margin-top: 5px; font-size: 13.5px; color: #a1a1ab; line-height: 1.3; }
+.lb-live { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; color: #86efac; background: rgba(34, 211, 106, .1); border: 1px solid rgba(34, 211, 106, .22); }
+.lb-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--lb-g1); box-shadow: 0 0 0 0 rgba(34, 211, 106, .6); }
+
+/* ---- Story rail ---- */
+.lb-stories { display: flex; gap: 16px; overflow-x: auto; padding: 4px 2px 6px; margin: 0 -2px; scrollbar-width: none; }
+.lb-stories::-webkit-scrollbar { display: none; }
+.lb-st { flex: none; width: 74px; background: none; border: 0; padding: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 7px; color: #d4d4dc; }
+.lb-st b { font-size: 11.5px; font-weight: 600; letter-spacing: .01em; }
+.lb-ring { position: relative; width: 62px; height: 62px; border-radius: 50%; padding: 2.5px; display: grid; place-items: center;
+  background: conic-gradient(from 200deg, #22d36a, #a3e635, #14b8a6, #22d36a); transition: transform .15s; }
+.lb-st:active .lb-ring { transform: scale(.92); }
+.lb-av { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: #14141a; border: 3px solid #0b0b0e; color: #86efac; }
+.lb-av svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.lb-st.is-add .lb-ring { background: var(--lb-grad); }
+.lb-st.is-add .lb-av { background: transparent; border-color: transparent; color: #04210f; }
+.lb-st.is-ghost .lb-ring { background: rgba(255, 255, 255, .14); }
+.lb-st.is-ghost .lb-av { color: #a1a1ab; }
+
+/* ---- Kartu hero ---- */
+.lb-hero { position: relative; overflow: hidden; border-radius: 30px; min-height: 196px; padding: 20px 18px; isolation: isolate;
+  background: radial-gradient(120% 120% at 100% 0%, rgba(34, 211, 106, .5), transparent 55%), radial-gradient(90% 90% at 0% 100%, rgba(20, 184, 166, .38), transparent 60%), #101418;
+  border: 1px solid rgba(34, 211, 106, .22); box-shadow: 0 24px 50px -28px rgba(34, 211, 106, .55); }
+.lb-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  color: #052e16; background: var(--lb-grad); }
+.lb-hero h2 { margin: 12px 0 7px; font-size: 24px; line-height: 1.12; font-weight: 800; letter-spacing: -.03em; color: #fff; max-width: 56%; }
+.lb-hero p { font-size: 12.5px; line-height: 1.45; color: #c9d4cd; max-width: 54%; }
+.lb-art { position: absolute; right: 12px; top: 14px; bottom: 14px; width: 42%; pointer-events: none; z-index: -1; }
+.lb-bub { position: absolute; max-width: 132px; padding: 7px 10px; border-radius: 16px; font-size: 10.5px; font-weight: 600; line-height: 1.3; box-shadow: 0 10px 24px -12px #000; }
+.lb-bub.a { right: 0; top: 0; color: #e7e7ee; background: rgba(34, 36, 44, .96); border-bottom-right-radius: 5px; }
+.lb-bub.b { right: 8px; top: 52px; color: #04210f; background: var(--lb-grad); border-bottom-left-radius: 5px; }
+.lb-faces { position: absolute; right: 2px; bottom: 0; display: flex; }
+.lb-faces span { width: 40px; height: 40px; border-radius: 50%; margin-left: -13px; border: 3px solid #101418; display: grid; place-items: center; }
+.lb-faces span:nth-child(1) { background: linear-gradient(135deg, #22d36a, #14b8a6); }
+.lb-faces span:nth-child(2) { background: linear-gradient(135deg, #a3e635, #22d36a); }
+.lb-faces span:nth-child(3) { background: #1c1c24; color: #86efac; font-size: 12px; font-weight: 800; }
+.lb-faces svg { width: 19px; height: 19px; fill: #04210f; }
+.lb-eq { position: absolute; left: 2px; bottom: 6px; display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+.lb-eq i { width: 4px; border-radius: 3px; background: #4ade80; height: 40%; }
+.lb-eq i:nth-child(2) { height: 80%; } .lb-eq i:nth-child(3) { height: 55%; } .lb-eq i:nth-child(4) { height: 95%; } .lb-eq i:nth-child(5) { height: 35%; }
+
+/* ---- Kartu aksi (Buat / Gabung) ---- */
+.lb-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 28px; background: linear-gradient(180deg, #17171d, var(--lb-bg2)); border: 1px solid var(--lb-line); box-shadow: 0 18px 40px -24px #000; }
+.lb-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 46px; padding: 4px; border-radius: 17px; background: var(--lb-field); }
+.lb-seg button { background: none; border: 0; padding: 0; position: relative; z-index: 1; border-radius: 13px; font-size: 13.5px; font-weight: 700; color: #8b8b96; transition: color .2s; }
+.lb-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 13px; background: var(--lb-grad); transition: transform .28s cubic-bezier(.3, .8, .3, 1); }
+.lb-m-create .lb-seg button[data-m="create"], .lb-m-join .lb-seg button[data-m="join"] { color: #04210f; }
+.lb-m-join .lb-thumb { transform: translateX(100%); }
+
+html.ln-android #lr-start .lb-field { position: relative; }
+html.ln-android #lr-start .lb-field > svg { position: absolute; left: 17px; top: 50%; width: 20px; height: 20px; margin-top: -10px; fill: none; stroke: #6b7280; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: stroke .2s; }
+html.ln-android #lr-start .lb-field:focus-within > svg { stroke: var(--lb-g1); }
+html.ln-android #lr-start .lb-card input#lr-name { height: 54px !important; padding: 0 16px 0 48px !important; border-radius: 18px; background: var(--lb-field); border: 1px solid var(--lb-line); font-size: 15px; }
+html.ln-android #lr-start .lb-card input#lr-name:focus { border-color: var(--lb-g1); box-shadow: 0 0 0 3px rgba(34, 211, 106, .16); }
+
+html.ln-android #lr-start .lb-card #lr-create { height: 56px; border-radius: 18px; font-size: 16px; }
+
+html.ln-android #lr-start .lb-card .lr-join { height: 56px; padding: 0 6px 0 0; border-radius: 28px; background: var(--lb-field); border: 1px solid var(--lb-line); gap: 6px; }
+html.ln-android #lr-start .lb-card .lr-join:focus-within { border-color: var(--lb-g1); box-shadow: 0 0 0 3px rgba(34, 211, 106, .16); }
+html.ln-android #lr-start .lb-card .lr-join .lr-pre { left: 20px; font-size: 14px; }
+html.ln-android #lr-start .lb-card .lr-join input#lr-code { flex: 1; min-width: 0; height: 100% !important; padding: 0 0 0 58px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 17px; }
+html.ln-android #lr-start .lb-card #lr-go { width: 44px; height: 44px; border-radius: 50%; }
+
+.lb-m-create .lb-card .lr-join { display: none !important; }
+.lb-m-join .lb-card #lr-create { display: none !important; }
+.lb-card #lr-err { margin: 0; }
+.lb-card #lr-err[hidden] { display: none; }
+
+/* ---- Room terakhir: baris ala daftar chat ---- */
+html.ln-android #lr-last > div { display: block; padding: 0 !important; background: transparent !important; border: 0 !important; }
+html.ln-android #lr-last > div > div { position: relative; gap: 12px; padding: 12px 12px 12px 12px !important; border-radius: 24px !important; background: #15151a !important; border: 1px solid var(--lb-line) !important; }
+html.ln-android #lr-last > div > div::before { content: "♪"; flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #04210f; background: var(--lb-grad); }
+
+/* ---- Tile Room Kita ---- */
+.lb-tile { font: inherit; display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 14px; border-radius: 24px; text-align: left; background: #15151a; border: 1px solid var(--lb-line); transition: transform .15s, background .2s; }
+.lb-tile:active { transform: scale(.985); background: #1b1b22; }
+.lb-tav { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(34, 211, 106, .14); color: #4ade80; }
+.lb-tav svg, .lb-chev svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.lb-tile > span:nth-child(2) { flex: 1; min-width: 0; }
+.lb-tile b { display: block; font-size: 15px; font-weight: 700; color: #fff; }
+.lb-tile small { display: block; margin-top: 2px; font-size: 12px; color: #8b8b96; }
+.lb-chev { color: #5c5c68; } .lb-chev svg { width: 20px; height: 20px; }
+
+/* ---- Bottom sheet Room Kita ---- */
+.lb-sheet { position: fixed; inset: 0; z-index: 99990; pointer-events: none; display: none; }
+html.ln-android .lb-sheet { display: block; }
+.lb-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .62); opacity: 0; transition: opacity .25s; }
+.lb-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90vh; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px 18px calc(24px + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0; background: #131318; border-top: 1px solid rgba(255, 255, 255, .1);
+  transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .8, .2, 1); touch-action: pan-y; }
+.lb-sheet.lb-open { pointer-events: auto; }
+.lb-sheet.lb-open .lb-scrim { opacity: 1; }
+.lb-sheet.lb-open .lb-panel { transform: translateY(0); }
+.lb-sh-head { padding: 4px 0 14px; touch-action: none; }
+.lb-grab { display: block; width: 42px; height: 5px; margin: 0 auto 14px; border-radius: 3px; background: rgba(255, 255, 255, .2); }
+.lb-sh-head h3 { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -.02em; }
+.lb-sh-head p { margin-top: 4px; font-size: 13px; color: #8b8b96; }
+.lb-panel input:not([type=checkbox]) { width: 100%; height: 52px; padding: 0 16px; border-radius: 16px; background: var(--lb-field); border: 1px solid var(--lb-line); font-size: 15px; outline: none;
+  color: #fff !important; -webkit-text-fill-color: #fff !important; caret-color: #4ade80; }
+.lb-panel input:focus { border-color: var(--lb-g1); box-shadow: 0 0 0 3px rgba(34, 211, 106, .16); }
+.lb-panel input::placeholder { color: #71717a !important; -webkit-text-fill-color: #71717a !important; }
+.lb-panel form button[type=submit] { height: 52px; border-radius: 16px; font-size: 15px; }
+.lb-panel #lr-kita-card .lr-or, .lb-panel .flex.items-center.gap-3 { margin: 4px 0; }
+
+/* ---- Gerak (dimatikan jika perangkat minta gerak dikurangi) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .lb > * { animation: lbIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+  .lb > *:nth-child(2) { animation-delay: .05s; } .lb > *:nth-child(3) { animation-delay: .1s; }
+  .lb > *:nth-child(4) { animation-delay: .15s; } .lb > *:nth-child(5) { animation-delay: .2s; } .lb > *:nth-child(6) { animation-delay: .25s; }
+  .lb-live i { animation: lbPing 1.8s infinite; }
+  .lb-ring { animation: lbSpin 8s linear infinite; } .lb-av { animation: lbSpin 8s linear infinite reverse; }
+  .lb-eq i { animation: lbEq 1s ease-in-out infinite; } .lb-eq i:nth-child(2) { animation-delay: -.2s; } .lb-eq i:nth-child(3) { animation-delay: -.45s; }
+  .lb-eq i:nth-child(4) { animation-delay: -.7s; } .lb-eq i:nth-child(5) { animation-delay: -.9s; }
+  .lb-bub.a { animation: lbFloat 5s ease-in-out infinite; } .lb-bub.b { animation: lbFloat 5s ease-in-out -2.5s infinite; }
+}
+@keyframes lbIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lbPing { 70%, 100% { box-shadow: 0 0 0 9px rgba(34, 211, 106, 0); } }
+@keyframes lbSpin { to { transform: rotate(360deg); } }
+@keyframes lbEq { 50% { height: 100%; } }
+@keyframes lbFloat { 50% { transform: translateY(-5px); } }
+
+/* Pengaman jika preflight Tailwind belum termuat */
+.lb-card, .lb-card *, .lb-panel, .lb-panel *, .lb-tile, .lb-st { box-sizing: border-box; }
+html.ln-android #lr-start .lb-card #lr-create { border: 0; }
+.lb-panel button { border: 0; }
+
+/* =====================================================================
+   Di dalam room (Android): chat ala aplikasi pesan — hanya CSS, markup & logika tidak berubah
+   ===================================================================== */
+html.ln-android #room-chat-messages, html.ln-android #fs-chat-messages { gap: 6px; padding: 4px 2px 8px; font-size: 14px; }
+html.ln-android #room-chat-messages > div.flex-col, html.ln-android #fs-chat-messages > div.flex-col { gap: 0; }
+
+/* nama pengirim: kecil di atas bubble lawan, disembunyikan untuk pesan sendiri */
+html.ln-android #room-chat-messages > div.flex-col > span:first-child,
+html.ln-android #fs-chat-messages > div.flex-col > span:first-child { margin: 0 0 3px 10px; font-size: 11px; font-weight: 600; color: #7f8a84; letter-spacing: .01em; }
+html.ln-android #room-chat-messages > div.items-end > span:first-child,
+html.ln-android #fs-chat-messages > div.items-end > span:first-child { display: none; }
+
+/* bubble teks */
+html.ln-android #room-chat-messages > div.flex-col > div[class*="rounded-2xl"]:not([onclick]),
+html.ln-android #fs-chat-messages > div.flex-col > div[class*="rounded-2xl"]:not([onclick]) {
+  max-width: 78%; padding: 9px 14px; font-size: 14.5px; line-height: 1.38; border-radius: 20px; box-shadow: 0 6px 14px -10px #000; }
+html.ln-android #room-chat-messages > div.items-start > div[class*="rounded-2xl"],
+html.ln-android #fs-chat-messages > div.items-start > div[class*="rounded-2xl"] { background: #20202a !important; color: #f1f1f5 !important; border-bottom-left-radius: 6px; }
+html.ln-android #room-chat-messages > div.items-end > div[class*="rounded-2xl"],
+html.ln-android #fs-chat-messages > div.items-end > div[class*="rounded-2xl"] { background: linear-gradient(135deg, #22d36a, #4ade80) !important; color: #04210f !important; font-weight: 500; border-bottom-right-radius: 6px; }
+
+/* pesan sistem (masuk/keluar room) jadi pil di tengah */
+html.ln-android #room-chat-messages > div.text-center:not(:only-child),
+html.ln-android #fs-chat-messages > div.text-center:not(:only-child) { align-self: center; padding: 4px 12px; margin: 4px 0; border-radius: 999px; background: rgba(255, 255, 255, .06); color: #98a39c !important; font-size: 11px; }
+html.ln-android #room-chat-messages > div.text-center:only-child { padding: 28px 12px; font-size: 13px; color: #7f8a84; }
+
+/* kolom ketik: pil besar + tombol kirim bulat */
+html.ln-android form[onsubmit*="sendRoomChat"] { gap: 8px; align-items: center; }
+html.ln-android #room-chat-input { height: 46px; padding: 0 18px !important; border-radius: 23px !important; background: var(--lb-field) !important; border: 1px solid var(--lb-line) !important; font-size: 15px !important; }
+html.ln-android #room-chat-input:focus { border-color: var(--lb-g1) !important; box-shadow: 0 0 0 3px rgba(34, 211, 106, .15); }
+html.ln-android form[onsubmit*="sendRoomChat"] button[type=submit] { width: 46px !important; height: 46px !important; border-radius: 50% !important; background: var(--lb-grad) !important; color: #04210f !important; box-shadow: 0 10px 22px -10px rgba(34, 211, 106, .8); }
+html.ln-android form[onsubmit*="sendRoomChat"] button[type=submit] svg { stroke: #04210f !important; }
+html.ln-android form[onsubmit*="sendRoomChat"] > label, html.ln-android form[onsubmit*="sendRoomChat"] > button:not([type=submit]) { width: 42px; height: 42px; }
+
+/* chip reaksi lebih besar & mudah ditekan */
+html.ln-android .ln-rx-chip { min-width: 42px; height: 38px; font-size: 20px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--lb-line); }
+html.ln-android .ln-rx-chip:active { transform: scale(.88); background: rgba(34, 211, 106, .16); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html.ln-android #room-chat-messages > div.flex-col, html.ln-android #fs-chat-messages > div.flex-col { animation: lbPop .22s cubic-bezier(.2, .9, .3, 1.2) both; }
+}
+@keyframes lbPop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }

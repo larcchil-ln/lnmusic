@@ -378,6 +378,34 @@
       80% { opacity: 1; }
       100% { opacity: 0; }
     }
+
+    /* Daftar tunggu (di bawah kursi) + menu admin */
+    #voice-wait { margin-top: .4rem; padding: .85rem .9rem .95rem; border-radius: 1.25rem; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08); }
+    #voice-wait .vw-h { display: flex; align-items: center; gap: .5rem; font-size: .8rem; color: #e4e4ea; }
+    #voice-wait .vw-h b { font-weight: 800; letter-spacing: .01em; }
+    #voice-wait .vw-h em { font-style: normal; font-size: .7rem; font-weight: 800; padding: .08rem .5rem; border-radius: 999px; background: rgba(34,211,106,.16); color: #4ade80; }
+    #voice-wait .vw-hint { margin: .35rem 0 0; font-size: .72rem; line-height: 1.35; color: #8b8b96; }
+    #voice-wait .vw-row { display: flex; gap: .7rem; overflow-x: auto; padding: .7rem .1rem .1rem; scrollbar-width: none; }
+    #voice-wait .vw-row::-webkit-scrollbar { display: none; }
+    .vw-c { flex: none; width: 62px; display: flex; flex-direction: column; align-items: center; gap: .2rem; background: none; border: 0; padding: 0; color: #fff; cursor: pointer; }
+    .vw-c:active { transform: scale(.94); }
+    .vw-a { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; font-weight: 800; font-size: 1rem; color: #fff; border: 2px dashed rgba(255,255,255,.45); box-sizing: border-box; }
+    .vw-a img { width: 100%; height: 100%; object-fit: cover; }
+    .vw-n { max-width: 62px; font-size: .68rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vw-c small { font-size: .6rem; color: #86efac; margin-top: -.1rem; }
+    #vw-sheet { position: fixed; inset: 0; z-index: 99996; display: flex; align-items: flex-end; background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    #vw-sheet.on { opacity: 1; pointer-events: auto; }
+    #vw-sheet .vw-box { width: 100%; padding: .6rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom, 0px)); border-radius: 1.6rem 1.6rem 0 0; background: #131318; border-top: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; gap: .55rem; transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+    #vw-sheet.on .vw-box { transform: none; }
+    .vw-grab { display: block; width: 42px; height: 5px; margin: .2rem auto .5rem; border-radius: 3px; background: rgba(255,255,255,.2); }
+    .vw-who { display: flex; align-items: center; gap: .8rem; padding: .2rem 0 .5rem; }
+    .vw-who b { display: block; font-size: 1.05rem; color: #fff; }
+    .vw-who small { display: block; font-size: .78rem; color: #8b8b96; margin-top: .1rem; }
+    .vw-b { height: 52px; border-radius: 1rem; font-size: .95rem; font-weight: 700; color: #f4f4f6; background: rgba(255,255,255,.07); border: 0; cursor: pointer; }
+    .vw-b:active { opacity: .8; }
+    .vw-b.up { background: linear-gradient(135deg,#22d36a,#4ade80); color: #04210f; }
+    .vw-b.dn { background: rgba(239,68,68,.15); color: #fca5a5; }
+    .vw-b.cancel { background: transparent; color: #8b8b96; height: 44px; }
     @keyframes seatpulse {
       0%, 100% { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.9), 0 0 18px rgba(244, 63, 94, 0.6); }
       50% { box-shadow: 0 0 0 6px rgba(244, 63, 94, 0.35), 0 0 32px rgba(244, 63, 94, 0.85); }
@@ -810,6 +838,7 @@
   <link rel="stylesheet" href="./ln-redesign.css" />
   <link rel="stylesheet" href="./ln-pages.css" />
   <link rel="stylesheet" href="./ln-spotnav.css" />
+  <link rel="stylesheet" href="./ln-bareng-app.css" />
 </head>
 <body class="min-h-screen flex flex-col md:flex-row selection:bg-rose-500/30 selection:text-rose-200">
   <div id="ln-launch" aria-hidden="true"><img src="./icons/splash-logo.png" alt="" /></div>
@@ -1210,6 +1239,7 @@
               <div class="tg-voice-body">
                 <div class="tg-seats">
                   <div id="voice-seats-main" class="grid grid-cols-3 gap-x-3 gap-y-6 justify-items-center w-full"></div>
+                  <div id="voice-wait" class="hidden w-full"></div>
                   <div class="tg-mic">
                     <button onclick="toggleVoice()" class="voice-btn tg-mic-btn">Voice: Mati</button>
                     <p class="tg-hint">Pakai earphone supaya suara lagu tidak bocor ke mic.</p>
@@ -3138,6 +3168,12 @@
         if (t.role === 'admin') return;
         t.role = 'admin';
         say(`🛡️ ${t.name} dijadikan Admin oleh ${by.name}.`);
+      } else if (op === 'seatup') {
+        if (t.seat >= 0 && t.seat < SEAT_N) return;
+        const fs = freeSeat();
+        if (fs < 0) { if (byId === peer?.id) showToast('Semua kursi penuh'); else { const bc = connections.find(x => x.peer === byId && x.open); if (bc) bc.send({ type: 'NOTICE', text: 'Semua kursi penuh' }); } return; }
+        t.seat = fs;
+        say(`💺 ${t.name} dinaikkan ke kursi ${fs + 1} oleh ${by.name}.`);
       } else if (op === 'demote') {
         if (!strong || t.role !== 'admin') return;
         t.role = 'guest';
@@ -5794,17 +5830,18 @@
       if (!members[id]) {
         const r = uid && roster[uid];
         const seatOk = r && r.seat >= 0 && r.seat < SEAT_N && !Object.values(members).some(m => m.seat === r.seat);
-        members[id] = { name, seat: seatOk ? r.seat : freeSeat(), mic: 'off', role: (isAdminPeer(id) || (r && r.role === 'admin')) ? 'admin' : 'guest' };
+        members[id] = { name, seat: seatOk ? r.seat : null, mic: 'off', role: (isAdminPeer(id) || (r && r.role === 'admin')) ? 'admin' : 'guest' };
         if (r && r.ctl) members[id].ctl = true;
         if (r && r.locked) members[id].locked = true;
       } else members[id].name = name;
       if (uid) members[id].uid = uid;
       if (uid && roomOwnerUid && uid === roomOwnerUid) { members[id].role = 'admin'; members[id].owner = true; }
+      if (members[id].seat == null) members[id].seat = members[id].role === 'admin' ? freeSeat() : -1; // tamu: daftar tunggu sampai naik sendiri / dinaikkan admin
       broadcastMembers();
     }
     function broadcastMembers() {
       if (peer?.id && !members[peer.id]) {
-        members[peer.id] = { name: myDisplayName, seat: freeSeat(), mic: 'off', role: session === 'guest' ? 'guest' : 'admin', uid: LN_UID };
+        members[peer.id] = { name: myDisplayName, seat: canManageRoom() ? freeSeat() : -1, mic: 'off', role: session === 'guest' ? 'guest' : 'admin', uid: LN_UID };
       }
       const hub = canManageRoom();
       if (hub && peer?.id && members[peer.id] && session === 'custom' && roomOwnerUid && roomOwnerUid === LN_UID) { members[peer.id].owner = true; members[peer.id].uid = LN_UID; }
@@ -5891,9 +5928,50 @@
       if (main) main.innerHTML = make(false);
       if (fs) fs.innerHTML = isRoomConnected ? make(true) : '';
       try { updateAdminUI(); } catch (e) {}
+      try { renderWait(); } catch (e) {}
       const cnt = document.getElementById('voice-count'); if (cnt) cnt.textContent = `${by.filter(Boolean).length}/${SEAT_N}`;
       try { lucide.createIcons(); } catch (e) {}
     }
+
+
+    // ===== Daftar tunggu: tamu masuk tanpa kursi; naik sendiri (ketuk kursi kosong) atau dinaikkan admin =====
+    let waitTarget = null;
+    const isSeated = m => !!m && m.seat >= 0 && m.seat < SEAT_N;
+    function renderWait() {
+      const box = document.getElementById('voice-wait'); if (!box) return;
+      const list = Object.entries(members).filter(([id, m]) => !isSeated(m)).map(([id, m]) => ({ id, ...m }));
+      const sh = document.getElementById('vw-sheet');
+      if (sh && sh.classList.contains('on') && !list.some(m => m.id === waitTarget)) closeWaitMenu();
+      if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const meWait = !!(peer && members[peer.id] && !isSeated(members[peer.id]));
+      const hint = meWait ? 'Kamu di daftar tunggu. Ketuk kursi kosong (+) untuk naik.' : (isAdminMe() ? 'Ketuk nama untuk naikkan, keluarkan, atau jadikan admin.' : '');
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="vw-h"><b>Daftar tunggu</b><em>${list.length}</em></div>${hint ? `<p class="vw-hint">${hint}</p>` : ''}<div class="vw-row">` +
+        list.map(m => `<button type="button" class="vw-c" onclick="waitTap('${esc(m.id)}')"><span class="vw-a" style="background:${avatarGrad(m.name)}">${avatarInner(m.id, m.name)}</span><span class="vw-n">${esc(m.name)}${m.id === peer?.id ? ' (kamu)' : ''}</span>${m.role === 'admin' ? '<small>admin</small>' : ''}</button>`).join('') + '</div>';
+    }
+    function waitTap(id) { if (canActOn(id)) openWaitMenu(id); else openProfile(id); }
+    function openWaitMenu(id) {
+      const m = members[id]; if (!m) return;
+      waitTarget = id;
+      let s = document.getElementById('vw-sheet');
+      if (!s) { s = document.createElement('div'); s.id = 'vw-sheet'; document.body.appendChild(s); s.addEventListener('click', e => { if (e.target === s) closeWaitMenu(); }); }
+      const kid = esc(id);
+      s.innerHTML = `<div class="vw-box" role="dialog" aria-modal="true"><span class="vw-grab"></span>
+        <div class="vw-who"><span class="vw-a" style="background:${avatarGrad(m.name)}">${avatarInner(id, m.name)}</span><div><b>${esc(m.name)}</b><small>${m.role === 'admin' ? 'Admin' : 'Tamu'} • di daftar tunggu</small></div></div>
+        <button type="button" class="vw-b up" onclick="waitDo('seatup','${kid}')">Naikkan ke kursi</button>
+        <button type="button" class="vw-b dn" onclick="waitDo('kick','${kid}')">Keluarkan dari room</button>
+        ${m.role === 'admin' ? '' : `<button type="button" class="vw-b" onclick="waitDo('promote','${kid}')">Jadikan admin</button>`}
+        <button type="button" class="vw-b cancel" onclick="closeWaitMenu()">Batal</button></div>`;
+      s.classList.add('on');
+    }
+    function closeWaitMenu() { const s = document.getElementById('vw-sheet'); if (s) s.classList.remove('on'); waitTarget = null; }
+    function waitDo(op, id) {
+      closeWaitMenu();
+      if (op === 'kick') return kickUser(id);
+      if (op === 'seatup' && freeSeat() < 0) return showToast('Semua kursi penuh');
+      adminDo(op, id);
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWaitMenu(); });
 
     // Romantic Tracks for Nana
     const ROMANTIC_IDS = ['vGJTaP6anOU', '2Vv-BfVoq4g', 'LjhCEhWiKXk'];
@@ -6503,6 +6581,7 @@
   <script src="./ln-offline-v2.js"></script>
   <script src="./ln-minilyrics.js"></script>
   <script src="./ln-redesign.js"></script>
+  <script src="./ln-bareng-app.js"></script>
   <script src="./ln-mixes.js"></script>
 <script>
 /* Hapus tombol emoji 📷 / 🎤 lama di bar chat (disuntik skrip eksternal) supaya kolom teks lebih lega */
