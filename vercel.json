@@ -32,6 +32,10 @@
     {
       "source": "/api/artist",
       "destination": "/api/import?_fn=artist"
+    },
+    {
+      "source": "/api/translate",
+      "destination": "/api/import?_fn=translate"
     }
   ]
 }
