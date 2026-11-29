@@ -277,6 +277,7 @@ module.exports = async (q, s) => {
   if (fn === 'config') return require('./_config')(q, s);
   if (fn === 'resolve') return require('./_resolve')(q, s);
   if (fn === 'artist') return require('./_artist')(q, s);
+  if (fn === 'translate') return require('./_translate')(q, s);
   if (cors(q, s)) return;
   s.setHeader('Cache-Control', 'no-store');
   if (q.method === 'POST') return covers(q, s);
