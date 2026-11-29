@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v32-bareng-web';
+const VERSION = 'v33-photobooth-fx';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -33,6 +33,8 @@ const SHELL = [
   '/ln-minilyrics.js',
   '/ln-android.css',
   '/ln-android.js',
+  '/ln-photobooth.js',
+  '/ln-photobooth-fx.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -43,6 +45,7 @@ const CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'unpkg.com',
   'cdn.jsdelivr.net',
+  'storage.googleapis.com',
   'fonts.googleapis.com',
   'fonts.gstatic.com'
 ];
