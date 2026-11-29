@@ -1,9 +1,8 @@
-/* LNMusic — tab Bareng gaya aplikasi chat/kencan (HANYA APK).
+/* LNMusic — tab Bareng gaya aplikasi chat/kencan (APK + web: HP, tablet, desktop).
    Tidak mengubah logika: memakai ulang #lr-name, #lr-create, #lr-code, #lr-go, #lr-err, #lr-last, #lr-kita-card
    dari ln-redesign.js. Hanya memindahkan / membungkus elemen dan menambah header, story, hero, dan bottom sheet. */
 (function () {
   var root = document.documentElement;
-  if (!root.classList.contains('ln-android')) return;
   var $ = function (id) { return document.getElementById(id); };
   var ic = function (p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; };
   var I = {

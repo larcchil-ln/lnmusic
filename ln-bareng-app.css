@@ -1,27 +1,27 @@
-/* LNMusic — tab Bareng gaya aplikasi chat/kencan (HANYA APK / html.ln-android).
+/* LNMusic — tab Bareng gaya aplikasi chat/kencan (HANYA APK / html).
    Fungsi lama (ln-redesign.js) tidak diubah: elemen lama dipindah & ditata ulang di sini. */
 
-html.ln-android {
+html {
   --lb-g1: #22d36a; --lb-g2: #4ade80; --lb-teal: #14b8a6; --lb-lime: #a3e635;
   --lb-bg2: #121217; --lb-field: #0e0e12; --lb-line: rgba(255, 255, 255, .07);
   --lb-grad: linear-gradient(135deg, #22d36a, #4ade80 55%, #a3e635);
 }
 
 /* ---- Susunan layar ---- */
-html.ln-android #lr-hero,
-html.ln-android #ln-bh { display: none !important; }
-html.ln-android #room-setup-area { max-width: none; }
-html.ln-android #lr-start.lb { gap: 14px; padding: 4px 0 8px; }
-html.ln-android #lr-start.lb > .lb-top { order: 1; }
-html.ln-android #lr-start.lb > .lb-stories { order: 2; }
-html.ln-android #lr-start.lb > .lb-hero { order: 3; }
-html.ln-android #lr-start.lb > #lr-last { order: 4; }
-html.ln-android #lr-start.lb > .lb-card { order: 5; }
-html.ln-android #lr-start.lb > .lb-tile { order: 6; }
-html.ln-android #lr-start.lb > .lr-foot { order: 7; }
-html.ln-android #lr-start.lb > #lr-note { order: 8; }
-html.ln-android #lr-start.lb > .lr-or { display: none !important; }
-html.ln-android #lr-start.lb > #lr-last:empty { display: none; }
+html #lr-hero,
+html #ln-bh { display: none !important; }
+html #room-setup-area { max-width: none; }
+html #lr-start.lb { gap: 14px; padding: 4px 0 8px; }
+html #lr-start.lb > .lb-top { order: 1; }
+html #lr-start.lb > .lb-stories { order: 2; }
+html #lr-start.lb > .lb-hero { order: 3; }
+html #lr-start.lb > #lr-last { order: 4; }
+html #lr-start.lb > .lb-card { order: 5; }
+html #lr-start.lb > .lb-tile { order: 6; }
+html #lr-start.lb > .lr-foot { order: 7; }
+html #lr-start.lb > #lr-note { order: 8; }
+html #lr-start.lb > .lr-or { display: none !important; }
+html #lr-start.lb > #lr-last:empty { display: none; }
 
 /* ---- Bar atas ---- */
 .lb-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 0; }
@@ -76,19 +76,19 @@ html.ln-android #lr-start.lb > #lr-last:empty { display: none; }
 .lb-m-create .lb-seg button[data-m="create"], .lb-m-join .lb-seg button[data-m="join"] { color: #04210f; }
 .lb-m-join .lb-thumb { transform: translateX(100%); }
 
-html.ln-android #lr-start .lb-field { position: relative; }
-html.ln-android #lr-start .lb-field > svg { position: absolute; left: 17px; top: 50%; width: 20px; height: 20px; margin-top: -10px; fill: none; stroke: #6b7280; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: stroke .2s; }
-html.ln-android #lr-start .lb-field:focus-within > svg { stroke: var(--lb-g1); }
-html.ln-android #lr-start .lb-card input#lr-name { height: 54px !important; padding: 0 16px 0 48px !important; border-radius: 18px; background: var(--lb-field); border: 1px solid var(--lb-line); font-size: 15px; }
-html.ln-android #lr-start .lb-card input#lr-name:focus { border-color: var(--lb-g1); box-shadow: 0 0 0 3px rgba(34, 211, 106, .16); }
+html #lr-start .lb-field { position: relative; }
+html #lr-start .lb-field > svg { position: absolute; left: 17px; top: 50%; width: 20px; height: 20px; margin-top: -10px; fill: none; stroke: #6b7280; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: stroke .2s; }
+html #lr-start .lb-field:focus-within > svg { stroke: var(--lb-g1); }
+html #lr-start .lb-card input#lr-name { height: 54px !important; padding: 0 16px 0 48px !important; border-radius: 18px; background: var(--lb-field); border: 1px solid var(--lb-line); font-size: 15px; }
+html #lr-start .lb-card input#lr-name:focus { border-color: var(--lb-g1); box-shadow: 0 0 0 3px rgba(34, 211, 106, .16); }
 
-html.ln-android #lr-start .lb-card #lr-create { height: 56px; border-radius: 18px; font-size: 16px; }
+html #lr-start .lb-card #lr-create { height: 56px; border-radius: 18px; font-size: 16px; }
 
-html.ln-android #lr-start .lb-card .lr-join { height: 56px; padding: 0 6px 0 0; border-radius: 28px; background: var(--lb-field); border: 1px solid var(--lb-line); gap: 6px; }
-html.ln-android #lr-start .lb-card .lr-join:focus-within { border-color: var(--lb-g1); box-shadow: 0 0 0 3px rgba(34, 211, 106, .16); }
-html.ln-android #lr-start .lb-card .lr-join .lr-pre { left: 20px; font-size: 14px; }
-html.ln-android #lr-start .lb-card .lr-join input#lr-code { flex: 1; min-width: 0; height: 100% !important; padding: 0 0 0 58px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 17px; }
-html.ln-android #lr-start .lb-card #lr-go { width: 44px; height: 44px; border-radius: 50%; }
+html #lr-start .lb-card .lr-join { height: 56px; padding: 0 6px 0 0; border-radius: 28px; background: var(--lb-field); border: 1px solid var(--lb-line); gap: 6px; }
+html #lr-start .lb-card .lr-join:focus-within { border-color: var(--lb-g1); box-shadow: 0 0 0 3px rgba(34, 211, 106, .16); }
+html #lr-start .lb-card .lr-join .lr-pre { left: 20px; font-size: 14px; }
+html #lr-start .lb-card .lr-join input#lr-code { flex: 1; min-width: 0; height: 100% !important; padding: 0 0 0 58px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 17px; }
+html #lr-start .lb-card #lr-go { width: 44px; height: 44px; border-radius: 50%; }
 
 .lb-m-create .lb-card .lr-join { display: none !important; }
 .lb-m-join .lb-card #lr-create { display: none !important; }
@@ -96,9 +96,9 @@ html.ln-android #lr-start .lb-card #lr-go { width: 44px; height: 44px; border-ra
 .lb-card #lr-err[hidden] { display: none; }
 
 /* ---- Room terakhir: baris ala daftar chat ---- */
-html.ln-android #lr-last > div { display: block; padding: 0 !important; background: transparent !important; border: 0 !important; }
-html.ln-android #lr-last > div > div { position: relative; gap: 12px; padding: 12px 12px 12px 12px !important; border-radius: 24px !important; background: #15151a !important; border: 1px solid var(--lb-line) !important; }
-html.ln-android #lr-last > div > div::before { content: "♪"; flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #04210f; background: var(--lb-grad); }
+html #lr-last > div { display: block; padding: 0 !important; background: transparent !important; border: 0 !important; }
+html #lr-last > div > div { position: relative; gap: 12px; padding: 12px 12px 12px 12px !important; border-radius: 24px !important; background: #15151a !important; border: 1px solid var(--lb-line) !important; }
+html #lr-last > div > div::before { content: "♪"; flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 800; color: #04210f; background: var(--lb-grad); }
 
 /* ---- Tile Room Kita ---- */
 .lb-tile { font: inherit; display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 14px; border-radius: 24px; text-align: left; background: #15151a; border: 1px solid var(--lb-line); transition: transform .15s, background .2s; }
@@ -111,8 +111,7 @@ html.ln-android #lr-last > div > div::before { content: "♪"; flex: none; width
 .lb-chev { color: #5c5c68; } .lb-chev svg { width: 20px; height: 20px; }
 
 /* ---- Bottom sheet Room Kita ---- */
-.lb-sheet { position: fixed; inset: 0; z-index: 99990; pointer-events: none; display: none; }
-html.ln-android .lb-sheet { display: block; }
+.lb-sheet { position: fixed; inset: 0; z-index: 99990; pointer-events: none; display: block; }
 .lb-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .62); opacity: 0; transition: opacity .25s; }
 .lb-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90vh; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain;
   padding: 8px 18px calc(24px + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0; background: #131318; border-top: 1px solid rgba(255, 255, 255, .1);
@@ -150,48 +149,108 @@ html.ln-android .lb-sheet { display: block; }
 
 /* Pengaman jika preflight Tailwind belum termuat */
 .lb-card, .lb-card *, .lb-panel, .lb-panel *, .lb-tile, .lb-st { box-sizing: border-box; }
-html.ln-android #lr-start .lb-card #lr-create { border: 0; }
+html #lr-start .lb-card #lr-create { border: 0; }
 .lb-panel button { border: 0; }
 
 /* =====================================================================
    Di dalam room (Android): chat ala aplikasi pesan — hanya CSS, markup & logika tidak berubah
    ===================================================================== */
-html.ln-android #room-chat-messages, html.ln-android #fs-chat-messages { gap: 6px; padding: 4px 2px 8px; font-size: 14px; }
-html.ln-android #room-chat-messages > div.flex-col, html.ln-android #fs-chat-messages > div.flex-col { gap: 0; }
+html #room-chat-messages, html #fs-chat-messages { gap: 6px; padding: 4px 2px 8px; font-size: 14px; }
+html #room-chat-messages > div.flex-col, html #fs-chat-messages > div.flex-col { gap: 0; }
 
 /* nama pengirim: kecil di atas bubble lawan, disembunyikan untuk pesan sendiri */
-html.ln-android #room-chat-messages > div.flex-col > span:first-child,
-html.ln-android #fs-chat-messages > div.flex-col > span:first-child { margin: 0 0 3px 10px; font-size: 11px; font-weight: 600; color: #7f8a84; letter-spacing: .01em; }
-html.ln-android #room-chat-messages > div.items-end > span:first-child,
-html.ln-android #fs-chat-messages > div.items-end > span:first-child { display: none; }
+html #room-chat-messages > div.flex-col > span:first-child,
+html #fs-chat-messages > div.flex-col > span:first-child { margin: 0 0 3px 10px; font-size: 11px; font-weight: 600; color: #7f8a84; letter-spacing: .01em; }
+html #room-chat-messages > div.items-end > span:first-child,
+html #fs-chat-messages > div.items-end > span:first-child { display: none; }
 
 /* bubble teks */
-html.ln-android #room-chat-messages > div.flex-col > div[class*="rounded-2xl"]:not([onclick]),
-html.ln-android #fs-chat-messages > div.flex-col > div[class*="rounded-2xl"]:not([onclick]) {
+html #room-chat-messages > div.flex-col > div[class*="rounded-2xl"]:not([onclick]),
+html #fs-chat-messages > div.flex-col > div[class*="rounded-2xl"]:not([onclick]) {
   max-width: 78%; padding: 9px 14px; font-size: 14.5px; line-height: 1.38; border-radius: 20px; box-shadow: 0 6px 14px -10px #000; }
-html.ln-android #room-chat-messages > div.items-start > div[class*="rounded-2xl"],
-html.ln-android #fs-chat-messages > div.items-start > div[class*="rounded-2xl"] { background: #20202a !important; color: #f1f1f5 !important; border-bottom-left-radius: 6px; }
-html.ln-android #room-chat-messages > div.items-end > div[class*="rounded-2xl"],
-html.ln-android #fs-chat-messages > div.items-end > div[class*="rounded-2xl"] { background: linear-gradient(135deg, #22d36a, #4ade80) !important; color: #04210f !important; font-weight: 500; border-bottom-right-radius: 6px; }
+html #room-chat-messages > div.items-start > div[class*="rounded-2xl"],
+html #fs-chat-messages > div.items-start > div[class*="rounded-2xl"] { background: #20202a !important; color: #f1f1f5 !important; border-bottom-left-radius: 6px; }
+html #room-chat-messages > div.items-end > div[class*="rounded-2xl"],
+html #fs-chat-messages > div.items-end > div[class*="rounded-2xl"] { background: linear-gradient(135deg, #22d36a, #4ade80) !important; color: #04210f !important; font-weight: 500; border-bottom-right-radius: 6px; }
 
 /* pesan sistem (masuk/keluar room) jadi pil di tengah */
-html.ln-android #room-chat-messages > div.text-center:not(:only-child),
-html.ln-android #fs-chat-messages > div.text-center:not(:only-child) { align-self: center; padding: 4px 12px; margin: 4px 0; border-radius: 999px; background: rgba(255, 255, 255, .06); color: #98a39c !important; font-size: 11px; }
-html.ln-android #room-chat-messages > div.text-center:only-child { padding: 28px 12px; font-size: 13px; color: #7f8a84; }
+html #room-chat-messages > div.text-center:not(:only-child),
+html #fs-chat-messages > div.text-center:not(:only-child) { align-self: center; padding: 4px 12px; margin: 4px 0; border-radius: 999px; background: rgba(255, 255, 255, .06); color: #98a39c !important; font-size: 11px; }
+html #room-chat-messages > div.text-center:only-child { padding: 28px 12px; font-size: 13px; color: #7f8a84; }
 
 /* kolom ketik: pil besar + tombol kirim bulat */
-html.ln-android form[onsubmit*="sendRoomChat"] { gap: 8px; align-items: center; }
-html.ln-android #room-chat-input { height: 46px; padding: 0 18px !important; border-radius: 23px !important; background: var(--lb-field) !important; border: 1px solid var(--lb-line) !important; font-size: 15px !important; }
-html.ln-android #room-chat-input:focus { border-color: var(--lb-g1) !important; box-shadow: 0 0 0 3px rgba(34, 211, 106, .15); }
-html.ln-android form[onsubmit*="sendRoomChat"] button[type=submit] { width: 46px !important; height: 46px !important; border-radius: 50% !important; background: var(--lb-grad) !important; color: #04210f !important; box-shadow: 0 10px 22px -10px rgba(34, 211, 106, .8); }
-html.ln-android form[onsubmit*="sendRoomChat"] button[type=submit] svg { stroke: #04210f !important; }
-html.ln-android form[onsubmit*="sendRoomChat"] > label, html.ln-android form[onsubmit*="sendRoomChat"] > button:not([type=submit]) { width: 42px; height: 42px; }
+html form[onsubmit*="sendRoomChat"] { gap: 8px; align-items: center; }
+html #room-chat-input { height: 46px; padding: 0 18px !important; border-radius: 23px !important; background: var(--lb-field) !important; border: 1px solid var(--lb-line) !important; font-size: 15px !important; }
+html #room-chat-input:focus { border-color: var(--lb-g1) !important; box-shadow: 0 0 0 3px rgba(34, 211, 106, .15); }
+html form[onsubmit*="sendRoomChat"] button[type=submit] { width: 46px !important; height: 46px !important; border-radius: 50% !important; background: var(--lb-grad) !important; color: #04210f !important; box-shadow: 0 10px 22px -10px rgba(34, 211, 106, .8); }
+html form[onsubmit*="sendRoomChat"] button[type=submit] svg { stroke: #04210f !important; }
+html form[onsubmit*="sendRoomChat"] > label, html form[onsubmit*="sendRoomChat"] > button:not([type=submit]) { width: 42px; height: 42px; }
 
 /* chip reaksi lebih besar & mudah ditekan */
-html.ln-android .ln-rx-chip { min-width: 42px; height: 38px; font-size: 20px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--lb-line); }
-html.ln-android .ln-rx-chip:active { transform: scale(.88); background: rgba(34, 211, 106, .16); }
+html .ln-rx-chip { min-width: 42px; height: 38px; font-size: 20px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--lb-line); }
+html .ln-rx-chip:active { transform: scale(.88); background: rgba(34, 211, 106, .16); }
 
 @media (prefers-reduced-motion: no-preference) {
-  html.ln-android #room-chat-messages > div.flex-col, html.ln-android #fs-chat-messages > div.flex-col { animation: lbPop .22s cubic-bezier(.2, .9, .3, 1.2) both; }
+  html #room-chat-messages > div.flex-col, html #fs-chat-messages > div.flex-col { animation: lbPop .22s cubic-bezier(.2, .9, .3, 1.2) both; }
 }
 @keyframes lbPop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   Web: penyesuaian tablet & desktop (HP tetap memakai tampilan di atas)
+   ===================================================================== */
+.lb-st, .lb-tile, .lb-seg button, .lb-card button { cursor: pointer; }
+@media (hover: hover) {
+  .lb-st:hover .lb-ring { transform: scale(1.07); }
+  .lb-tile:hover { background: #1b1b22; border-color: rgba(34, 211, 106, .28); }
+  .lb-seg button:hover { color: #c9c9d2; }
+  html #lr-last > div > div:hover { border-color: rgba(34, 211, 106, .28) !important; }
+}
+
+/* Tablet: kolom tunggal di tengah, ukuran sedikit lebih besar */
+@media (min-width: 768px) {
+  html #lr-start.lb { max-width: 700px; margin-left: auto; margin-right: auto; gap: 18px; }
+  .lb-top h1 { font-size: 36px; }
+  .lb-top p { font-size: 15px; }
+  .lb-live { height: 36px; font-size: 12.5px; }
+  .lb-stories { gap: 22px; }
+  .lb-st { width: 88px; gap: 9px; }
+  .lb-ring { width: 72px; height: 72px; }
+  .lb-st b { font-size: 12.5px; }
+  .lb-hero { min-height: 236px; padding: 28px 28px; }
+  .lb-hero h2 { font-size: 32px; max-width: 54%; }
+  .lb-hero p { font-size: 14.5px; max-width: 52%; }
+  .lb-bub { font-size: 12px; max-width: 160px; padding: 9px 12px; }
+  .lb-bub.b { top: 62px; }
+  .lb-faces span { width: 46px; height: 46px; }
+  .lb-eq { height: 32px; }
+  .lb-card { padding: 18px; }
+
+  /* Bottom sheet Room Kita jadi dialog di tengah layar */
+  .lb-panel { left: 50%; right: auto; bottom: auto; top: 50%; width: min(480px, 92vw); max-height: 86vh; max-height: 86dvh; padding: 22px 24px 26px;
+    border-radius: 28px; border: 1px solid rgba(255, 255, 255, .1); opacity: 0; transform: translate(-50%, -46%) scale(.97);
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+  .lb-sheet.lb-open .lb-panel { opacity: 1; transform: translate(-50%, -50%); }
+  .lb-grab { display: none; }
+}
+
+/* Desktop: dua kolom (hero di kiri, kartu aksi di kanan) */
+@media (min-width: 1100px) {
+  html #lr-start.lb { max-width: none; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); column-gap: 28px; row-gap: 18px; align-items: start; }
+  html #lr-start.lb > .lb-top, html #lr-start.lb > .lb-stories, html #lr-start.lb > .lr-foot, html #lr-start.lb > #lr-note { grid-column: 1 / -1; }
+  html #lr-start.lb > .lb-hero { grid-column: 1; grid-row: 3 / span 4; align-self: start; min-height: 410px; padding: 36px 34px; border-radius: 34px; }
+  html #lr-start.lb > #lr-last, html #lr-start.lb > .lb-card, html #lr-start.lb > .lb-tile { grid-column: 2; min-width: 0; }
+  .lb-top h1 { font-size: 40px; }
+  .lb-hero h2 { font-size: 42px; max-width: 52%; margin: 18px 0 10px; }
+  .lb-hero p { font-size: 15.5px; max-width: 48%; }
+  .lb-pill { height: 30px; font-size: 12.5px; padding: 0 14px; }
+  .lb-art { width: 46%; right: 22px; top: 26px; bottom: 26px; }
+  .lb-bub { font-size: 13px; max-width: 190px; padding: 11px 14px; border-radius: 20px; }
+  .lb-bub.b { top: 84px; right: 14px; }
+  .lb-faces span { width: 54px; height: 54px; margin-left: -17px; }
+  .lb-faces svg { width: 26px; height: 26px; }
+  .lb-eq { height: 44px; gap: 5px; left: 6px; bottom: 10px; }
+  .lb-eq i { width: 6px; }
+}
+
+/* Web: layar awal Bareng tanpa panel kaca di sekelilingnya (sama seperti di APK) */
+html #lr-start.lb { background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
