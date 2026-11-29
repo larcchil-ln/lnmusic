@@ -3621,6 +3621,8 @@
         mergeChat(data.chat);
         if ((data.queueAt || 0) > queueAt) { roomQueue = data.queue || []; queueAt = data.queueAt; renderRoomSearch(); saveRoomState(); }
         if (data.track && (data.trackAt || 0) > trackAt) applyRemoteTrack(data.track, data.time, data.playing, data.trackAt);
+      } else if (data.type === 'CHATP') {
+        if (window.lnMediaRecv) window.lnMediaRecv(data);
       } else if (data.type === 'CHAT') {
         appendUserChat(data.name, data.text, false, {
           id: data.id, ts: data.ts, kind: data.kind || 'text',
@@ -3847,9 +3849,8 @@
             const audioData = reader.result;
             const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ts = Date.now();
             appendUserChat(myDisplayName, `🎤 Voice Note (${durSec}d)`, true, { id, ts, kind: 'voice', media: audioData, dur: durSec });
-            connections.forEach(c => {
-              if (c.open) c.send({ type: 'CHAT', name: myDisplayName, text: `🎤 Voice Note (${durSec}d)`, id, ts, kind: 'voice', media: audioData, dur: durSec });
-            });
+            const vnMsg = { type: 'CHAT', name: myDisplayName, text: `🎤 Voice Note (${durSec}d)`, id, ts, kind: 'voice', media: audioData, dur: durSec };
+            if (window.lnSendMedia) window.lnSendMedia(vnMsg); else connections.forEach(c => { if (c.open) c.send(vnMsg); });
           };
           reader.readAsDataURL(blob);
         };
@@ -6558,6 +6559,7 @@
   <script src="./ln-hockey.js"></script>
   <script src="./ln-artist.js"></script>
   <script src="./ln-roomtop.js"></script>
+  <script src="./ln-media.js"></script>
   <script src="./ln-photobooth-fx.js"></script>
   <script src="./ln-photobooth.js"></script>
   <script src="./ln-gamegrid.js"></script>

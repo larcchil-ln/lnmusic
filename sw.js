@@ -35,6 +35,7 @@ const SHELL = [
   '/ln-hockey.js',
   '/ln-artist.js',
   '/ln-roomtop.js',
+  '/ln-media.js',
   '/ln-photobooth-fx.js',
   '/ln-photobooth.js',
   '/ln-gamegrid.js',
