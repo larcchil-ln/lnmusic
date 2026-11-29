@@ -270,16 +270,14 @@
 
   function init() {
     snappy(); typingGuard(); if (!APK) { topIcons(); sidebar(); } hero(); startBox(); roomView(); mark();
-    if (!APK && window.switchTab && !window.switchTab.__lr) {
-      var o = window.switchTab;
-      window.switchTab = function () {
+    if (!APK) window.lnWrapOnce('switchTab', 'redesign-mark', function (o) {
+      return function () {
         var r = o.apply(this, arguments);
         mark();
         // (posisi gulir desktop kini ditangani langsung oleh switchTab, sekali jalan, tanpa loncatan kedua)
         return r;
       };
-      window.switchTab.__lr = true;
-    }
+    });
     try { if (window.lucide) lucide.createIcons(); } catch (e) {}
   }
 

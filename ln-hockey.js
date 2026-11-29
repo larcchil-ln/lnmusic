@@ -647,7 +647,7 @@
     c.querySelector('button').addEventListener('click', () => openGame(!!S.invite));
     refreshCard();
   }
-  setInterval(ensureCard, 1500); ensureCard();
+  lnPoll(ensureCard, 1500); ensureCard();
 
   // untuk pengujian otomatis
   if (window.__lnHockeyExpose) window.__lnHockeyExpose({ S, P, PD, simFrame, movePad, clampPad, W, H, PR, MR, GL, GR, startCount, beginMatch, tick, openGame, WIN });

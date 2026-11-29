@@ -131,7 +131,7 @@
     // 5) Sinkron: sapaan, link undangan mengisi kode, tutup sheet saat layar awal hilang
     name.addEventListener('input', greet);
     greet();
-    setInterval(function () { if (code.value && mode === 'create') setMode('join'); }, 800);
+    lnPoll(function () { if (code.value && mode === 'create') setMode('join'); }, 1000);
     var area = $('room-setup-area');
     if (area) new MutationObserver(function () { if (area.classList.contains('hidden')) closeSheet(); }).observe(area, { attributes: true, attributeFilter: ['class'] });
     var tab = $('tab-together');

@@ -407,7 +407,7 @@
   function onChange() { if (!roomActive() && isMin()) setMin(false); syncRoomState(); syncLive(); ensureButtons(); updateBubble(); if (setupVisible()) refresh(); }
   function init() {
     mount(); syncRoomState(); updateToggle(); ensureButtons(); updateBubble();
-    setInterval(function () { ensureButtons(); updateBubble(); applyAvatar(); }, 3000);
+    lnPoll(function () { ensureButtons(); updateBubble(); applyAvatar(); }, 3000);
     setTimeout(ensureButtons, 1200);
     applyAvatar(); setTimeout(applyAvatar, 1500);
     window.addEventListener('resize', function () { applyPos(); });
@@ -415,7 +415,7 @@
     ['room-active-area', 'room-setup-area', 'tab-together'].forEach(function (id) {
       var n = $(id); if (n) mo.observe(n, { attributes: true, attributeFilter: ['class'] });
     });
-    setInterval(function () { if (setupVisible()) refresh(); }, 10000);
+    lnPoll(function () { if (setupVisible()) refresh(); }, 10000);
     if (setupVisible()) refresh();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

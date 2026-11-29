@@ -178,7 +178,7 @@
   window.lnArtistOpen = openArtist;
   window.lnArtistBack = () => { if (!S.open) return false; if (S.view === 'album') { S.view = 'artist'; S.seq++; render(); } else close(); return true; };
   window.addEventListener('resize', () => { if (S.open) place(); });
-  setInterval(() => { if (!S.open) return; place(); const id = curId(); Array.prototype.forEach.call(sc.querySelectorAll('.ar-r'), r => { const on = r.dataset.id === id; if (r.classList.contains('on') !== on) r.classList.toggle('on', on); }); }, 1000);
+  lnPoll(() => { if (!S.open) return; place(); const id = curId(); Array.prototype.forEach.call(sc.querySelectorAll('.ar-r'), r => { const on = r.dataset.id === id; if (r.classList.contains('on') !== on) r.classList.toggle('on', on); }); }, 1000);
 
   // ---------- interaksi ----------
   function playList(list, i) {

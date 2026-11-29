@@ -172,5 +172,5 @@
     if (n !== lastN) { lastN = n; setTxt($('gg-n'), String(n)); const t = $('lr-gn'); if (t) { t.textContent = String(n); t.hidden = false; } }
     if (anyInv !== lastInv) { lastInv = anyInv; const d = document.querySelector('#lr-tabs .lr-dot'); if (d) d.hidden = !anyInv; }
   }
-  setInterval(tick, 1000); tick();
+  lnPoll(tick, 1000); tick();
 })();

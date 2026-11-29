@@ -160,11 +160,9 @@
     window.lnLocalMusicDiagnostics = { capacitor: !!C, native: native, localMusicPlugin: !!LM, backgroundPlugin: !!BP, platform: (C && C.getPlatform ? C.getPlatform() : 'unknown'), bridgeScriptLoaded: !!C, userAgent: navigator.userAgent || '' };
     if (!LM) { setStatus('Capacitor aktif, tetapi plugin LocalMusic belum terdaftar di APK. Build APK perlu diperiksa.', 'error'); return; }
     try { LM.addListener('state', updatePlayer); } catch (e) {}
-    var orig = window.switchTab;
-    if (typeof orig === 'function' && !orig.__lnOfflineHook) {
-      var wrapped = function (tab) { var out = orig.apply(this, arguments); if (tab === 'offline') openTab(); return out; };
-      wrapped.__lnOfflineHook = true; window.switchTab = wrapped;
-    }
+    window.lnWrapOnce('switchTab', 'offline-open', function (orig) {
+      return function (tab) { var out = orig.apply(this, arguments); if (tab === 'offline') openTab(); return out; };
+    });
     if (timer) clearInterval(timer);
     timer = setInterval(poll, 1200);
     if ($('tab-offline') && !$('tab-offline').classList.contains('hidden')) openTab();

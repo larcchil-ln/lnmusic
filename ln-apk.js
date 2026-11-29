@@ -56,7 +56,7 @@
     }
   }
 
-  function start() { place(); setInterval(place, 3000); } // jaga-jaga kalau header dirender ulang
+  function start() { place(); lnPoll(place, 3000); } // jaga-jaga kalau header dirender ulang
 
   function init() {
     var cross = /^https?:\/\//i.test(APK_URL) && new URL(APK_URL, location.href).origin !== location.origin;

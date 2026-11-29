@@ -219,3 +219,12 @@ html.ln-android #ln-launch.out { opacity: 0; pointer-events: none; }
   html.ln-android #ln-v2-np .np-ctl { grid-column: 2; grid-row: 4; margin: 8px 0; }
   html.ln-android #ln-v2-np .np-bot { grid-column: 2; grid-row: 5; align-self: start; margin-top: 0; }
 }
+
+/* Dipindah dari ln-fix.js (dihapus): label konteks di layar penuh disembunyikan */
+#fs-context-label { display: none !important; }
+
+/* Tinggi layar yang benar di HP (bilah alamat browser naik-turun): 100vh -> 100dvh bila didukung */
+@supports (height: 100dvh) {
+  body.min-h-screen, main.min-h-screen { min-height: 100dvh; }
+  aside.h-screen { height: 100dvh; }
+}

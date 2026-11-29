@@ -28,6 +28,7 @@
 
   // Lirik dimuat untuk setiap lagu, bukan hanya saat tampilan lirik layar penuh dibuka
   function ensure() {
+    if (document.hidden) return;
     try {
       if (!currentTrack) return;
       var key = currentTrack.id + '|' + currentTrack.title;
@@ -37,6 +38,7 @@
   }
 
   function tick() {
+    if (document.hidden) return;
     var text = null;
     try {
       if (currentTrack && lyricTrackId === currentTrack.id && lyricLines.length) {

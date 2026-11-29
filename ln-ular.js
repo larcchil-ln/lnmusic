@@ -561,6 +561,6 @@
     c.querySelector('button').addEventListener('click', () => { openGame(); if (S.invite && S.phase === 'idle') joinGame(); });
     refreshCard();
   }
-  setInterval(ensureCard, 1500); ensureCard();
+  lnPoll(ensureCard, 1500); ensureCard();
   setFace(1);
 })();

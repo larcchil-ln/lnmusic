@@ -129,11 +129,9 @@
     }
     var ex = $('ln-player-expand'); if (ex) ex.addEventListener('click', open);
     // Tampilkan kembali bar global saat pindah dari tab offline
-    var orig = window.switchTab;
-    if (typeof orig === 'function' && !orig.__lnOffUi) {
-      var w = function (tab) { var r = orig.apply(this, arguments); setTimeout(function () { sync(S); }, 30); return r; };
-      w.__lnOffUi = true; if (orig.__lnOfflineHook) w.__lnOfflineHook = true; window.switchTab = w;
-    }
+    window.lnWrapOnce('switchTab', 'offline-ui-sync', function (orig) {
+      return function (tab) { var r = orig.apply(this, arguments); setTimeout(function () { sync(S); }, 30); return r; };
+    });
     // Tombol Back Android menutup layar penuh dulu
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   }

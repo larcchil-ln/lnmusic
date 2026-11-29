@@ -38,9 +38,8 @@
   // Tab Hub sudah dihapus: panggilan lama diarahkan ke Beranda.
   // Tiap tab mengingat posisi gulirnya (kembali ke tab = lanjut di tempat terakhir).
   var scrollMem = {};
-  if (typeof window.switchTab === 'function') {
-    var origSwitchTab = window.switchTab;
-    window.switchTab = function (t) {
+  window.lnWrapOnce('switchTab', 'nav-scroll', function (origSwitchTab) {
+    return function (t) {
       if (t === 'hub') t = 'online';
       var prev = null; try { prev = curTab; } catch (e) {}
       if (prev && prev !== 'videocall') scrollMem[prev] = window.pageYOffset || 0;
@@ -60,7 +59,7 @@
       }
       return res;
     };
-  }
+  });
 
   // ---- Rotasi otomatis saat fullscreen video (bukan fullscreen halaman) ----
   function onFs() {
@@ -176,17 +175,14 @@
   }
   // Riwayat tab: Back kembali ke tab yang terakhir dibuka, sampai Beranda
   var tabHist = [], goingBack = false;
-  (function () {
-    var st = window.switchTab;
-    if (typeof st !== 'function' || st.__lnHist) return;
-    var w = function () {
+  window.lnWrapOnce('switchTab', 'nav-hist', function (st) {
+    return function () {
       var prev = null; try { prev = curTab; } catch (e) {}
       var r = st.apply(this, arguments);
       try { if (!goingBack && prev && curTab !== prev) { tabHist.push(prev); if (tabHist.length > 25) tabHist.shift(); } } catch (e) {}
       return r;
     };
-    w.__lnHist = true; window.switchTab = w;
-  })();
+  });
   function goPrevTab() {
     try {
       var cur = curTab, to = null;

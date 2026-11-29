@@ -190,7 +190,22 @@
   }, 1500);
 
   // Begitu masuk latar belakang, langsung coba lanjutkan kalau pemutar ikut terjeda
-  function onBg() { setTimeout(resume, 400); setTimeout(resume, 1200); }
+  function onBg() { resume(); setTimeout(resume, 150); setTimeout(resume, 400); setTimeout(resume, 1200); }
+
+  // Begitu YouTube terjeda sendiri di latar belakang (bukan dari tombol notifikasi), lanjutkan SEKETIKA,
+  // tanpa menunggu pemeriksa berkala 1,5 detik -> jeda saat tekan Home nyaris tak terasa.
+  var ytHooked = false, ytTries = 0;
+  function hookYtState() {
+    if (ytHooked || ++ytTries > 30) return;
+    try {
+      if (typeof ytPlayer !== 'undefined' && ytPlayer && ytPlayer.addEventListener) {
+        ytPlayer.addEventListener('onStateChange', function (e) { if (e && e.data === 2 && wantPlay && bg()) resume(); });
+        ytHooked = true; return;
+      }
+    } catch (e) {}
+    setTimeout(hookYtState, 1000);
+  }
+  hookYtState();
   window.addEventListener('ln-bg', function () { if (wantPlay) onBg(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && wantPlay) onBg(); });
 

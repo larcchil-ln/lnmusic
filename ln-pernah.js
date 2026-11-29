@@ -367,5 +367,5 @@
     c.querySelector('button').addEventListener('click', () => openGame(!!S.invite));
     refreshCard();
   }
-  setInterval(ensureCard, 1500); ensureCard();
+  lnPoll(ensureCard, 1500); ensureCard();
 })();
