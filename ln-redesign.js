@@ -87,7 +87,7 @@
       var off = a.classList.contains('hidden') || !!a.closest('.hidden');
       h.classList.toggle('lr-off', off);
       // Baru masuk room: naikkan tampilan ke awal tab Bareng supaya room terlihat penuh
-      if (off && !wasOff) { var t = $('tab-together'); if (t) setTimeout(function () { try { t.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 60); }
+      // (naik ke atas kini ditangani ln-roomtop.js, lebih andal)
       wasOff = off;
     };
     new MutationObserver(sync).observe(a, { attributes: true, attributeFilter: ['class'] });
