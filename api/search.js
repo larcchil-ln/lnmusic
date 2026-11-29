@@ -24,7 +24,8 @@ const toTrack = (id, sn, isVideo) => ({
           (sn.thumbnails.medium && sn.thumbnails.medium.url) ||
           (sn.thumbnails.default && sn.thumbnails.default.url))) || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
   type: 'youtube',
-  isVideo: !!isVideo
+  isVideo: !!isVideo,
+  ch: sn.channelId || ''
 });
 
 module.exports = async (req, res) => {
