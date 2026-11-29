@@ -3660,6 +3660,8 @@
         if (window.lnPernahRecv) window.lnPernahRecv(data, senderConn);
       } else if (data.type === 'TOD') {
         if (window.lnTodRecv) window.lnTodRecv(data, senderConn);
+      } else if (data.type === 'ULAR') {
+        if (window.lnUlarRecv) window.lnUlarRecv(data, senderConn);
       } else if (data.type === 'PHOTO') {
         if (window.lnPhotoRecv) window.lnPhotoRecv(data, senderConn);
       } else if (data.type === 'LYR_OFFSET') {
@@ -6547,6 +6549,7 @@
   <script src="./ln-flappy.js"></script>
   <script src="./ln-pernah.js"></script>
   <script src="./ln-tod.js"></script>
+  <script src="./ln-ular.js"></script>
   <script src="./ln-photobooth.js"></script>
   <script src="./ln-gamegrid.js"></script>
   <script src="./ln-desktop.js"></script>

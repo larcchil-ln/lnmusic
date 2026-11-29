@@ -13,6 +13,7 @@
     { id: 'fl-card', meta: '5 menit · Suara nyala', col: '255,150,215', badge: '' },
     { id: 'pn-card', meta: '5 menit · Suara nyala', col: '255,143,196', badge: '' },
     { id: 'td-card', meta: '10 menit · Suara nyala', col: '255,138,92', badge: 'BARU' },
+    { id: 'ut-card', meta: '10 menit · Suara nyala', col: '143,124,255', badge: 'BARU' },
     { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' }
   ];
 
@@ -56,6 +57,16 @@
       '<text x="160" y="90" font-size="12" font-weight="800" text-anchor="middle" fill="#111" font-family="system-ui,sans-serif">JUJUR</text>' +
       '<text x="160" y="137" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">TANTANGAN</text>' +
       T(34, 40, 24, '💗', -10) + T(288, 168, 22, '✨') + '</svg>',
+    'ut-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1654"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg6)"/><g opacity=".2" fill="#fff"><circle cx="30" cy="170" r="48"/><circle cx="300" cy="20" r="44"/></g>' +
+      '<g transform="translate(160 112) rotate(-6) scale(1 .78)"><rect x="-96" y="-84" width="192" height="168" rx="14" fill="#6f62d8"/>' +
+      '<g fill="#dedaff"><rect x="-90" y="-78" width="36" height="36" rx="5"/><rect x="-18" y="-78" width="36" height="36" rx="5"/><rect x="54" y="-78" width="36" height="36" rx="5"/><rect x="-54" y="-42" width="36" height="36" rx="5" fill="#a99df4"/><rect x="18" y="-42" width="36" height="36" rx="5" fill="#a99df4"/><rect x="-90" y="-6" width="36" height="36" rx="5"/><rect x="-18" y="-6" width="36" height="36" rx="5"/><rect x="54" y="-6" width="36" height="36" rx="5"/><rect x="-54" y="30" width="36" height="36" rx="5" fill="#a99df4"/><rect x="18" y="30" width="36" height="36" rx="5" fill="#a99df4"/></g>' +
+      '<g stroke="#c98a3d" stroke-width="6" stroke-linecap="round"><path d="M-62 66 L-30 -70 M-42 66 L-10 -70"/></g><g stroke="#f6cd86" stroke-width="3"><path d="M-58 40 L-40 38 M-52 10 L-34 8 M-46 -20 L-28 -22 M-40 -48 L-22 -50"/></g>' +
+      '<path d="M70 -66 C30 -40 90 -16 50 10 S70 44 36 62" fill="none" stroke="#2f9f2f" stroke-width="15" stroke-linecap="round"/><path d="M70 -66 C30 -40 90 -16 50 10 S70 44 36 62" fill="none" stroke="#8ee85a" stroke-width="9" stroke-dasharray="9 9" stroke-linecap="round"/>' +
+      '<circle cx="72" cy="-70" r="11" fill="#2f9f2f"/><circle cx="68" cy="-73" r="3" fill="#fff"/><circle cx="76" cy="-73" r="3" fill="#fff"/></g>' +
+      '<g transform="translate(246 142) rotate(12)"><rect x="-22" y="-22" width="44" height="44" rx="11" fill="#fff"/><g fill="#2a2272"><circle cx="-10" cy="-10" r="4"/><circle cx="10" cy="-10" r="4"/><circle cx="0" cy="0" r="4"/><circle cx="-10" cy="10" r="4"/><circle cx="10" cy="10" r="4"/></g></g>' +
+      T(48, 38, 24, '🐍', -10) + T(278, 60, 22, '🏆', 10) + '</svg>',
     'pb-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset="1" stop-color="#ffc3df"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg4)"/>' +
