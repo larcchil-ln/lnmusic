@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v48-offline-stream-ui';
+const VERSION = 'v49-push-call';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -54,6 +54,7 @@ const SHELL = [
   '/ln-mixes.js',
   '/ln-lyrics-id.js',
   '/ln-offline-stream.js',
+  '/ln-push.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
