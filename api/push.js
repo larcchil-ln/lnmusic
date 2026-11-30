@@ -133,6 +133,24 @@ module.exports = async (q, s) => {
       const res = await pushTo(other, { type: 'cancel', who: me, ts: String(Date.now()) }, 30);
       return s.json({ ok: true, ...res });
     }
+    if (b.action === 'reply') {   // balas chat dari notifikasi (app tertutup): simpan ke riwayat chat bersama, lalu beri tahu pasangan
+      if (await limited('ln:rl:preply:' + me, 60, 600)) return bad(429, 'Terlalu sering membalas');
+      const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
+      if (!text) return bad(400, 'Pesan kosong');
+      let nick = NAME[me];   // nama tampil sama seperti di app (profil kalau ada, kalau tidak Nuki/Nana)
+      try {
+        const pr = JSON.parse(await r('GET', 'ln:profile:' + me));
+        const n = pr && typeof pr.name === 'string' ? pr.name.replace(/[\u0000-\u001f<>&"']/g, '').trim().slice(0, 20) : '';
+        if (n) nick = n;
+      } catch (e) {}
+      let list = [];
+      try { const v = JSON.parse(await r('GET', 'ln:shared:chat')); if (Array.isArray(v)) list = v; } catch (e) {}
+      const ts = Date.now(), id = ts.toString(36) + Math.random().toString(36).slice(2, 7);
+      list.push({ id, ts, sender: nick, text, kind: 'text' });
+      await r('SET', 'ln:shared:chat', JSON.stringify(list.slice(-300)));
+      const res = await pushTo(other, { type: 'chat', who: me, name: NAME[me], body: text.slice(0, 120), ts: String(ts) }, 86400);
+      return s.json({ ok: true, saved: true, ...res });
+    }
     if (b.action === 'chat') {
       if (await limited('ln:rl:pchat:' + me, 120, 600)) return s.json({ ok: true, sent: 0, devices: 0, limited: true });
       const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
