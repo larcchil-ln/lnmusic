@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v51-float-ui-lirik';
+const VERSION = 'v50-lyrics-settings';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -18,7 +18,6 @@ const SHELL = [
   '/ln-pages.css',
   '/ln-spotnav.css',
   '/ln-bareng-app.css',
-  '/ln-float.css',
   '/ln-guard.js',
   '/ln-extras.js',
   '/ln-nav.js',
@@ -57,8 +56,6 @@ const SHELL = [
   '/ln-lyrics-id.js',
   '/ln-offline-stream.js',
   '/ln-push.js',
-  '/ln-welcome.js',
-  '/ln-float.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

@@ -515,6 +515,7 @@
     /* Lirik: gaya karaoke */
     .lyr { --lyr-fs: 26px; --lyr-w: 600; --lyr-color: #fff; --lyr-tr: #86efac; --lyr-align: left; overflow-x: hidden; scroll-behavior: auto; text-align: var(--lyr-align); }
     .lyr::before, .lyr::after { content: ''; display: block; height: 35%; }
+    #lyrics-body.lyr, #lyrics-body.lyr p, #lyrics-body.lyr pre, #lyrics-body.lyr pre div { text-align: var(--lyr-align, left) !important; }
     .lyr p { font-size: var(--lyr-fs); font-weight: var(--lyr-w); line-height: 1.28; margin: 0 0 .75em; padding: 0 .25rem; color: var(--lyr-color); opacity: .32; transition: opacity .3s, filter .3s; will-change: opacity, filter; }
     .lyr p.lyr-near { opacity: .55; }
     .lyr p.lyr-on { opacity: 1; }
@@ -881,7 +882,6 @@
   <link rel="stylesheet" href="./ln-pages.css" />
   <link rel="stylesheet" href="./ln-spotnav.css" />
   <link rel="stylesheet" href="./ln-bareng-app.css" />
-  <link rel="stylesheet" href="./ln-float.css" />
 </head>
 <body class="min-h-screen flex flex-col md:flex-row selection:bg-rose-500/30 selection:text-rose-200">
   <div id="ln-launch" aria-hidden="true"><img src="./icons/splash-logo.png" alt="" /></div>
@@ -1437,7 +1437,7 @@
 
         <!-- Synced Lyrics -->
         <div id="fs-lyrics-container" class="hidden w-full max-w-2xl rounded-3xl bg-white/[0.04] border border-white/10 backdrop-blur-xl p-4 space-y-2">
-          <div id="lyrics-body" class="lyr relative h-[min(50vh,22rem)] overflow-y-auto text-center px-2"></div>
+          <div id="lyrics-body" class="lyr relative h-[min(50vh,22rem)] overflow-y-auto px-2"></div>
           <div id="lyr-actions" class="flex flex-wrap items-center gap-2">
             <button type="button" id="lyr-set-btn" onclick="openLyrSettings()" class="lyr-btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pengaturan Lirik</button>
           </div>
@@ -1495,6 +1495,15 @@
           <button onclick="closeFullscreenPlayer(); switchTab('together');" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="users" class="w-3.5 h-3.5"></i> Bareng Live
           </button>
+        </div>
+
+        <!-- Vocal Remover -->
+        <div class="pt-2 border-t border-white/10 space-y-1.5">
+          <div class="flex items-center justify-between gap-3">
+            <button id="vr-btn" onclick="setVocalRemover(!vrOn)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold text-zinc-300 flex items-center gap-1.5 transition">🎤 Vokal Remover: <span id="vr-state">Mati</span></button>
+            <input type="range" id="vr-amount" min="0" max="100" value="100" class="w-24" oninput="applyVocalAmount()" title="Kekuatan Vokal Remover" />
+          </div>
+          <p id="vr-hint" class="text-[10px] text-zinc-500"></p>
         </div>
 
         <!-- Mini Voice Seats -->
@@ -4484,7 +4493,6 @@
     }
 
     function updateVocalUI() {
-      if (!document.getElementById('vr-state')) return;   // panel Vokal Remover sudah dihapus dari UI
       const isOff = currentTrack?.type === 'offline';
       document.getElementById('vr-state').textContent = vrOn ? 'Aktif' : 'Mati';
       document.getElementById('vr-btn').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ' +
@@ -6688,8 +6696,6 @@
   <script src="./ln-lyrics-id.js"></script>
   <script src="./ln-offline-stream.js"></script>
   <script src="./ln-push.js"></script>
-  <script src="./ln-welcome.js"></script>
-  <script src="./ln-float.js"></script>
 <script>
 /* Hapus tombol emoji 📷 / 🎤 lama di bar chat (disuntik skrip eksternal) supaya kolom teks lebih lega */
 (function () {
