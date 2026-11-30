@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000">
+<title>LN Chat</title>
+<link rel="icon" href="/icons/favicon-48.png">
+<style>
+:root{--bg:#000;--p1:#0b0f0c;--p2:#121814;--ln:#1e2a22;--tx:#eef5f0;--mu:#8a9a8f;--g:#22d36a;--gd:#0f5c33;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input{background:var(--p2);border:1px solid var(--ln);border-radius:12px;padding:13px 14px;width:100%;outline:0}
+input:focus{border-color:var(--g)}
+.btn{background:var(--g);color:#032010;font-weight:700;border-radius:12px;padding:13px;width:100%}
+.btn:disabled{opacity:.5}
+/* auth */
+#auth{min-height:100%;display:grid;place-items:center;padding:20px}
+.card{width:100%;max-width:380px;background:var(--p1);border:1px solid var(--ln);border-radius:20px;padding:24px;display:grid;gap:12px}
+.logo{font-weight:800;font-size:26px;letter-spacing:-.5px}.logo b{color:var(--g)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--p2);border-radius:12px;padding:4px}
+.tabs button{padding:9px;border-radius:9px;color:var(--mu);font-weight:600}
+.tabs button.on{background:var(--gd);color:var(--tx)}
+.msg{font-size:13px;color:#ff8a8a;min-height:18px}.msg.ok{color:var(--g)}
+/* app */
+#app{height:100%;display:flex}
+#list{width:100%;max-width:380px;border-right:1px solid var(--ln);display:flex;flex-direction:column;background:var(--p1)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px calc(10px)}
+.top h1{margin:0;font-size:20px}.top small{color:var(--mu)}
+.search{padding:0 12px 10px;position:relative}
+#found{position:absolute;left:12px;right:12px;top:52px;background:var(--p2);border:1px solid var(--ln);border-radius:12px;z-index:5;overflow:hidden}
+#found div,.row{display:flex;gap:12px;align-items:center;padding:12px 16px;cursor:pointer}
+#found div:hover,.row:hover,.row.on{background:var(--p2)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gd);display:grid;place-items:center;font-weight:700;color:var(--tx)}
+.inf{flex:1;min-width:0}.inf b,.inf span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inf span{color:var(--mu);font-size:13px}
+.meta{text-align:right;font-size:12px;color:var(--mu)}
+.badge{display:inline-block;background:var(--g);color:#032010;font-weight:700;border-radius:99px;padding:1px 7px;margin-top:4px}
+#chats{flex:1;overflow:auto}
+.empty{color:var(--mu);text-align:center;padding:40px 20px}
+#conv{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+.ch{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--p1);border-bottom:1px solid var(--ln)}
+.back{display:none;font-size:22px;padding:4px 8px}
+#msgs{flex:1;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:4px}
+.b{max-width:78%;padding:8px 12px 6px;border-radius:14px;word-wrap:break-word;white-space:pre-wrap}
+.b.me{align-self:flex-end;background:var(--gd);border-bottom-right-radius:4px}
+.b.ot{align-self:flex-start;background:var(--p2);border-bottom-left-radius:4px}
+.b i{display:block;text-align:right;font-style:normal;font-size:11px;color:#b8c9bd;margin-top:2px}
+.b.del{opacity:.55;font-style:italic}
+.tick.rd{color:#5ee8ff}
+.day{align-self:center;font-size:12px;color:var(--mu);background:var(--p2);padding:3px 10px;border-radius:99px;margin:8px 0}
+.send{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--p1);border-top:1px solid var(--ln)}
+.send input{border-radius:99px}
+.send button{flex:none;width:46px;height:46px;border-radius:50%;background:var(--g);color:#032010;font-size:20px;font-weight:800}
+#ph{flex:1;display:grid;place-items:center;color:var(--mu);text-align:center}
+@media(max-width:820px){
+  #list{max-width:none;border:0}
+  #conv,#ph{position:fixed;inset:0;z-index:10}
+  #app:not(.open) #conv{display:none}
+  #app.open #list{display:none}
+  #ph{display:none}
+  .back{display:block}
+}
+</style>
+</head>
+<body>
+
+<div id="auth" hidden>
+  <div class="card">
+    <div class="logo">LN<b>Chat</b></div>
+    <div class="tabs"><button id="tIn" class="on" type="button">Masuk</button><button id="tUp" type="button">Daftar</button></div>
+    <input id="fName" placeholder="Nama tampilan" autocomplete="name" hidden>
+    <input id="fUser" placeholder="Username (huruf kecil, angka, _)" autocapitalize="none" autocomplete="username" hidden>
+    <input id="fMail" type="email" placeholder="Email" autocomplete="email">
+    <input id="fPass" type="password" placeholder="Kata sandi (min. 6 karakter)" autocomplete="current-password">
+    <div id="aMsg" class="msg"></div>
+    <button id="aGo" class="btn" type="button">Masuk</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <aside id="list">
+    <div class="top"><div><h1>Chat</h1><small id="who"></small></div><button id="out" type="button" style="color:var(--mu)">Keluar</button></div>
+    <div class="search"><input id="q" placeholder="Cari username untuk mulai chat…" autocapitalize="none"><div id="found" hidden></div></div>
+    <div id="chats"></div>
+  </aside>
+  <main id="ph"><div>Pilih chat atau cari username<br>untuk mulai ngobrol</div></main>
+  <section id="conv" hidden>
+    <div class="ch"><button class="back" id="bk" type="button">←</button><div class="av" id="cAv"></div><div class="inf"><b id="cNm"></b><span id="cUs"></span></div></div>
+    <div id="msgs"></div>
+    <div class="send"><input id="txt" placeholder="Ketik pesan" autocomplete="off"><button id="snd" type="button" aria-label="Kirim">➤</button></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var native=/^(https?:\/\/localhost|capacitor:|ionic:)/.test(location.origin);
+var API=(native?'https://lnmusic.web.id':'')+'/api/chat-config';
+var sb,me,cur=null,mode='in',ids={};
+
+function fmt(d){return new Date(d).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
+function dayLbl(d){var x=new Date(d),t=new Date();if(x.toDateString()===t.toDateString())return'Hari ini';t.setDate(t.getDate()-1);if(x.toDateString()===t.toDateString())return'Kemarin';return x.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
+function ini(n){return(n||'?').trim().charAt(0).toUpperCase()}
+function say(t,ok){var e=$('aMsg');e.textContent=t||'';e.className='msg'+(ok?' ok':'')}
+function view(v){$('auth').hidden=v!=='auth';$('app').hidden=v!=='app'}
+
+/* ---------- auth ---------- */
+function setMode(m){
+  mode=m;$('tIn').className=m==='in'?'on':'';$('tUp').className=m==='up'?'on':'';
+  $('fName').hidden=$('fUser').hidden=m==='in';
+  $('aGo').textContent=m==='in'?'Masuk':'Daftar';
+  $('fPass').autocomplete=m==='in'?'current-password':'new-password';say('');
+}
+$('tIn').onclick=function(){setMode('in')};$('tUp').onclick=function(){setMode('up')};
+$('aGo').onclick=async function(){
+  var mail=$('fMail').value.trim(),pw=$('fPass').value,b=$('aGo');say('');
+  if(!mail||pw.length<6)return say('Isi email dan kata sandi (min. 6 karakter).');
+  b.disabled=true;
+  try{
+    if(mode==='up'){
+      var us=$('fUser').value.trim().toLowerCase(),nm=$('fName').value.trim()||us;
+      if(!/^[a-z0-9_]{3,20}$/.test(us)){b.disabled=false;return say('Username 3–20 karakter: huruf kecil, angka, atau _')}
+      var r=await sb.auth.signUp({email:mail,password:pw,options:{data:{username:us,display_name:nm}}});
+      if(r.error)throw r.error;
+      if(!r.data.session){say('Akun dibuat. Cek email untuk konfirmasi, lalu masuk.',true);setMode('in')}
+    }else{
+      var r2=await sb.auth.signInWithPassword({email:mail,password:pw});
+      if(r2.error)throw r2.error;
+    }
+  }catch(e){
+    var m=(e.message||'Gagal').toLowerCase();
+    say(m.includes('invalid login')?'Email atau kata sandi salah.':m.includes('already')||m.includes('duplicate')?'Email atau username sudah dipakai.':e.message)
+  }
+  b.disabled=false;
+};
+$('fPass').onkeydown=function(e){if(e.key==='Enter')$('aGo').click()};
+$('out').onclick=function(){sb.auth.signOut()};
+
+/* ---------- daftar chat ---------- */
+async function loadList(){
+  var r=await sb.rpc('my_chats'),box=$('chats');
+  if(r.error){box.innerHTML='<div class="empty">Gagal memuat chat.</div>';return}
+  if(!r.data.length){box.innerHTML='<div class="empty">Belum ada chat.<br>Cari username di atas.</div>';return}
+  box.innerHTML='';
+  r.data.forEach(function(c){
+    var d=document.createElement('div');d.className='row'+(cur&&cur.id===c.id?' on':'');
+    d.innerHTML='<div class="av"></div><div class="inf"><b></b><span></span></div><div class="meta"><div></div></div>';
+    d.querySelector('.av').textContent=ini(c.other_name);
+    d.querySelector('b').textContent=c.other_name;
+    d.querySelector('.inf span').textContent=c.last_body||'@'+c.other_username;
+    d.querySelector('.meta div').textContent=c.last_at?fmt(c.last_at):'';
+    if(c.unread>0&&!(cur&&cur.id===c.id)){var bd=document.createElement('span');bd.className='badge';bd.textContent=c.unread;d.querySelector('.meta').appendChild(bd)}
+    d.onclick=function(){openChat({id:c.id,name:c.other_name,user:c.other_username})};
+    box.appendChild(d);
+  });
+}
+
+/* ---------- cari user ---------- */
+var st;
+$('q').oninput=function(){
+  clearTimeout(st);var v=this.value.trim().toLowerCase().replace(/^@/,''),f=$('found');
+  if(v.length<2){f.hidden=true;return}
+  st=setTimeout(async function(){
+    var r=await sb.from('profiles').select('id,username,display_name').ilike('username','%'+v.replace(/[%_]/g,'')+'%').neq('id',me.id).limit(8);
+    f.innerHTML='';f.hidden=false;
+    if(!r.data||!r.data.length){f.innerHTML='<div style="color:var(--mu)">Tidak ditemukan</div>';return}
+    r.data.forEach(function(p){
+      var d=document.createElement('div');d.innerHTML='<div class="av"></div><div class="inf"><b></b><span></span></div>';
+      d.querySelector('.av').textContent=ini(p.display_name);d.querySelector('b').textContent=p.display_name;d.querySelector('span').textContent='@'+p.username;
+      d.onclick=async function(){
+        var x=await sb.rpc('start_chat',{other:p.id});
+        if(x.error)return;f.hidden=true;$('q').value='';
+        openChat({id:x.data,name:p.display_name,user:p.username});loadList();
+      };
+      f.appendChild(d);
+    });
+  },250);
+};
+
+/* ---------- percakapan ---------- */
+var lastDay='';
+function addMsg(m){
+  var box=$('msgs'),old=ids[m.id];
+  var d=old||document.createElement('div');
+  if(!old){
+    var dl=dayLbl(m.created_at);
+    if(dl!==lastDay){lastDay=dl;var h=document.createElement('div');h.className='day';h.textContent=dl;box.appendChild(h)}
+    ids[m.id]=d;box.appendChild(d);
+  }
+  var mine=m.sender_id===me.id;
+  d.className='b '+(mine?'me':'ot')+(m.deleted?' del':'');
+  d.textContent=m.deleted?'Pesan dihapus':m.body;
+  var t=document.createElement('i');t.textContent=fmt(m.created_at)+' ';
+  if(mine&&!m.deleted){var k=document.createElement('span');k.className='tick'+(m.read_at?' rd':'');k.textContent=m.read_at?'✓✓':'✓';t.appendChild(k)}
+  d.appendChild(t);
+  if(mine&&!m.deleted&&!old){
+    d.oncontextmenu=d.ondblclick=function(e){e.preventDefault();if(confirm('Hapus pesan ini?'))sb.rpc('delete_msg',{mid:m.id})};
+  }
+}
+function bottom(){var b=$('msgs');b.scrollTop=b.scrollHeight}
+async function openChat(c){
+  cur=c;ids={};lastDay='';
+  $('ph').hidden=true;$('conv').hidden=false;$('app').classList.add('open');
+  $('cAv').textContent=ini(c.name);$('cNm').textContent=c.name;$('cUs').textContent='@'+c.user;
+  $('msgs').innerHTML='';
+  var r=await sb.from('messages').select('*').eq('conversation_id',c.id).order('id',{ascending:false}).limit(100);
+  if(cur!==c)return;
+  (r.data||[]).reverse().forEach(addMsg);bottom();
+  await sb.rpc('mark_read',{cid:c.id});loadList();$('txt').focus();
+}
+$('bk').onclick=function(){cur=null;$('app').classList.remove('open');$('conv').hidden=true;$('ph').hidden=false;loadList()};
+async function send(){
+  var v=$('txt').value.trim();if(!v||!cur)return;
+  $('txt').value='';
+  var r=await sb.from('messages').insert({conversation_id:cur.id,sender_id:me.id,body:v}).select().single();
+  if(r.error){$('txt').value=v;return}
+  addMsg(r.data);bottom();loadList();
+}
+$('snd').onclick=send;
+$('txt').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+
+/* ---------- realtime ---------- */
+function listen(){
+  sb.channel('lnchat').on('postgres_changes',{event:'*',schema:'public',table:'messages'},function(p){
+    var m=p.new;if(!m)return;
+    if(cur&&m.conversation_id===cur.id){
+      var nearEnd=$('msgs').scrollHeight-$('msgs').scrollTop-$('msgs').clientHeight<120;
+      addMsg(m);if(nearEnd||m.sender_id===me.id)bottom();
+      if(p.eventType==='INSERT'&&m.sender_id!==me.id)sb.rpc('mark_read',{cid:cur.id});
+    }
+    loadList();
+  }).subscribe();
+}
+
+/* ---------- mulai ---------- */
+async function enter(session){
+  if(!session){me=null;cur=null;sb.removeAllChannels();view('auth');return}
+  me=session.user;
+  var p=await sb.from('profiles').select('display_name,username').eq('id',me.id).single();
+  $('who').textContent=p.data?'@'+p.data.username:'';
+  view('app');loadList();sb.removeAllChannels();listen();
+}
+(async function boot(){
+  try{
+    var c=await (await fetch(API,{cache:'no-store'})).json();
+    if(!c.url||!c.key)throw 0;
+    sb=supabase.createClient(c.url,c.key);
+  }catch(e){view('auth');say('Chat belum dikonfigurasi (SUPABASE_URL / SUPABASE_ANON_KEY di Vercel).');$('aGo').disabled=true;return}
+  var s=await sb.auth.getSession();enter(s.data.session);
+  sb.auth.onAuthStateChange(function(ev,ses){if(ev==='SIGNED_IN'&&me&&ses&&ses.user.id===me.id)return;if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')enter(ses)});
+})();
+document.addEventListener('click',function(e){if(!e.target.closest('.search'))$('found').hidden=true});
+})();
+</script>
+</body>
+</html>
