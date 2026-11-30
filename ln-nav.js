@@ -100,12 +100,21 @@
   miniStyle.textContent =
     '#vc.mini{z-index:60!important;touch-action:none;cursor:grab}' +
     '#vc.mini.ln-drag{right:auto!important;bottom:auto!important;transition:none!important;cursor:grabbing}' +
-    'body.ln-fsopen #vc.mini:not(.ln-drag){bottom:24px!important}';
+    'body.ln-fsopen #vc.mini:not(.ln-drag){bottom:24px!important}' +
+    '@media (max-width:767.98px){body.ln-fsopen #ln-mini{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(24px)!important;transition:opacity .2s,transform .2s,visibility 0s .2s!important}html.ln-android body.ln-fsopen #fullscreen-player{padding-bottom:104px!important}}';
   document.head.appendChild(miniStyle);
 
   var vcEl = $('vc'), fsEl = $('fullscreen-player');
   function fsSync() { document.body.classList.toggle('ln-fsopen', !!fsEl && !fsEl.classList.contains('translate-y-full')); }
   if (fsEl) { new MutationObserver(fsSync).observe(fsEl, { attributes: true, attributeFilter: ['class'] }); fsSync(); }
+
+  // Ketuk menu bawah saat pemutar penuh terbuka: tutup pemutar dulu, lalu pindah tab (tidak nyangkut di layar penuh)
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('#ln-mnav .mnav') : null; if (!b || !fsEl) return;
+    if (fsEl.classList.contains('translate-y-full')) return;
+    try { closeFullscreenPlayer(); } catch (x) { fsEl.classList.add('translate-y-full', 'opacity-0', 'pointer-events-none'); }
+    fsSync();
+  }, true);
 
   if (vcEl) {
     var dragOn = false, dragMoved = false, dsx = 0, dsy = 0, dox = 0, doy = 0;

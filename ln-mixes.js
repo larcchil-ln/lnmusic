@@ -121,6 +121,12 @@
   });
   // dipakai tombol Back (ln-nav.js): true = ditangani
   window.lnMixBack = function () { if (openKey) { closeMix(); return true; } return false; };
+  // Ketuk menu navigasi saat halaman Mix terbuka: tutup halaman Mix lalu pindah tab (tidak nyangkut)
+  document.addEventListener('click', function (e) {
+    if (!openKey) return;
+    var b = e.target && e.target.closest ? e.target.closest('#ln-mnav .mnav, #ln-top .nav-btn, #ln-top nav button') : null;
+    if (b) closeMix();
+  }, true);
 
   // ---------- tampilkan rak / daftar hasil cari ----------
   function sync() {

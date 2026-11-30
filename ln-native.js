@@ -138,6 +138,9 @@
       } else if (on && svcOn) {
         pushInfo(false);   // judul/artis/sampul/status berubah -> perbarui notifikasi (boleh dari latar belakang)
       } else if (!on && svcOn) {
+        // Dijeda (dari notifikasi / dari dalam app): JANGAN matikan layanan dulu, supaya notifikasi tetap ada
+        // dengan tombol Putar. Layanan baru dilepas setelah masa tahan habis atau saat "Tutup" ditekan.
+        if (Date.now() < holdUntil) { pushInfo(true); return; }
         svcOn = false; BP.stop().catch(function () {});
       }
     } catch (e) {}
@@ -148,9 +151,9 @@
     var orig = window.setPlayingUI;
     var wrapped = function (p) {
       var r = orig.apply(this, arguments);
-      if (p) wantPlay = true;
+      if (p) { wantPlay = true; holdUntil = 0; }
       // Jeda otomatis di latar belakang BUKAN pilihan pengguna -> jangan matikan layanan
-      else if (!bg() && Date.now() - lastChange > 2500) wantPlay = false;
+      else if (!bg() && Date.now() - lastChange > 2500) { wantPlay = false; holdUntil = Date.now() + 10 * 60 * 1000; }   // dijeda pengguna: notifikasi tetap ada (tombol Putar)
       sync(wantPlay);
       return r;
     };
