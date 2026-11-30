@@ -58,7 +58,7 @@ async function accessToken() {
     body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + unsigned + '.' + sig
   });
   const j = await x.json();
-  if (!j.access_token) throw new Error('oauth');
+  if (!j.access_token) throw new Error('oauth: ' + String(j.error_description || j.error || 'gagal').slice(0, 100));
   AT = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
   return AT.t;
 }
@@ -77,19 +77,22 @@ async function sendOne(fcm, data, ttl) {
   const st = (j.error && j.error.status) || '';
   const det = JSON.stringify((j.error && j.error.details) || '');
   if (st === 'NOT_FOUND' || st === 'UNREGISTERED' || det.indexOf('UNREGISTERED') >= 0) return 'dead';
-  return 'err';
+  const msg = String((j.error && j.error.message) || '').slice(0, 100);
+  console.error('FCM gagal', x.status, st, msg);
+  return 'err:' + x.status + ' ' + st + ' ' + msg;
 }
 
 async function pushTo(user, data, ttl) {
   const key = 'ln:fcm:' + user;
   const list = (await r('SMEMBERS', key)) || [];
-  let sent = 0;
+  let sent = 0, why = '';
   for (const t of list) {
     const res = await sendOne(t, data, ttl);
     if (res === 'ok') sent++;
-    else if (res === 'dead') await r('SREM', key, t);
+    else if (res === 'dead') { await r('SREM', key, t); why = why || 'token HP sudah tidak berlaku, buka app di HP itu lagi'; }
+    else why = why || 'FCM ' + String(res).replace(/^err:/, '');
   }
-  return { sent, devices: list.length };
+  return { sent, devices: list.length, why };
 }
 
 async function limited(k, max, sec) {
@@ -139,6 +142,6 @@ module.exports = async (q, s) => {
     }
     return bad(400, 'Aksi tidak dikenal');
   } catch (e) {
-    return bad(500, 'Server tidak bisa dihubungi');
+    return bad(500, 'Server tidak bisa dihubungi' + (e && /^(oauth|no-sa)/.test(String(e.message)) ? ' (' + String(e.message).slice(0, 100) + ')' : ''));
   }
 };
