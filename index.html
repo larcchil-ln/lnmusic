@@ -513,14 +513,55 @@
     #vc-self.mir{transform:scaleX(-1)}
 
     /* Lirik: gaya karaoke */
-    .lyr { --lyr-fs: 1.05rem; overflow-x: hidden; scroll-behavior: auto; }
+    .lyr { --lyr-fs: 26px; --lyr-w: 600; --lyr-color: #fff; --lyr-tr: #86efac; --lyr-align: left; overflow-x: hidden; scroll-behavior: auto; text-align: var(--lyr-align); }
     .lyr::before, .lyr::after { content: ''; display: block; height: 35%; }
-    .lyr p { font-size: var(--lyr-fs); line-height: 1.45; margin: 0 0 .9em; padding: 0 .25rem; color: rgba(161, 161, 170, .5); transition: color .25s; }
-    .lyr p.lyr-near { color: rgba(212, 212, 216, .8); }
-    .lyr p.lyr-on { color: #fff; font-weight: 800; font-size: calc(var(--lyr-fs) * 1.2); }
-    .lyr pre { font-size: var(--lyr-fs); line-height: 1.6; text-align: center; }
+    .lyr p { font-size: var(--lyr-fs); font-weight: var(--lyr-w); line-height: 1.28; margin: 0 0 .75em; padding: 0 .25rem; color: var(--lyr-color); opacity: .32; transition: opacity .3s, filter .3s; will-change: opacity, filter; }
+    .lyr p.lyr-near { opacity: .55; }
+    .lyr p.lyr-on { opacity: 1; }
+    .lyr .lyr-tr { color: var(--lyr-tr) !important; }
+    .lyr pre { font-size: var(--lyr-fs); font-weight: var(--lyr-w); color: var(--lyr-color); line-height: 1.6; text-align: var(--lyr-align); }
+    @keyframes lyrRise { from { transform: translateY(16px); } to { transform: none; } }
     .lyr-btn { padding: .4rem .7rem; border-radius: .6rem; background: rgba(255,255,255,.1); color: #e4e4e7; font-size: 11px; font-weight: 600; }
     .lyr-btn:hover { background: rgba(255,255,255,.2); }
+    .lyr-btn svg { width: 13px; height: 13px; display: inline-block; vertical-align: -2px; margin-right: 4px; }
+    /* Mobile / Android: tanpa kotak, lirik memenuhi layar dan rata kiri */
+    @media (max-width: 1023px) {
+      #fs-lyrics-container { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 0 !important; max-width: 100% !important; padding: 0 .25rem !important; }
+      #fs-lyrics-container:not(.hidden) { display: flex; flex-direction: column; gap: .6rem; height: calc(100dvh - 330px); min-height: 300px; }
+      #fs-lyrics-container > * { margin: 0 !important; }
+      #lyrics-body { flex: 1; min-height: 0; height: auto !important; }
+      #fullscreen-player:has(#fs-lyrics-container:not(.hidden)) #fs-bg-blur { opacity: .6 !important; }
+    }
+    /* Sheet Pengaturan Lirik */
+    .lyr-set { position: fixed; inset: 0; z-index: 400; display: none; }
+    .lyr-set.open { display: block; }
+    .lyr-set-back { position: absolute; inset: 0; background: rgba(0,0,0,.4); }
+    .lyr-set-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; max-height: 72dvh; overflow-y: auto; background: #000; border-radius: 28px 28px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); color: #fff; animation: lyrSheet .25s ease-out; }
+    @keyframes lyrSheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .lyr-set-grip { width: 44px; height: 5px; border-radius: 9px; background: rgba(255,255,255,.25); margin: 0 auto 14px; }
+    .lyr-set-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .lyr-set-head h3 { font-size: 20px; font-weight: 700; }
+    .lyr-set-x { width: 42px; height: 42px; border-radius: 50%; background: #1c1c1e; display: grid; place-items: center; color: #fff; }
+    .lyr-set-card { background: #1c1c1e; border-radius: 22px; padding: 6px 16px; }
+    .lyr-set-row { padding: 12px 0; }
+    .lyr-set-row + .lyr-set-row { border-top: 1px solid rgba(255,255,255,.05); }
+    .lyr-set-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 500; }
+    .lyr-set-line small { display: block; font-size: 12px; color: #a1a1aa; font-weight: 400; margin-top: 2px; }
+    .lyr-set-val { color: #d4d4d8; font-variant-numeric: tabular-nums; }
+    .lyr-set input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; border-radius: 18px; margin-top: 8px; background: linear-gradient(to right, #22c55e var(--p,50%), #2c2c2e var(--p,50%)); outline: none; }
+    .lyr-set input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+    .lyr-sw { position: relative; flex: 0 0 auto; width: 52px; height: 30px; }
+    .lyr-sw input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; z-index: 1; }
+    .lyr-sw i { position: absolute; inset: 0; border-radius: 16px; background: #2c2c2e; transition: background .2s; }
+    .lyr-sw i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+    .lyr-sw input:checked + i { background: #22c55e; }
+    .lyr-sw input:checked + i::after { transform: translateX(22px); }
+    .lyr-sw { cursor: pointer; }
+    .lyr-sws { display: flex; align-items: center; gap: 9px; margin-top: 10px; flex-wrap: wrap; }
+    .lyr-sws button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); }
+    .lyr-sws button.on { border-color: #fff; }
+    .lyr-sws input[type=color] { width: 36px; height: 30px; padding: 0; border: 0; background: none; border-radius: 8px; }
+    .lyr-set-reset { width: 100%; margin-top: 12px; padding: 13px; border-radius: 16px; background: #1c1c1e; font-size: 14px; font-weight: 600; color: #e4e4e7; }
     @media (prefers-reduced-motion: reduce) { .lyr p { transition: none; } }
   </style>
   <style id="ln-yt">
@@ -840,6 +881,7 @@
   <link rel="stylesheet" href="./ln-pages.css" />
   <link rel="stylesheet" href="./ln-spotnav.css" />
   <link rel="stylesheet" href="./ln-bareng-app.css" />
+  <link rel="stylesheet" href="./ln-float.css" />
 </head>
 <body class="min-h-screen flex flex-col md:flex-row selection:bg-rose-500/30 selection:text-rose-200">
   <div id="ln-launch" aria-hidden="true"><img src="./icons/splash-logo.png" alt="" /></div>
@@ -1396,17 +1438,8 @@
         <!-- Synced Lyrics -->
         <div id="fs-lyrics-container" class="hidden w-full max-w-2xl rounded-3xl bg-white/[0.04] border border-white/10 backdrop-blur-xl p-4 space-y-2">
           <div id="lyrics-body" class="lyr relative h-[min(50vh,22rem)] overflow-y-auto text-center px-2"></div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5" title="Kalau lirik muncul terlalu cepat, tekan Tunda. Kalau terlambat, tekan Majukan.">
-              <button onclick="lyrNudge(-0.5)" class="lyr-btn">Tunda</button>
-              <span id="lyr-off" class="min-w-[4.2rem] text-center text-[11px] font-semibold text-zinc-200">0,0 dtk</span>
-              <button onclick="lyrNudge(0.5)" class="lyr-btn">Majukan</button>
-              <button onclick="lyrNudge(0)" class="lyr-btn">Reset</button>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="lyrSize(-1)" class="lyr-btn" aria-label="Perkecil tulisan lirik">A−</button>
-              <button onclick="lyrSize(1)" class="lyr-btn" aria-label="Perbesar tulisan lirik">A+</button>
-            </div>
+          <div id="lyr-actions" class="flex flex-wrap items-center gap-2">
+            <button type="button" id="lyr-set-btn" onclick="openLyrSettings()" class="lyr-btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pengaturan Lirik</button>
           </div>
           <div class="flex gap-1.5">
             <input id="lyrics-q" placeholder="Lirik salah? cari manual: artis judul" class="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:border-rose-500 focus:outline-none" />
@@ -1462,15 +1495,6 @@
           <button onclick="closeFullscreenPlayer(); switchTab('together');" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="users" class="w-3.5 h-3.5"></i> Bareng Live
           </button>
-        </div>
-
-        <!-- Vocal Remover -->
-        <div class="pt-2 border-t border-white/10 space-y-1.5">
-          <div class="flex items-center justify-between gap-3">
-            <button id="vr-btn" onclick="setVocalRemover(!vrOn)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold text-zinc-300 flex items-center gap-1.5 transition">🎤 Vokal Remover: <span id="vr-state">Mati</span></button>
-            <input type="range" id="vr-amount" min="0" max="100" value="100" class="w-24" oninput="applyVocalAmount()" title="Kekuatan Vokal Remover" />
-          </div>
-          <p id="vr-hint" class="text-[10px] text-zinc-500"></p>
         </div>
 
         <!-- Mini Voice Seats -->
@@ -4460,6 +4484,7 @@
     }
 
     function updateVocalUI() {
+      if (!document.getElementById('vr-state')) return;   // panel Vokal Remover sudah dihapus dari UI
       const isOff = currentTrack?.type === 'offline';
       document.getElementById('vr-state').textContent = vrOn ? 'Aktif' : 'Mati';
       document.getElementById('vr-btn').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ' +
@@ -4517,9 +4542,7 @@
 
     // Offset waktu lirik (per lagu, tersimpan). Positif = lirik dimajukan, negatif = ditunda.
     let lyricOffset = 0;
-    const LYR_OFF_KEY = 'lnmusic_lyr_off', LYR_SIZE_KEY = 'lnmusic_lyr_size', LYR_SIZES = [0.9, 1.05, 1.25, 1.5];
-    let lyrSizeIdx = 1;
-    try { const v = localStorage.getItem(LYR_SIZE_KEY); if (v !== null && +v >= 0 && +v < LYR_SIZES.length) lyrSizeIdx = +v; } catch (e) {}
+    const LYR_OFF_KEY = 'lnmusic_lyr_off';
     const lyrOffMap = () => { try { return JSON.parse(localStorage.getItem(LYR_OFF_KEY) || '{}') || {}; } catch (e) { return {}; } };
     function lyrSaveOffset(id, v) {
       try {
@@ -4549,13 +4572,70 @@
       lyrSaveOffset(id, off);
       if (currentTrack && currentTrack.id === id) { lyricOffset = off; lyrUpdateOffsetUI(); lyricActive = -2; }
     }
-    function applyLyrSize() { const b = document.getElementById('lyrics-body'); if (b) b.style.setProperty('--lyr-fs', LYR_SIZES[lyrSizeIdx] + 'rem'); }
-    function lyrSize(d) {
-      lyrSizeIdx = Math.max(0, Math.min(LYR_SIZES.length - 1, lyrSizeIdx + d));
-      try { localStorage.setItem(LYR_SIZE_KEY, String(lyrSizeIdx)); } catch (e) {}
-      applyLyrSize(); lyricActive = -2;
+    // ===== Pengaturan Lirik (tersimpan di perangkat) =====
+    const LYR_CFG_KEY = 'lnmusic_lyr_cfg';
+    const LYR_DEF = { size: 26, center: false, weight: 600, blur: true, stagger: true, color: '#ffffff', trColor: '#86efac' };
+    let lyrCfg = Object.assign({}, LYR_DEF), lyrNoAnim = false;
+    try { Object.assign(lyrCfg, JSON.parse(localStorage.getItem(LYR_CFG_KEY) || '{}')); } catch (e) {}
+    function lyrSaveCfg() { try { localStorage.setItem(LYR_CFG_KEY, JSON.stringify(lyrCfg)); } catch (e) {} }
+    function applyLyrCfg(redraw) {
+      const b = document.getElementById('lyrics-body'); if (!b) return;
+      b.style.setProperty('--lyr-fs', lyrCfg.size + 'px');
+      b.style.setProperty('--lyr-w', lyrCfg.weight);
+      b.style.setProperty('--lyr-color', lyrCfg.color);
+      b.style.setProperty('--lyr-tr', lyrCfg.trColor);
+      b.style.setProperty('--lyr-align', lyrCfg.center ? 'center' : 'left');
+      if (redraw) { lyrNoAnim = true; lyricActive = -2; }
     }
-    applyLyrSize();
+    function applyLyrSize() { applyLyrCfg(true); }
+    function lyrSize(d) { lyrCfg.size = Math.max(14, Math.min(44, lyrCfg.size + d * 2)); lyrSaveCfg(); applyLyrCfg(true); }
+    applyLyrCfg(false);
+
+    const LYR_SWATCH = ['#ffffff', '#fde68a', '#fda4af', '#93c5fd', '#86efac', '#c4b5fd'];
+    function buildLyrSettings() {
+      if (document.getElementById('lyr-set')) return;
+      const sw = k => LYR_SWATCH.map(c => `<button type="button" data-k="${k}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+      const el = document.createElement('div'); el.id = 'lyr-set'; el.className = 'lyr-set';
+      el.innerHTML = `<div class="lyr-set-back" data-close="1"></div>
+        <div class="lyr-set-sheet" role="dialog" aria-label="Pengaturan Lirik">
+          <div class="lyr-set-grip"></div>
+          <div class="lyr-set-head"><h3>Pengaturan Lirik</h3><button type="button" class="lyr-set-x" data-close="1" aria-label="Tutup"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <div class="lyr-set-card">
+            <div class="lyr-set-row"><div class="lyr-set-line"><span>Ukuran Teks Tampilan Lirik</span><span class="lyr-set-val" id="lyr-v-size"></span></div><input type="range" id="lyr-i-size" min="14" max="44" step="1"></div>
+            <div class="lyr-set-row"><div class="lyr-set-line"><span>Teks Tampilan Lirik Tengah</span><label class="lyr-sw"><input type="checkbox" id="lyr-i-center"><i></i></label></div></div>
+            <div class="lyr-set-row"><div class="lyr-set-line"><span>Ketebalan font</span><span class="lyr-set-val" id="lyr-v-weight"></span></div><input type="range" id="lyr-i-weight" min="300" max="900" step="100"></div>
+            <div class="lyr-set-row"><div class="lyr-set-line"><span>Pandangan Lirik Kabur<small>Baris yang tidak sedang dinyanyikan dikaburkan</small></span><label class="lyr-sw"><input type="checkbox" id="lyr-i-blur"><i></i></label></div></div>
+            <div class="lyr-set-row"><div class="lyr-set-line"><span>Efek Gulir Bertingkat</span><label class="lyr-sw"><input type="checkbox" id="lyr-i-stagger"><i></i></label></div></div>
+            <div class="lyr-set-row"><div class="lyr-set-line"><span>Warna teks lirik</span></div><div class="lyr-sws">${sw('color')}<input type="color" id="lyr-i-color" aria-label="Pilih warna lirik"></div></div>
+            <div class="lyr-set-row"><div class="lyr-set-line"><span>Warna terjemahan</span></div><div class="lyr-sws">${sw('trColor')}<input type="color" id="lyr-i-trColor" aria-label="Pilih warna terjemahan"></div></div>
+          </div>
+          <button type="button" class="lyr-set-reset" id="lyr-reset">Kembalikan ke bawaan</button>
+        </div>`;
+      document.body.appendChild(el);
+      el.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeLyrSettings(); });
+      const $ = id => document.getElementById(id);
+      const change = () => { lyrSaveCfg(); applyLyrCfg(true); syncLyrSettingsUI(); };
+      $('lyr-i-size').addEventListener('input', e => { lyrCfg.size = +e.target.value; change(); });
+      $('lyr-i-weight').addEventListener('input', e => { lyrCfg.weight = +e.target.value; change(); });
+      $('lyr-i-center').addEventListener('change', e => { lyrCfg.center = e.target.checked; change(); });
+      $('lyr-i-blur').addEventListener('change', e => { lyrCfg.blur = e.target.checked; change(); });
+      $('lyr-i-stagger').addEventListener('change', e => { lyrCfg.stagger = e.target.checked; change(); });
+      $('lyr-i-color').addEventListener('input', e => { lyrCfg.color = e.target.value; change(); });
+      $('lyr-i-trColor').addEventListener('input', e => { lyrCfg.trColor = e.target.value; change(); });
+      el.querySelectorAll('.lyr-sws button').forEach(b => b.addEventListener('click', () => { lyrCfg[b.dataset.k] = b.dataset.c; change(); }));
+      $('lyr-reset').addEventListener('click', () => { lyrCfg = Object.assign({}, LYR_DEF); change(); });
+    }
+    function syncLyrSettingsUI() {
+      const $ = id => document.getElementById(id); if (!$('lyr-set')) return;
+      const pct = (v, mn, mx) => ((v - mn) / (mx - mn) * 100) + '%';
+      $('lyr-i-size').value = lyrCfg.size; $('lyr-i-size').style.setProperty('--p', pct(lyrCfg.size, 14, 44)); $('lyr-v-size').textContent = lyrCfg.size;
+      $('lyr-i-weight').value = lyrCfg.weight; $('lyr-i-weight').style.setProperty('--p', pct(lyrCfg.weight, 300, 900)); $('lyr-v-weight').textContent = lyrCfg.weight;
+      $('lyr-i-center').checked = !!lyrCfg.center; $('lyr-i-blur').checked = !!lyrCfg.blur; $('lyr-i-stagger').checked = !!lyrCfg.stagger;
+      $('lyr-i-color').value = lyrCfg.color; $('lyr-i-trColor').value = lyrCfg.trColor;
+      $('lyr-set').querySelectorAll('.lyr-sws button').forEach(b => b.classList.toggle('on', lyrCfg[b.dataset.k].toLowerCase() === b.dataset.c));
+    }
+    function openLyrSettings() { buildLyrSettings(); syncLyrSettingsUI(); document.getElementById('lyr-set').classList.add('open'); }
+    function closeLyrSettings() { const e = document.getElementById('lyr-set'); if (e) e.classList.remove('open'); }
 
     setInterval(() => {
       if (fsVisualMode !== 'lyrics' || !lyricLines.length || !currentTrack) return;
@@ -4564,10 +4644,15 @@
       if (i === lyricActive) return;
       lyricActive = i;
       const box = document.getElementById('lyrics-body');
-      box.querySelectorAll('p[data-i]').forEach(p => {
+      const ps = box.querySelectorAll('p[data-i]'), noAnim = lyrNoAnim, near = [];
+      lyrNoAnim = false;
+      ps.forEach(p => {
         const d = Math.abs(+p.dataset.i - i);
         p.className = 'cursor-pointer' + (d === 0 ? ' lyr-on' : d === 1 ? ' lyr-near' : '');
+        p.style.filter = (lyrCfg.blur && d > 0) ? 'blur(' + (Math.min(d, 5) * 0.55).toFixed(2) + 'px)' : '';
+        if (lyrCfg.stagger && !noAnim && d <= 7) { p.style.animation = 'none'; near.push([p, d]); } else p.style.animation = '';
       });
+      if (near.length) { void box.offsetWidth; near.forEach(([p, d]) => { p.style.animation = 'lyrRise .55s cubic-bezier(.2,.8,.2,1) ' + (d * 45) + 'ms both'; }); }
       const el = box.querySelector(`p[data-i="${i}"]`);
       if (el) box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' });
     }, 250);
@@ -6603,6 +6688,8 @@
   <script src="./ln-lyrics-id.js"></script>
   <script src="./ln-offline-stream.js"></script>
   <script src="./ln-push.js"></script>
+  <script src="./ln-welcome.js"></script>
+  <script src="./ln-float.js"></script>
 <script>
 /* Hapus tombol emoji 📷 / 🎤 lama di bar chat (disuntik skrip eksternal) supaya kolom teks lebih lega */
 (function () {

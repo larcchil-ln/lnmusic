@@ -204,7 +204,7 @@
 
   function mountBtns() {
     if (!document.getElementById('lyr-tr-btn')) {
-      var a = document.querySelector('#fs-lyrics-container [onclick="lyrSize(-1)"]');
+      var a = document.getElementById('lyr-set-btn') || document.querySelector('#fs-lyrics-container [onclick="lyrSize(-1)"]');
       if (a && a.parentNode) {
         var b = document.createElement('button'); b.type = 'button'; b.id = 'lyr-tr-btn'; b.className = 'lyr-btn';
         b.addEventListener('click', toggle); a.parentNode.insertBefore(b, a);
