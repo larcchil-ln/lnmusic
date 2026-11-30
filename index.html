@@ -4918,6 +4918,7 @@
 
     function bindVoice(p) {
       p.on('call', call => {
+        if (call.metadata && call.metadata.ofs) { try { window.lnOfsOnCall && window.lnOfsOnCall(call); } catch (e) { try { call.close(); } catch (e2) {} } return; } // siaran lagu offline (ln-offline-stream.js), bukan voice chat
         const ex = voiceCalls[call.peer], up = !!(call.metadata && call.metadata.up);
         // Dua sisi menelepon bersamaan: pertahankan panggilan dari ID yang lebih kecil
         if (ex && ex !== call && callAlive(ex) && ex._mine && ex._media && localStream && !up && peer.id < call.peer) { try { call.close(); } catch (e) {} return; }
@@ -6599,6 +6600,7 @@
   <script src="./ln-bareng-app.js"></script>
   <script src="./ln-mixes.js"></script>
   <script src="./ln-lyrics-id.js"></script>
+  <script src="./ln-offline-stream.js"></script>
 <script>
 /* Hapus tombol emoji 📷 / 🎤 lama di bar chat (disuntik skrip eksternal) supaya kolom teks lebih lega */
 (function () {
