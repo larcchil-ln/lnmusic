@@ -125,19 +125,19 @@ module.exports = async (q, s) => {
     if (!serviceAccount()) return bad(501, 'FIREBASE_SERVICE_ACCOUNT belum diisi di Vercel');
     if (b.action === 'call') {
       if (await limited('ln:rl:pcall:' + me, 8, 600)) return bad(429, 'Terlalu sering memanggil. Coba lagi sebentar.');
-      const res = await pushTo(other, { type: 'call', from: me, name: NAME[me], ts: String(Date.now()) }, 30);
+      const res = await pushTo(other, { type: 'call', who: me, name: NAME[me], ts: String(Date.now()) }, 30);
       return s.json({ ok: true, ...res });
     }
     if (b.action === 'cancel') {
       if (await limited('ln:rl:pcancel:' + me, 30, 600)) return bad(429, 'Terlalu sering');
-      const res = await pushTo(other, { type: 'cancel', from: me, ts: String(Date.now()) }, 30);
+      const res = await pushTo(other, { type: 'cancel', who: me, ts: String(Date.now()) }, 30);
       return s.json({ ok: true, ...res });
     }
     if (b.action === 'chat') {
       if (await limited('ln:rl:pchat:' + me, 120, 600)) return s.json({ ok: true, sent: 0, devices: 0, limited: true });
       const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
       if (!text) return bad(400, 'Pesan kosong');
-      const res = await pushTo(other, { type: 'chat', from: me, name: NAME[me], body: text, ts: String(Date.now()) }, 86400);
+      const res = await pushTo(other, { type: 'chat', who: me, name: NAME[me], body: text, ts: String(Date.now()) }, 86400);
       return s.json({ ok: true, ...res });
     }
     return bad(400, 'Aksi tidak dikenal');
