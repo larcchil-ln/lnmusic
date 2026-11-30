@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v49-push-call';
+const VERSION = 'v49-push-call-roomnotif';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -44,6 +44,7 @@ const SHELL = [
   '/ln-playlist-plus.js',
   '/ln-playlist-edit.js',
   '/ln-native.js',
+  '/ln-roomnotif.js',
   '/ln-android.js',
   '/ln-local.js',
   '/ln-offline-ui.js',
