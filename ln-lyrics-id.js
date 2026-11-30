@@ -74,7 +74,7 @@
     try {
       if (S.main) { if (typeof lyricActive !== 'undefined') lyricActive = -2; return; }       // pemutar utama menengahkan ulang di putaran berikutnya
       var box = document.getElementById(S.id), on = box && box.querySelector('p.on');
-      if (on) box.scrollTo({ top: Math.max(0, on.offsetTop - box.clientHeight / 2 + on.offsetHeight / 2) });
+      if (on) { var br = box.getBoundingClientRect(), er = on.getBoundingClientRect(); box.scrollTo({ top: Math.max(0, box.scrollTop + (er.top - br.top) - (box.clientHeight - er.height) / 2) }); }
     } catch (e) {}
   }
   function strip(S) {
