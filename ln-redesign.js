@@ -180,7 +180,13 @@
       var menu = document.createElement('div'); menu.className = 'lr-menu'; menu.hidden = true;
       Array.prototype.slice.call(acts.children, 1).forEach(function (b) { menu.appendChild(b); });
       wrap.appendChild(more); wrap.appendChild(menu); acts.appendChild(wrap);
-      more.onclick = function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; more.setAttribute('aria-expanded', String(!menu.hidden)); };
+      function placeMenu() {
+        // Menu dibuka ke arah yang cukup ruang: tombol "..." bisa ada di kiri layar (baris kedua), jadi jangan selalu right:0
+        menu.style.left = 'auto'; menu.style.right = '0';
+        var vw = document.documentElement.clientWidth, w = menu.offsetWidth || 200, r = more.getBoundingClientRect();
+        if (r.right - w < 8) { menu.style.right = 'auto'; menu.style.left = '0'; if (r.left + w > vw - 8) menu.style.left = Math.max(-(r.left - 8), vw - 8 - r.left - w) + 'px'; }
+      }
+      more.onclick = function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; if (!menu.hidden) placeMenu(); more.setAttribute('aria-expanded', String(!menu.hidden)); };
       document.addEventListener('click', function (e) { if (!menu.hidden && !wrap.contains(e.target) || (e.target.closest && e.target.closest('.lr-menu button'))) { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); } });
     }
 
