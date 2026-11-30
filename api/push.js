@@ -5,6 +5,8 @@
 //   action 'call'                        telepon pasangan (berdering di HP-nya)
 //   action 'cancel'                      batalkan panggilan yang sedang berdering
 //   action 'chat'       { text }         notifikasi pesan baru ke pasangan
+//   action 'answer'                      penerima menjawab panggilan (penelepon melihat status "terjawab")
+//   action 'status'                      penelepon: { state: 'answered' | '' }
 // Env Vercel: FIREBASE_SERVICE_ACCOUNT = isi file JSON service account dari Firebase.
 // Tidak butuh paket npm tambahan: JWT dibuat dengan crypto bawaan Node.
 const crypto = require('crypto');
@@ -122,9 +124,22 @@ module.exports = async (q, s) => {
       await rp([['SREM', 'ln:fcm:' + other, fcm], ['SADD', 'ln:fcm:' + me, fcm], ['EXPIRE', 'ln:fcm:' + me, 90 * 86400]]);
       return s.json({ ok: true });
     }
+    if (b.action === 'status') {   // penelepon menanyakan: sudah dijawab belum?
+      if (await limited('ln:rl:pst:' + me, 600, 600)) return s.json({ ok: true, state: '' });
+      const st = await r('GET', 'ln:callst:' + me);
+      return s.json({ ok: true, state: st || '' });
+    }
+    if (b.action === 'answer') {   // penerima menjawab: tandai untuk penelepon (+ kabari lewat push kalau app-nya di latar)
+      if (await limited('ln:rl:pans:' + me, 30, 600)) return bad(429, 'Terlalu sering');
+      await r('SET', 'ln:callst:' + other, 'answered', 'EX', 120);
+      let res = { sent: 0, devices: 0 };
+      if (serviceAccount()) { try { res = await pushTo(other, { type: 'answered', who: me, name: NAME[me], ts: String(Date.now()) }, 30); } catch (e) {} }
+      return s.json({ ok: true, ...res });
+    }
     if (!serviceAccount()) return bad(501, 'FIREBASE_SERVICE_ACCOUNT belum diisi di Vercel');
     if (b.action === 'call') {
       if (await limited('ln:rl:pcall:' + me, 8, 600)) return bad(429, 'Terlalu sering memanggil. Coba lagi sebentar.');
+      await r('DEL', 'ln:callst:' + me);
       const res = await pushTo(other, { type: 'call', who: me, name: NAME[me], ts: String(Date.now()) }, 30);
       return s.json({ ok: true, ...res });
     }
