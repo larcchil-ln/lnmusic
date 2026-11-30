@@ -36,6 +36,10 @@
     {
       "source": "/api/translate",
       "destination": "/api/import?_fn=translate"
+    },
+    {
+      "source": "/api/chat-config",
+      "destination": "/api/import?_fn=chatcfg"
     }
   ]
 }
