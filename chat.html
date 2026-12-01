@@ -1782,6 +1782,7 @@ function clPaint(){
 function clShow(v){clBuild();$('cl').hidden=!v;if(v){$('cl').classList.remove('minimized');if(CL)CL.minimized=false;tell({open:true})}else tellOpen()}
 function clMinimize(){if(!CL)return;clBuild();CL.minimized=true;$('cl').classList.add('minimized')}
 function clRestore(){if(!CL)return;CL.minimized=false;$('cl').classList.remove('minimized')}
+window.addEventListener('ln-call-minimize',clMinimize);
 function clTick(){if(CL&&CL.st==='live'){var t=fmtD((Date.now()-CL.t0)/1000);$('clSub').textContent=t;$('clMiniSub').textContent=t}}
 function getMic(){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}
 function peerInfo(cid,name){var i=cmap[String(cid)]||{};return {name:i.name||name||'Panggilan',av:i.av||null}}
