@@ -53,10 +53,18 @@ input:focus{border-color:var(--g)}
 .tick.rd{color:#5ee8ff}
 .day{align-self:center;font-size:12px;color:var(--mu);background:var(--p2);padding:3px 10px;border-radius:99px;margin:8px 0}
 .send{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--p1);border-top:1px solid var(--ln)}
-.send input{border-radius:99px}
+.send{align-items:flex-end}
+.pill{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--p2);border:1px solid var(--ln);border-radius:26px;padding:0 4px}
+.pill:focus-within{border-color:var(--g)}
+.pill textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;color:inherit;font:inherit;padding:13px 4px;max-height:130px;line-height:1.35}
 .send button{flex:none;width:46px;height:46px;border-radius:50%;background:var(--g);color:#032010;font-size:20px;font-weight:800}
 #ph{flex:1;display:grid;place-items:center;color:var(--mu);text-align:center}
-.send .ib{background:none;color:var(--mu);width:40px;font-size:21px;font-weight:400}
+.send .ib{background:none;color:var(--mu);width:40px;height:46px;border-radius:0;flex:none;display:grid;place-items:center}
+.ib svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sh .hd{width:36px;height:4px;border-radius:2px;background:var(--ln);margin:6px auto 12px}
+#sh .gs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 6px 4px}
+#sh .gs button{text-align:center;padding:4px 0;font-size:13px;color:var(--mu)}
+#sh .gs span{display:grid;place-items:center;height:50px;border:1px solid var(--ln);border-radius:25px;font-size:23px;margin-bottom:6px;background:var(--p2)}
 .b{touch-action:pan-y;position:relative}.b.fl{outline:2px solid var(--g)}
 .q{border-left:3px solid var(--g);background:rgba(0,0,0,.25);border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:13px;cursor:pointer}
 .q b{display:block;color:var(--g);font-size:12px}.q span{display:block;color:#c9d8ce;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
@@ -112,7 +120,7 @@ input:focus{border-color:var(--g)}
     <div id="msgs"></div>
     <div id="rp" class="rp" hidden><div><b id="rpN"></b><span id="rpT"></span></div><button id="rpX" type="button" aria-label="Batal balas">✕</button></div>
     <div id="emo" hidden></div>
-    <div class="send"><button class="ib" id="bAt" type="button" aria-label="Lampirkan">📎</button><button class="ib" id="bEm" type="button" aria-label="Emoji">😊</button><input id="txt" placeholder="Ketik pesan" autocomplete="off"><button id="snd" type="button" aria-label="Kirim">➤</button></div>
+    <div class="send"><div class="pill"><button class="ib" id="bEm" type="button" aria-label="Emoji"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><circle cx="9" cy="10" r=".6"/><circle cx="15" cy="10" r=".6"/></svg></button><textarea id="txt" rows="1" placeholder="Ketik pesan" autocomplete="off"></textarea><button class="ib" id="bAt" type="button" aria-label="Lampirkan"><svg viewBox="0 0 24 24"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.3l7.9-7.9"/></svg></button><button class="ib" id="bCm" type="button" aria-label="Kamera"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button></div><button id="snd" type="button" aria-label="Kirim">➤</button></div>
   </section>
 </div>
 
@@ -321,7 +329,7 @@ box.addEventListener('touchend',function(){
 var EM='😀 😂 🤣 😊 😍 🥰 😘 😎 🤩 🥹 😭 😢 😡 🥺 😴 🤔 🙄 😏 😅 😉 🙃 🤗 🤭 😱 🤯 👍 👎 👏 🙌 🙏 💪 🤝 👋 ✌️ 🤞 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💕 💖 🔥 ✨ 🎉 🎵 🎶 🌹 🍕 ☕ 😋 🤤 🥳 😇'.split(' ');
 EM.forEach(function(e){
   var b=document.createElement('button');b.type='button';b.textContent=e;
-  b.onclick=function(){var t=$('txt');t.setRangeText(e,t.selectionStart,t.selectionEnd,'end');$('emo').hidden=true;t.focus()};
+  b.onclick=function(){var t=$('txt');t.setRangeText(e,t.selectionStart,t.selectionEnd,'end');grow();$('emo').hidden=true;t.focus()};
   $('emo').appendChild(b);
 });
 $('bEm').onclick=function(){$('emo').hidden=!$('emo').hidden};
@@ -329,13 +337,15 @@ $('bEm').onclick=function(){$('emo').hidden=!$('emo').hidden};
 /* kirim */
 async function send(){
   var v=$('txt').value.trim();if(!v||!cur)return;
-  $('txt').value='';var rp=reply;clearReply();$('emo').hidden=true;
+  $('txt').value='';grow();var rp=reply;clearReply();$('emo').hidden=true;
   var r=await sb.from('messages').insert({conversation_id:cur.id,sender_id:me.id,body:v,reply_to:rp?rp.id:null}).select().single();
-  if(r.error){$('txt').value=v;return toast('Gagal mengirim')}
+  if(r.error){$('txt').value=v;grow();return toast('Gagal mengirim')}
   addMsg(r.data);bottom();loadList();
 }
 $('snd').onclick=send;
-$('txt').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+function grow(){var t=$('txt');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,130)+'px'}
+$('txt').addEventListener('input',grow);
+$('txt').onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}};
 
 function shrink(f){return new Promise(function(res){
   if(!/^image\/(jpeg|png|webp)$/.test(f.type))return res(f);
@@ -353,11 +363,17 @@ async function sendFile(f,img,once){
   if(u.error)return toast('Gagal mengunggah');
   var r=await sb.from('messages').insert({conversation_id:conv,sender_id:me.id,body:cap,kind:img?'image':'file',file_path:path,file_name:f.name,file_size:b.size,mime:f.type||null,once:!!(img&&once),reply_to:rp?rp.id:null}).select().single();
   if(r.error)return toast('Gagal mengirim');
-  $('txt').value='';clearReply();$('toast').hidden=true;
+  $('txt').value='';grow();clearReply();$('toast').hidden=true;
   if(cur&&cur.id===conv){addMsg(r.data);bottom()}loadList();
 }
-function pick(img,once){pm={img:img,once:once};var f=$('fl');f.accept=img?'image/*':'';f.value='';f.click()}
-$('bAt').onclick=function(){sheet([['🖼️ Foto',function(){pick(1,0)}],['👁 Foto sekali lihat',function(){pick(1,1)}],['📎 File',function(){pick(0,0)}]])};
+function pick(img,once,cam){pm={img:img,once:once};var f=$('fl');f.accept=img?'image/*':'';if(cam)f.setAttribute('capture','environment');else f.removeAttribute('capture');f.value='';f.click()}
+function gsheet(items){
+  var s=$('sh'),c=document.createElement('div'),g=document.createElement('div');s.innerHTML='';c.innerHTML='<div class="hd"></div>';g.className='gs';
+  items.forEach(function(x){var b=document.createElement('button');b.type='button';b.innerHTML='<span>'+x[0]+'</span>'+x[1];b.onclick=function(){s.hidden=true;x[2]()};g.appendChild(b)});
+  c.appendChild(g);s.appendChild(c);s.hidden=false;s.onclick=function(e){if(e.target===s)s.hidden=true};
+}
+$('bAt').onclick=function(){$('txt').blur();gsheet([['🖼️','Galeri',function(){pick(1,0)}],['📷','Kamera',function(){pick(1,0,1)}],['📄','Dokumen',function(){pick(0,0)}],['👁','Sekali lihat',function(){pick(1,1)}]])};
+$('bCm').onclick=function(){pick(1,0,1)};
 $('fl').onchange=function(){var f=this.files[0];if(f)sendFile(f,pm.img&&/^image\//.test(f.type),pm.once)};
 
 /* ---------- realtime ---------- */
