@@ -177,6 +177,23 @@
   }
 
   window.lnShowWelcome = show;
+
+  // Setiap refresh/buka ulang di web HP/tablet: sentuhan PERTAMA di mana saja langsung masuk layar penuh.
+  // (Browser melarang fullscreen otomatis tanpa sentuhan, jadi ini cara paling dekat dengan "otomatis".)
+  (function autoFull() {
+    var ok = false;
+    try { ok = matchMedia('(pointer: coarse)').matches && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); } catch (e) {}
+    if (!ok) return;
+    function fire() {
+      var d = document;
+      if (d.fullscreenElement || d.webkitFullscreenElement) return off();
+      goFull();
+      // berhenti setelah benar-benar penuh; kalau ditolak browser, coba lagi di sentuhan berikutnya
+      setTimeout(function () { if (d.fullscreenElement || d.webkitFullscreenElement) off(); }, 400);
+    }
+    function off() { ['click', 'touchend'].forEach(function (t) { document.removeEventListener(t, fire, true); }); }
+    ['click', 'touchend'].forEach(function (t) { document.addEventListener(t, fire, true); });
+  })();
   // Hanya HP/tablet (layar sentuh) dan APK. Desktop tidak perlu opening.
   var touch = false;
   try { touch = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); } catch (e) {}
