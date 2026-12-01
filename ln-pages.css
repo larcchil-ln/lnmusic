@@ -228,3 +228,23 @@ html.ln-android #ln-launch.out { opacity: 0; pointer-events: none; }
   body.min-h-screen, main.min-h-screen { min-height: 100dvh; }
   aside.h-screen { height: 100dvh; }
 }
+
+/* ---------- Opening web (HP/tablet): sama dengan opening APK, ditambah tombol Lanjutkan ---------- */
+#splash {
+  position: fixed; inset: 0; z-index: 2147483000; display: none; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #ffffff 0%, #e9fbf0 45%, #22d36a 100%); transition: opacity .45s ease;
+}
+@media (pointer: coarse) { #splash { display: flex; } }   /* hanya HP/tablet; desktop tidak pernah menampilkan */
+#splash.out { opacity: 0; pointer-events: none; }
+#splash .sp-logo { width: min(46vw, 230px); height: auto; -webkit-user-drag: none; user-select: none; }
+#splash .sp-bot { position: absolute; left: 0; right: 0; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 24px; text-align: center; }
+#splash .sp-go { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 32px; border-radius: 999px; background: #06210f; color: #d9fbe6; font-weight: 700; font-size: 15px; line-height: 1; font-family: inherit; box-shadow: 0 16px 32px -14px rgba(4, 33, 15, .65); transition: transform .15s ease; -webkit-tap-highlight-color: transparent; }
+#splash .sp-go:active { transform: scale(.97); }
+#splash .sp-go:focus-visible { outline: 3px solid #06210f; outline-offset: 3px; }
+#splash #splash-hint { margin: 0; max-width: 300px; font-size: 12px; line-height: 1.45; color: #14532d; }
+#splash #splash-hint:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #splash .sp-logo { animation: pgLaunch .7s cubic-bezier(.2, .8, .2, 1) both; }
+  #splash .sp-bot { animation: spUp .6s .35s cubic-bezier(.2, .8, .2, 1) both; }
+}
+@keyframes spUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
