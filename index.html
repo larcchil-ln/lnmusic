@@ -895,7 +895,7 @@
       <p id="splash-hint"></p>
     </div>
   </div>
-  <script>(function(){var s=document.getElementById('splash');if(!s)return;var d=document.documentElement;var fs=false;try{fs=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone||!matchMedia('(pointer: coarse)').matches}catch(e){}if(d.classList.contains('ln-android')||fs)s.remove()})();</script>
+  <script>(function(){var s=document.getElementById('splash');if(!s)return;var d=document.documentElement;var fs=false;try{fs=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone||!matchMedia('(pointer: coarse)').matches}catch(e){}var seen=false;try{seen=localStorage.getItem('ln_opening_seen')==='1'}catch(e){}if(d.classList.contains('ln-android')||fs||seen)s.remove()})();</script>
 
   <!-- Ambient Background Glow -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
@@ -5099,6 +5099,7 @@
     function enterFullscreen() {
       const el = document.documentElement;
       try { const p = (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.()); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      try { localStorage.setItem('ln_opening_seen', '1'); } catch (e) {}
       const sp = document.getElementById('splash');
       if (!sp) return;
       sp.classList.add('out');
