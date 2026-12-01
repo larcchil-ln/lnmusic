@@ -407,7 +407,8 @@ input:disabled{opacity:.55}
 var $=function(i){return document.getElementById(i)};
 var native=/^(https?:\/\/localhost|capacitor:|ionic:)/.test(location.origin);
 var API=(native?'https://lnmusic.web.id':'')+'/api/chat-config';
-var sb,me,prof={},cur=null,mode='in',ids={};
+var sb,me,prof={},cur=null,mode='in',ids={},cmap={},shown=true;
+function seen(){return !document.hidden&&shown}
 
 function fmt(d){return new Date(d).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
 function dayLbl(d){var x=new Date(d),t=new Date();if(x.toDateString()===t.toDateString())return'Hari ini';t.setDate(t.getDate()-1);if(x.toDateString()===t.toDateString())return'Kemarin';return x.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
@@ -448,7 +449,14 @@ function liveCheck(k){
     else hint(k,'');
   },450);
 }
+function clearAuth(all){
+  ['fPass','fUser','fName'].forEach(function(i){$(i).value=''});
+  if(all)$('fMail').value='';
+  $('fPass').type='password';$('eye').setAttribute('aria-label','Tampilkan kata sandi');
+  ck.u++;ck.n++;clearTimeout(ct.u);clearTimeout(ct.n);hint('u','');hint('n','');say('');
+}
 function setMode(m){
+  if(m!==mode)clearAuth(false);
   mode=m;var up=m==='up';
   $('tIn').className=up?'':'on';$('tUp').className=up?'on':'';
   $('wName').hidden=$('wUser').hidden=!up;
@@ -539,6 +547,7 @@ async function loadList(){
   if(r.error){box.innerHTML='<div class="empty">Gagal memuat chat.</div>';return}
   var rows=r.data.filter(function(c){var k=clr[String(c.id)];return !(k&&k.hidden&&(!c.last_at||new Date(c.last_at)<=new Date(k.at)))});
   if(!rows.length){box.innerHTML='<div class="empty">Belum ada chat.<br>Cari username di atas.</div>';tell({unread:0});return}
+  (r.data||[]).forEach(function(c){cmap[String(c.id)]={id:c.id,name:c.other_name,user:c.other_username,av:c.other_avatar,bio:c.other_bio}});
   box.innerHTML='';var tot=0;
   rows.forEach(function(c){
     var k=clr[String(c.id)],gone=!!k&&(!c.last_at||new Date(c.last_at)<=new Date(k.at));
@@ -548,7 +557,7 @@ async function loadList(){
     d.querySelector('b').textContent=c.other_name;
     d.querySelector('.inf span').textContent=gone?'@'+c.other_username:(c.last_body||'@'+c.other_username);
     d.querySelector('.meta div').textContent=!gone&&c.last_at?fmt(c.last_at):'';
-    if(c.unread>0&&!gone&&!(cur&&cur.id===c.id)){tot+=c.unread;var bd=document.createElement('span');bd.className='badge';bd.textContent=c.unread;d.querySelector('.meta').appendChild(bd)}
+    if(c.unread>0&&!gone&&!(cur&&cur.id===c.id&&seen())){tot+=c.unread;var bd=document.createElement('span');bd.className='badge';bd.textContent=c.unread;d.querySelector('.meta').appendChild(bd)}
     var lt=null,fired=false;
     d.addEventListener('touchstart',function(){fired=false;clearTimeout(lt);lt=setTimeout(function(){fired=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}chatMenu(c)},480)},{passive:true});
     ['touchmove','touchend','touchcancel'].forEach(function(ev){d.addEventListener(ev,function(){clearTimeout(lt)},{passive:true})});
@@ -1456,6 +1465,33 @@ function presStart(){
 }
 function presStop(){onl={};pch=null}
 
+/* ---------- notifikasi pesan masuk ---------- */
+async function notify(m){
+  var k=String(m.conversation_id),i=cmap[k];
+  if(!i){await loadList();i=cmap[k]}
+  if(!i)return;
+  if(seen()&&cur&&cur.id===m.conversation_id)return;      // sedang dibaca langsung
+  var txt=prev(m)||'Pesan baru';
+  try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+  if(seen()){toast(i.name+': '+txt);return}               // chat terlihat, tapi di percakapan lain
+  if(window.parent!==window){tell({msg:{cid:m.conversation_id,name:i.name,user:i.user,av:i.av,text:txt}});return}
+  if(document.hidden&&window.Notification&&Notification.permission==='granted'){   // dibuka sendiri (tanpa induk)
+    try{var n=new Notification(i.name,{body:txt,tag:'lnchat-'+k,icon:'/icons/icon-192.png'});n.onclick=function(){window.focus();openChat(i);n.close()}}catch(e){}
+  }
+}
+window.addEventListener('message',function(e){
+  if(e.origin!==location.origin||e.source!==window.parent)return;
+  var d=e.data||{};if(d.ln!=='chat-in')return;
+  if('shown' in d){shown=!!d.shown;if(seen()&&cur){sb.rpc('mark_read',{cid:cur.id}).then(loadList)}}
+  if(d.open){
+    var go=function(){var i=cmap[String(d.open)];if(i)openChat(i)};
+    if(cmap[String(d.open)])go();else loadList().then(go);
+  }
+});
+if(window.parent===window&&window.Notification&&Notification.permission==='default'){
+  document.addEventListener('click',function ask(){document.removeEventListener('click',ask);try{Notification.requestPermission()}catch(e){}},{once:true});
+}
+
 /* ---------- realtime ---------- */
 function listen(){
   sb.channel('lnchat').on('postgres_changes',{event:'*',schema:'public',table:'messages'},function(p){
@@ -1464,8 +1500,9 @@ function listen(){
     if(cur&&m.conversation_id===cur.id){
       var nearEnd=$('msgs').scrollHeight-$('msgs').scrollTop-$('msgs').clientHeight<120;
       addMsg(m);if(nearEnd||m.sender_id===me.id)bottom();
-      if(p.eventType==='INSERT'&&m.sender_id!==me.id)sb.rpc('mark_read',{cid:cur.id});
+      if(p.eventType==='INSERT'&&m.sender_id!==me.id&&seen())sb.rpc('mark_read',{cid:cur.id});
     }
+    if(p.eventType==='INSERT'&&m.sender_id!==me.id)notify(m);
     loadList();
   }).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},function(p){
     var o=p.eventType==='DELETE'?p.old:p.new;if(!o||!o.message_id||!mm[o.message_id])return;
@@ -1477,8 +1514,8 @@ function listen(){
 
 /* ---------- mulai ---------- */
 async function enter(session){
-  if(!session){me=null;cur=null;presStop();sb.removeAllChannels();view('auth');return}
-  me=session.user;
+  if(!session){me=null;cur=null;presStop();sb.removeAllChannels();clearAuth(true);setMode('in');view('auth');return}
+  me=session.user;clearAuth(true);
   var p=await sb.from('profiles').select('display_name,username,bio,avatar_url').eq('id',me.id).single();
   prof=p.data||{};paintMe();
   await clrLoad(true);view('app');loadList();sb.removeAllChannels();listen();presStart();sb.rpc('mark_delivered');wpPull();
@@ -1494,7 +1531,7 @@ async function enter(session){
 })();
 function tellOpen(){var a=$('app');tell({open:!a.hidden&&a.classList.contains('open')})}
 new MutationObserver(tellOpen).observe($('app'),{attributes:true,attributeFilter:['class','hidden']});tellOpen();
-document.addEventListener('visibilitychange',function(){if(!me)return;if(document.hidden){try{pch&&pch.untrack()}catch(e){}}else presTrack();if(!document.hidden&&me){sb.rpc('mark_delivered');loadList();sync();wpPull();clrLoad();if(cur)loadPins()}});
+document.addEventListener('visibilitychange',function(){if(!me)return;if(document.hidden){try{pch&&pch.untrack()}catch(e){}}else presTrack();if(!document.hidden&&me){if(cur&&seen())sb.rpc('mark_read',{cid:cur.id});sb.rpc('mark_delivered');loadList();sync();wpPull();clrLoad();if(cur)loadPins()}});
 document.addEventListener('click',function(e){if(!e.target.closest('.search'))$('found').hidden=true});
 })();
 </script>

@@ -276,14 +276,51 @@
   }
 
   // ---------- Chat: LN Chat (chat.html) tampil di tab Chat; lencana belum dibaca + menu bawah disembunyikan saat percakapan terbuka ----------
-  var chatUnread = 0, chatConv = false;
+  var chatUnread = 0, chatConv = false, baseTitle = null;
   function chatBadge() {
+    if (baseTitle === null) baseTitle = document.title.replace(/^\(\d+\+?\) /, '');
+    document.title = (chatUnread ? '(' + (chatUnread > 99 ? '99+' : chatUnread) + ') ' : '') + baseTitle;
+    try { if (navigator.setAppBadge) { if (chatUnread) navigator.setAppBadge(chatUnread); else navigator.clearAppBadge(); } } catch (x) {}
     document.querySelectorAll('#mob-nav-chat, #nav-chat, .lr-sb[data-t="chat"]').forEach(function (b) {
       var i = b.querySelector('.ln-cb');
       if (!chatUnread) { if (i) i.remove(); return; }
       if (!i) { i = document.createElement('i'); i.className = 'ln-cb'; b.appendChild(i); }
       i.textContent = chatUnread > 99 ? '99+' : chatUnread;
     });
+  }
+  // Spanduk pesan masuk + notifikasi sistem
+  var ctT = null;
+  function chatOpenConv(cid) {
+    try { switchTab('chat'); } catch (x) {}
+    var fr = $('ln-chat-frame'); if (fr && fr.contentWindow) fr.contentWindow.postMessage({ ln: 'chat-in', open: cid }, location.origin);
+  }
+  function chatToast(d) {
+    var el = $('ln-ctoast');
+    if (!el) {
+      el = document.createElement('button'); el.type = 'button'; el.id = 'ln-ctoast';
+      el.innerHTML = '<div class="a"></div><div class="t"><b></b><span></span></div>';
+      el.addEventListener('click', function () { el.classList.remove('on'); chatOpenConv(el.dataset.cid); });
+      document.body.appendChild(el);
+    }
+    el.dataset.cid = d.cid;
+    var a = el.querySelector('.a'); a.textContent = '';
+    if (d.av && /^https?:/i.test(d.av)) { var im = document.createElement('img'); im.alt = ''; im.src = d.av; im.onerror = function () { a.textContent = (d.name || '?').charAt(0).toUpperCase(); }; a.appendChild(im); }
+    else a.textContent = (d.name || '?').charAt(0).toUpperCase();
+    el.querySelector('b').textContent = d.name || 'Pesan baru';
+    el.querySelector('span').textContent = d.text || '';
+    requestAnimationFrame(function () { el.classList.add('on'); });
+    clearTimeout(ctT); ctT = setTimeout(function () { el.classList.remove('on'); }, 5200);
+  }
+  function chatSys(d) {
+    if (!window.Notification || Notification.permission !== 'granted') return;
+    var opt = { body: d.text, tag: 'lnchat-' + d.cid, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/favicon-48.png', data: { ln: 'chat', cid: d.cid } };
+    var fallback = function () { try { var n = new Notification(d.name, opt); n.onclick = function () { window.focus(); chatOpenConv(d.cid); n.close(); }; } catch (x) {} };
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.showNotification) r.showNotification(d.name, opt); else fallback(); }, fallback);
+    } else fallback();
+  }
+  function chatAskPerm() {
+    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (x) {}
   }
   function chatBridge() {
     if (window.__lrChat) return;
@@ -310,7 +347,10 @@
       root.classList.toggle('ln-chat-conv', on && chatConv);
       clearInterval(timer);
       if (on) { load(); place(); timer = setInterval(place, 400); }
+      post({ ln: 'chat-in', shown: on });
     }
+    function post(o) { try { if (fr.contentWindow) fr.contentWindow.postMessage(o, location.origin); } catch (x) {} }
+    fr.addEventListener('load', function () { post({ ln: 'chat-in', shown: !tab.classList.contains('hidden') }); });
     new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', place);
     window.addEventListener('message', function (e) {
@@ -318,7 +358,14 @@
       var d = e.data || {}; if (d.ln !== 'chat') return;
       if ('open' in d) { chatConv = !!d.open; sync(); }
       if ('unread' in d) { chatUnread = d.unread | 0; chatBadge(); }
+      if (d.msg) { if (document.hidden) chatSys(d.msg); else chatToast(d.msg); }
     });
+    // Izin notifikasi diminta saat pertama kali menekan menu Chat (harus lewat ketukan pengguna)
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('#mob-nav-chat, #nav-chat, .lr-sb[data-t="chat"]')) chatAskPerm();
+    }, true);
+    // Ketuk notifikasi sistem -> buka percakapan
+    try { navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.ln === 'chat-open') chatOpenConv(d.cid); }); } catch (x) {}
     // Sudah pernah masuk? siapkan chat diam-diam supaya lencana & status online langsung aktif
     try {
       var signed = Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); });
