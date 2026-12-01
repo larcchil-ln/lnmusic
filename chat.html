@@ -388,6 +388,22 @@ input:disabled{opacity:.55}
 .oc.go .ox small{color:var(--g)}
 @media(prefers-reduced-motion:no-preference){.oc.go .oi{animation:ocp 2s ease-out infinite}}
 @keyframes ocp{0%{box-shadow:0 0 0 0 rgba(46,224,122,.45)}80%,100%{box-shadow:0 0 0 12px rgba(46,224,122,0)}}
+/* Android/WebView-safe compact floating call */
+#cl.minimized{position:fixed!important;inset:auto!important;left:10px;top:calc(68px + env(safe-area-inset-top,0px));right:auto;bottom:auto;width:210px;max-width:calc(100vw - 20px);height:52px;min-height:52px;padding:5px 7px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:5px;box-sizing:border-box;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(7,25,16,.98);box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:2147483000}
+#cl.minimized .cl-mid,#cl.minimized .cl-bot{display:none!important}
+#cl.minimized .cl-top{height:100%;width:100%;display:flex;align-items:center;gap:5px;min-width:0}
+#cl.minimized .cl-top-state,#cl.minimized .cl-minimize{display:none!important}
+#cl.minimized .cl-mini-meta,#cl.minimized .cl-min-actions{display:flex;align-items:center}
+#cl.minimized .cl-mini-meta{gap:6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
+#cl.minimized .cl-mini-av{width:30px;height:30px}
+#cl.minimized .cl-mini-copy{min-width:0;max-width:86px}
+#cl.minimized .cl-mini-copy b{font-size:11px;max-width:86px}
+#cl.minimized .cl-mini-copy small{font-size:9px}
+#cl.minimized .cl-min-actions{gap:4px;flex:none}
+#cl.minimized .cl-end-mini{width:28px;height:28px}
+#cl.minimized .cl-end-mini svg{width:14px;height:14px}
+#cl.minimized .cl-restore{width:28px;height:28px;border-radius:9px}
+
 </style>
 </head>
 <body>
@@ -1766,27 +1782,49 @@ function clBuild(){
   document.body.appendChild(d);
   $('clMinimize').onclick=clMinimize;
   $('clRestore').onclick=clRestore;
-  $('clMiniMeta').onclick=function(){if(d.dataset.clDragged==='1'){d.dataset.clDragged='0';return}clRestore()};
+  $('clMiniMeta').onclick=function(e){e.preventDefault();e.stopPropagation()};
   $('clEndMini').onclick=function(){if(CL)endCall(CL.st==='ring'&&CL.dir==='out'?'cancel':'done')};
-  // Drag the compact call pill without triggering restore.
+  // Android WebView: native touch events, without pointer capture.
   (function(){
-    var drag=null;
-    d.addEventListener('pointerdown',function(e){
-      if(!d.classList.contains('minimized')||!e.target.closest('.cl-mini-meta')||e.target.closest('button'))return;
-      var r=d.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};
-      try{d.setPointerCapture(e.pointerId)}catch(_){}
-      e.preventDefault();
-    });
-    d.addEventListener('pointermove',function(e){
-      if(!drag||drag.id!==e.pointerId)return;
-      var dx=e.clientX-drag.dx,dy=e.clientY-drag.dy;
-      if(Math.abs(e.clientX-(d.getBoundingClientRect().left+drag.dx))>3||Math.abs(e.clientY-(d.getBoundingClientRect().top+drag.dy))>3)drag.moved=true;
-      if(!drag.moved)return;
+    var meta=$('clMiniMeta'),drag=null;
+    function place(x,y){
       var maxX=Math.max(0,window.innerWidth-d.offsetWidth),maxY=Math.max(0,window.innerHeight-d.offsetHeight);
-      d.style.left=Math.max(0,Math.min(maxX,dx))+'px';d.style.top=Math.max(0,Math.min(maxY,dy))+'px';d.style.right='auto';
+      d.style.left=Math.max(0,Math.min(maxX,x))+'px';
+      d.style.top=Math.max(0,Math.min(maxY,y))+'px';
+      d.style.right='auto';d.style.bottom='auto';
+    }
+    meta.style.touchAction='none';
+    meta.onclick=function(e){e.preventDefault();e.stopPropagation()};
+    meta.addEventListener('touchstart',function(e){
+      if(!d.classList.contains('minimized')||!e.touches||!e.touches.length)return;
+      var t=e.touches[0],r=d.getBoundingClientRect();
+      drag={x:t.clientX,y:t.clientY,left:r.left,top:r.top,moved:false};
+    },{passive:true});
+    meta.addEventListener('touchmove',function(e){
+      if(!drag||!e.touches||!e.touches.length)return;
+      var t=e.touches[0],dx=t.clientX-drag.x,dy=t.clientY-drag.y;
+      if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+      drag.moved=true;e.preventDefault();place(drag.left+dx,drag.top+dy);
+    },{passive:false});
+    meta.addEventListener('touchend',function(){
+      if(!drag)return;var moved=drag.moved;drag=null;
+      if(moved)d.dataset.clDragged='1';else clRestore();
     });
-    function stop(e){if(!drag||drag.id!==e.pointerId)return;if(drag.moved)d.dataset.clDragged='1';try{d.releasePointerCapture(e.pointerId)}catch(_){}drag=null;}
-    d.addEventListener('pointerup',stop);d.addEventListener('pointercancel',stop);
+    meta.addEventListener('touchcancel',function(){drag=null});
+    meta.addEventListener('mousedown',function(e){
+      if(!d.classList.contains('minimized'))return;
+      var r=d.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};e.preventDefault();
+    });
+    window.addEventListener('mousemove',function(e){
+      if(!drag||!('buttons' in e)||!e.buttons)return;
+      var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+      drag.moved=true;place(drag.left+dx,drag.top+dy);
+    });
+    window.addEventListener('mouseup',function(){
+      if(!drag)return;var moved=drag.moved;drag=null;
+      if(moved)d.dataset.clDragged='1';else clRestore();
+    });
   })();
 }
 function clBtn(cls,label,svg,fn){var b=document.createElement('button');b.type='button';b.className='cl-b '+cls;b.innerHTML='<span>'+svg+'</span>'+label;b.onclick=fn;return b}
