@@ -161,6 +161,8 @@
   function trap() { try { history.pushState({ ln: 1 }, ''); } catch (e) {} }
   function toast(m) { try { showToast(m); } catch (e) {} }
   function closeTop() {
+    try { var cf = $('ln-chat-frame'), ct = $('tab-chat'); if (cf && ct && !ct.classList.contains('hidden') && cf.contentWindow && cf.contentWindow.lnChatBack && cf.contentWindow.lnChatBack()) return true; } catch (e) {}
+    try { if (window.lnPlusBack && window.lnPlusBack()) return true; } catch (e) {}
     try { if (window.lnHockeyBack && window.lnHockeyBack()) return true; } catch (e) {}
     try { if (window.lnPhotoBack && window.lnPhotoBack()) return true; } catch (e) {}
     try { if (window.lnUlarBack && window.lnUlarBack()) return true; } catch (e) {}
