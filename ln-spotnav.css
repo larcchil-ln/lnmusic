@@ -54,6 +54,7 @@
   /* ikon solid saat aktif (seperti Spotify) */
   html.ln-ui body #ln-mnav .mnav:is(.on, .text-rose-400, .text-rose-300) .ic :is(circle, rect) { fill: #fff; }
   html.ln-ui body #ln-mnav #mob-nav-online:is(.on, .text-rose-400, .text-rose-300) .ic path { fill: #fff; }
+  html.ln-ui body #ln-mnav #mob-nav-chat:is(.on, .text-rose-400, .text-rose-300) .ic path { fill: #fff; }
   html.ln-ui body #ln-mnav #mob-nav-online:is(.on, .text-rose-400, .text-rose-300) .ic path:nth-child(3) { fill: #000; stroke: #000 !important; }
   html.ln-ui body #ln-mnav #mob-nav-videocall:is(.on, .text-rose-400, .text-rose-300) .ic path { fill: #fff; }
   @keyframes snPop { 0% { transform: scale(.8); } 100% { transform: scale(1); } }

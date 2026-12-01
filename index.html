@@ -917,12 +917,15 @@
         <button onclick="switchTab('online')" id="nav-online" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/20 transition">
           <span class="flex items-center gap-3">Beranda</span>
         </button>
+        <button onclick="switchTab('chat')" id="nav-chat" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
+          <span class="flex items-center gap-3">Chat</span>
+        </button>
         <button onclick="switchTab('together')" id="nav-together" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
           <span class="flex items-center gap-3">Bareng</span>
           <span id="sidebar-room-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
         </button>
         <button onclick="switchTab('videocall')" id="nav-videocall" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
-          <span class="flex items-center gap-3"><i data-lucide="video" class="w-4 h-4 text-violet-400"></i> Video Call</span>
+          <span class="flex items-center gap-3"><i data-lucide="video" class="w-4 h-4 text-violet-400"></i> Call</span>
           <span id="vc-nav-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
         </button>
         <button onclick="switchTab('playlists')" id="nav-playlists" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
@@ -1069,6 +1072,8 @@
       </section>
 
       <!-- OFFLINE LIBRARY: compact responsive library workspace -->
+      <section id="tab-chat" class="hidden" aria-label="Chat"><iframe id="ln-chat-frame" title="LN Chat" data-src="/chat.html" allow="camera; microphone; clipboard-write; fullscreen"></iframe></section>
+
       <section id="tab-offline" class="hidden ln-offline-page">
         <div class="ln-library-shell">
           <aside class="ln-library-sidebar" id="ln-library-sidebar">
@@ -1643,6 +1648,7 @@
 
   <nav id="ln-mnav" class="md:hidden fixed bottom-0 left-0 right-0 glass border-t border-white/10 grid grid-cols-5 py-2 z-40" style="padding-bottom:max(8px,env(safe-area-inset-bottom))">
         <button onclick="switchTab('online')" id="mob-nav-online" class="mnav flex flex-col items-center gap-1 text-rose-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 3.8l8.5 7.2"/><path d="M5.5 9.7V20h13V9.7"/><path d="M10 20v-5.5h4V20"/></svg><span>Beranda</span></button>
+        <button onclick="switchTab('chat')" id="mob-nav-chat" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H12l-4.5 3.5V16.5h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/></svg><span>Chat</span></button>
         <button onclick="switchTab('together')" id="mob-nav-together" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.2" r="3.2"/><path d="M3.3 19.5c.6-3.3 2.9-5.2 5.7-5.2s5.1 1.9 5.7 5.2"/><circle cx="17.2" cy="9" r="2.4"/><path d="M16.6 14.4c2.3.2 3.8 1.7 4.2 4.4"/></svg><span>Bareng</span></button>
         <button onclick="switchTab('videocall')" id="mob-nav-videocall" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12" height="11" rx="3.2"/><path d="m15 10.6 5.5-3.1v9L15 13.4"/></svg><span>Call</span></button>
         <button onclick="switchTab('playlists')" id="mob-nav-playlists" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h11M4 11.5h11M4 16.5h6"/><circle cx="17.5" cy="17" r="2.6"/><path d="M20.1 17V7.8l-3-1"/></svg><span>Playlist</span></button>
@@ -6352,7 +6358,7 @@
       curTab = tab;
       const DESK_ON = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/20 transition';
       const DESK_OFF = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition';
-      ['online', 'offline', 'playlists', 'together', 'game', 'videocall'].forEach(t => {
+      ['online', 'chat', 'offline', 'playlists', 'together', 'game', 'videocall'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         const deskBtn = document.getElementById('nav-' + t);
         const mobBtn = document.getElementById('mob-nav-' + t);

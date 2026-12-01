@@ -411,6 +411,7 @@ var sb,me,prof={},cur=null,mode='in',ids={};
 
 function fmt(d){return new Date(d).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
 function dayLbl(d){var x=new Date(d),t=new Date();if(x.toDateString()===t.toDateString())return'Hari ini';t.setDate(t.getDate()-1);if(x.toDateString()===t.toDateString())return'Kemarin';return x.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
+function tell(o){try{if(window.parent!==window){o.ln='chat';window.parent.postMessage(o,location.origin)}}catch(e){}}
 function ini(n){return(n||'?').trim().charAt(0).toUpperCase()}
 function say(t,ok){var e=$('aMsg');e.textContent=t||'';e.className='msg'+(ok?' ok':'')}
 function view(v){$('auth').hidden=v!=='auth';$('app').hidden=v!=='app'}
@@ -537,8 +538,8 @@ async function loadList(){
   var r=await sb.rpc('my_chats'),box=$('chats');
   if(r.error){box.innerHTML='<div class="empty">Gagal memuat chat.</div>';return}
   var rows=r.data.filter(function(c){var k=clr[String(c.id)];return !(k&&k.hidden&&(!c.last_at||new Date(c.last_at)<=new Date(k.at)))});
-  if(!rows.length){box.innerHTML='<div class="empty">Belum ada chat.<br>Cari username di atas.</div>';return}
-  box.innerHTML='';
+  if(!rows.length){box.innerHTML='<div class="empty">Belum ada chat.<br>Cari username di atas.</div>';tell({unread:0});return}
+  box.innerHTML='';var tot=0;
   rows.forEach(function(c){
     var k=clr[String(c.id)],gone=!!k&&(!c.last_at||new Date(c.last_at)<=new Date(k.at));
     var d=document.createElement('div');d.className='row'+(cur&&cur.id===c.id?' on':'');
@@ -547,7 +548,7 @@ async function loadList(){
     d.querySelector('b').textContent=c.other_name;
     d.querySelector('.inf span').textContent=gone?'@'+c.other_username:(c.last_body||'@'+c.other_username);
     d.querySelector('.meta div').textContent=!gone&&c.last_at?fmt(c.last_at):'';
-    if(c.unread>0&&!gone&&!(cur&&cur.id===c.id)){var bd=document.createElement('span');bd.className='badge';bd.textContent=c.unread;d.querySelector('.meta').appendChild(bd)}
+    if(c.unread>0&&!gone&&!(cur&&cur.id===c.id)){tot+=c.unread;var bd=document.createElement('span');bd.className='badge';bd.textContent=c.unread;d.querySelector('.meta').appendChild(bd)}
     var lt=null,fired=false;
     d.addEventListener('touchstart',function(){fired=false;clearTimeout(lt);lt=setTimeout(function(){fired=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}chatMenu(c)},480)},{passive:true});
     ['touchmove','touchend','touchcancel'].forEach(function(ev){d.addEventListener(ev,function(){clearTimeout(lt)},{passive:true})});
@@ -555,6 +556,7 @@ async function loadList(){
     d.onclick=function(){if(fired){fired=false;return}openChat({id:c.id,name:c.other_name,user:c.other_username,av:c.other_avatar,bio:c.other_bio})};
     box.appendChild(d);
   });
+  tell({unread:tot});
 }
 
 /* ---------- cari user ---------- */
@@ -1490,6 +1492,8 @@ async function enter(session){
   var s=await sb.auth.getSession();enter(s.data.session);
   sb.auth.onAuthStateChange(function(ev,ses){if(ev==='SIGNED_IN'&&me&&ses&&ses.user.id===me.id)return;if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')enter(ses)});
 })();
+function tellOpen(){var a=$('app');tell({open:!a.hidden&&a.classList.contains('open')})}
+new MutationObserver(tellOpen).observe($('app'),{attributes:true,attributeFilter:['class','hidden']});tellOpen();
 document.addEventListener('visibilitychange',function(){if(!me)return;if(document.hidden){try{pch&&pch.untrack()}catch(e){}}else presTrack();if(!document.hidden&&me){sb.rpc('mark_delivered');loadList();sync();wpPull();clrLoad();if(cur)loadPins()}});
 document.addEventListener('click',function(e){if(!e.target.closest('.search'))$('found').hidden=true});
 })();

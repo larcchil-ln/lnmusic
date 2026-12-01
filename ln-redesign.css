@@ -100,7 +100,7 @@ html #room-setup-area > div { border-color: var(--lr-line) !important; backgroun
 
 /* ---------- Web: tab Offline dihapus dari navigasi ---------- */
 html:not(.ln-android) #nav-offline, html:not(.ln-android) #mob-nav-offline, html:not(.ln-android) #hero label { display: none !important; }
-html:not(.ln-android) #ln-mnav { grid-template-columns: repeat(4, 1fr) !important; }
+html:not(.ln-android) #ln-mnav { grid-template-columns: repeat(5, 1fr) !important; }
 
 /* ---------- Layar awal Bareng ---------- */
 html #room-setup-area { display: block; max-width: 460px; }
@@ -263,3 +263,18 @@ html.ln-ui #ln-appbar { z-index: 45 !important; }                      /* konten
 /* Ringan: animasi cincin kursi tanpa animasi box-shadow (memicu repaint tiap frame) */
 .lr-room.lr-playing .seat .ring, .lr-room.lr-playing .seat:nth-child(2n) .ring, .lr-room.lr-playing .seat:nth-child(3n) .ring { animation: none !important; box-shadow: 0 0 0 2px rgba(34, 211, 106, .5); }
 #room-chat-messages { overscroll-behavior: contain; contain: content; }
+
+/* ---------- Tab Chat (web): halaman LN Chat tampil penuh di dalam aplikasi ---------- */
+#tab-chat { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 5; background: #050706; overflow: hidden; }
+#tab-chat iframe { display: block; width: 100%; height: 100%; border: 0; background: #050706; }
+html.ln-chat-on, html.ln-chat-on body { overflow: hidden; }
+html.ln-chat-on #ln-appbar { display: none !important; }
+@media (min-width: 1024px) { html:not(.ln-android) #tab-chat { left: var(--lr-side); } }
+@media (max-width: 767.98px) { html.ln-chat-on.ln-chat-conv #ln-mnav, html.ln-chat-on.ln-chat-conv #ln-mini { display: none !important; } }
+/* APK belum memakai tab Chat */
+html.ln-android #mob-nav-chat, html.ln-android #nav-chat, html.ln-android #tab-chat { display: none !important; }
+/* lencana pesan belum dibaca */
+#mob-nav-chat, #nav-chat, .lr-sb[data-t="chat"] { position: relative; }
+.ln-cb { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; background: #22d36a; color: #04180c; font: 800 10.5px/17px system-ui, sans-serif; text-align: center; font-style: normal; box-shadow: 0 0 0 2px #0b0b0f; pointer-events: none; }
+.lr-sb[data-t="chat"] .ln-cb { top: 50%; left: auto; right: 14px; transform: translateY(-50%); box-shadow: none; }
+#nav-chat .ln-cb { top: -3px; left: auto; right: -3px; }

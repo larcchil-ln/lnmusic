@@ -4,6 +4,7 @@
   var P = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>',
     together: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="2"/><rect x="16.5" y="14" width="4.5" height="7" rx="2"/>',
+    chat: '<path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H12l-4.5 3.5V16.5h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/>',
     video: '<rect x="3" y="6" width="12.5" height="12" rx="3"/><path d="m15.5 10.5 5.5-3v9l-5.5-3z"/>',
     list: '<path d="M3 6h11M3 11h11M3 16h6"/><circle cx="16.5" cy="17" r="2.5"/><path d="M19 17V8l3 1"/>',
     music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
@@ -14,7 +15,7 @@
     arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14.2c2.4.2 3.9 1.7 4.3 4.3"/>'
   };
-  var TABS = [['online', 'Beranda', 'home'], ['together', 'Bareng', 'together'], ['videocall', 'Call', 'video'], ['playlists', 'Playlist', 'list']];
+  var TABS = [['online', 'Beranda', 'home'], ['chat', 'Chat', 'chat'], ['together', 'Bareng', 'together'], ['videocall', 'Call', 'video'], ['playlists', 'Playlist', 'list']];
   var svg = function (k) { return '<svg class="lr-ic" viewBox="0 0 24 24" aria-hidden="true">' + P[k] + '</svg>'; };
   var $ = function (id) { return document.getElementById(id); };
   var cur = function () { try { return curTab; } catch (e) { return 'online'; } };
@@ -274,12 +275,65 @@
     }, true);
   }
 
+  // ---------- Chat: LN Chat (chat.html) tampil di tab Chat; lencana belum dibaca + menu bawah disembunyikan saat percakapan terbuka ----------
+  var chatUnread = 0, chatConv = false;
+  function chatBadge() {
+    document.querySelectorAll('#mob-nav-chat, #nav-chat, .lr-sb[data-t="chat"]').forEach(function (b) {
+      var i = b.querySelector('.ln-cb');
+      if (!chatUnread) { if (i) i.remove(); return; }
+      if (!i) { i = document.createElement('i'); i.className = 'ln-cb'; b.appendChild(i); }
+      i.textContent = chatUnread > 99 ? '99+' : chatUnread;
+    });
+  }
+  function chatBridge() {
+    if (window.__lrChat) return;
+    var tab = $('tab-chat'), fr = $('ln-chat-frame'); if (!tab || !fr) return;
+    window.__lrChat = true;
+    var root = document.documentElement, timer = null;
+    function load() { if (!fr.getAttribute('src')) fr.setAttribute('src', fr.dataset.src); }
+    function place() {
+      if (tab.classList.contains('hidden')) return;
+      var min = innerHeight, top = 0;
+      ['ln-mini', 'ln-mnav'].forEach(function (id) {
+        var e = $(id); if (!e) return;
+        var cs = getComputedStyle(e), r = e.getBoundingClientRect();
+        if (cs.display !== 'none' && cs.visibility !== 'hidden' && r.height > 0 && r.top < min) min = r.top;
+      });
+      var t = $('ln-top');   // layar sedang: menu atas berupa bar lebar
+      if (t) { var tr = t.getBoundingClientRect(); if (getComputedStyle(t).display !== 'none' && tr.width > innerWidth * .9 && tr.height < 200) top = Math.max(0, tr.bottom); }
+      tab.style.bottom = Math.max(0, innerHeight - min) + 'px';
+      tab.style.top = top + 'px';
+    }
+    function sync() {
+      var on = !tab.classList.contains('hidden');
+      root.classList.toggle('ln-chat-on', on);
+      root.classList.toggle('ln-chat-conv', on && chatConv);
+      clearInterval(timer);
+      if (on) { load(); place(); timer = setInterval(place, 400); }
+    }
+    new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', place);
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || e.source !== fr.contentWindow) return;
+      var d = e.data || {}; if (d.ln !== 'chat') return;
+      if ('open' in d) { chatConv = !!d.open; sync(); }
+      if ('unread' in d) { chatUnread = d.unread | 0; chatBadge(); }
+    });
+    // Sudah pernah masuk? siapkan chat diam-diam supaya lencana & status online langsung aktif
+    try {
+      var signed = Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); });
+      if (signed) setTimeout(load, 3500);
+    } catch (x) {}
+    sync(); chatBadge();
+  }
+
   function init() {
+    chatBridge(); chatBadge();
     snappy(); typingGuard(); if (!APK) { topIcons(); sidebar(); } hero(); startBox(); roomView(); mark();
     if (!APK) window.lnWrapOnce('switchTab', 'redesign-mark', function (o) {
       return function () {
         var r = o.apply(this, arguments);
-        mark();
+        mark(); chatBadge();
         // (posisi gulir desktop kini ditangani langsung oleh switchTab, sekali jalan, tanpa loncatan kedua)
         return r;
       };
