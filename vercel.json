@@ -40,6 +40,10 @@
     {
       "source": "/api/chat-config",
       "destination": "/api/import?_fn=chatcfg"
+    },
+    {
+      "source": "/api/chat-push",
+      "destination": "/api/import?_fn=chatpush"
     }
   ]
 }
