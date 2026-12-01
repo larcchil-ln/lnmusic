@@ -72,9 +72,12 @@ module.exports = async (q, s) => {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   b = b || {};
   const tokens = (Array.isArray(b.tokens) ? b.tokens : []).map(String).filter(t => t.length >= 20 && t.length <= 400 && !/\s/.test(t)).slice(0, 20);
-  const body = clip(b.body, 140), title = clip(b.title, 60) || 'Pesan baru';
-  if (!tokens.length || !body) return s.json({ ok: true, sent: 0 });
-  const data = { type: 'sbchat', name: title, body, cid: clip(b.cid, 64), ts: String(Date.now()) };
+  // type: 'sbchat' (pesan, default) | 'sbcall' (dering telepon suara) | 'sbcancel' (panggilan dibatalkan / tak terjawab)
+  const type = ['sbchat', 'sbcall', 'sbcancel'].includes(b.type) ? b.type : 'sbchat';
+  const body = clip(b.body, 140), title = clip(b.title, 60) || (type === 'sbchat' ? 'Pesan baru' : 'Pasanganmu');
+  if (!tokens.length || (type === 'sbchat' && !body)) return s.json({ ok: true, sent: 0 });
+  const data = { type, name: title, body, cid: clip(b.cid, 64), ts: String(Date.now()) };
+  if (type === 'sbcall') data.id = clip(b.id, 64);
   let sent = 0; const dead = [];
   try {
     for (const t of tokens) {
