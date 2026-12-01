@@ -23,14 +23,69 @@ input:disabled{opacity:.55}
 .btn:active{transform:scale(.985)}.btn:disabled{opacity:.5}
 .ghost{width:100%;padding:13px;border-radius:14px;color:var(--mu);border:1px solid var(--ln);font-weight:600}
 /* auth */
-#auth{min-height:100%;display:grid;place-items:center;padding:20px;background:radial-gradient(70% 45% at 50% 0,rgba(46,224,122,.14),transparent 70%),var(--bg)}
-.card{width:100%;max-width:390px;background:linear-gradient(180deg,var(--p2),var(--p1));border:1px solid var(--ln);border-radius:26px;padding:28px 24px;display:grid;gap:13px;box-shadow:0 30px 60px -30px #000}
-.logo{font-weight:800;font-size:30px;letter-spacing:-1px}.logo b{color:var(--g)}
-.sub{color:var(--mu);font-size:13px;margin-top:-8px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:4px}
+#auth{min-height:100%;background:var(--bg)}
+.au{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+.au-brand{position:relative;overflow:hidden;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:32px;background:radial-gradient(80% 60% at 15% 0,rgba(46,224,122,.20),transparent 65%),radial-gradient(60% 50% at 100% 100%,rgba(24,180,92,.13),transparent 62%),var(--p1);border-right:1px solid var(--ln)}
+.au-logo{font-weight:800;font-size:26px;letter-spacing:-.8px}.au-logo b{color:var(--g)}
+.au-hero h2{margin:0 0 14px;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-1.4px;max-width:14ch}
+.au-hero p{margin:0;color:var(--mu);font-size:16px;line-height:1.55;max-width:38ch}
+.au-demo{width:100%;max-width:380px;border:1px solid var(--ln);border-radius:24px;background:rgba(5,7,6,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 40px 80px -40px #000;overflow:hidden}
+.au-dh{display:flex;align-items:center;gap:11px;padding:13px 16px;border-bottom:1px solid var(--ln)}
+.au-dh .av{width:38px;height:38px;font-size:15px}
+.au-dh b{display:block;font-size:14px;line-height:1.2}.au-dh span{font-size:12px;color:var(--g);font-weight:600}
+.au-db{padding:16px;display:flex;flex-direction:column;gap:7px}
+.au-b{max-width:80%;padding:9px 13px;border-radius:18px;font-size:13.5px;line-height:1.4}
+.au-b.ot{align-self:flex-start;background:var(--p3);border-bottom-left-radius:6px}
+.au-b.me{align-self:flex-end;background:linear-gradient(135deg,var(--g),var(--g2));color:#04180c;font-weight:600;border-bottom-right-radius:6px}
+.au-b.vn{display:flex;align-items:center;gap:9px;min-width:170px}
+.au-b.vn i{flex:1;height:18px;background:repeating-linear-gradient(90deg,var(--mu) 0 2px,transparent 2px 5px);-webkit-mask:linear-gradient(90deg,#000 55%,rgba(0,0,0,.35) 55%);mask:linear-gradient(90deg,#000 55%,rgba(0,0,0,.35) 55%);border-radius:2px}
+.au-b.vn small{font-size:11px;color:var(--mu)}
+.au-pane{display:grid;place-items:center;padding:32px 20px;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));background:radial-gradient(70% 40% at 50% 0,rgba(46,224,122,.09),transparent 70%)}
+.au-card{width:100%;max-width:400px;display:grid;gap:20px}
+.au-mlogo{display:none;font-weight:800;font-size:26px;letter-spacing:-.8px}.au-mlogo b{color:var(--g)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:4px}
 .tabs button{padding:10px;border-radius:10px;color:var(--mu);font-weight:600;transition:.15s}
 .tabs button.on{background:var(--p3);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.4)}
-.msg{font-size:13px;color:#ff8a8a;min-height:18px}.msg.ok{color:var(--g)}
+.au-form{display:grid;gap:16px}
+.fld{display:grid;gap:7px}
+.fld>span{font-size:13px;font-weight:600;color:#c5d1ca}
+.ip{position:relative}
+.ip>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--mu);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;transition:stroke .15s}
+.ip:focus-within>svg{stroke:var(--g)}
+.ip input{height:50px;padding:0 46px 0 43px}
+.ip .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;border-radius:10px;color:var(--mu)}
+.ip .eye svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ip .eye:hover{color:var(--tx)}
+.fld.good input{border-color:rgba(46,224,122,.55)}
+.fld.bad input{border-color:rgba(255,138,138,.65)}
+.hint{font-size:12.5px;line-height:1.3;color:var(--mu);min-height:0}
+.hint:empty{display:none}
+.hint.ok{color:var(--g)}.hint.bad{color:#ff8a8a}
+.msg{font-size:13px;color:#ff8a8a;min-height:0;padding:0}.msg:empty{display:none}
+.msg{background:rgba(255,138,138,.08);border:1px solid rgba(255,138,138,.25);border-radius:12px;padding:10px 13px}
+.msg.ok{color:var(--g);background:rgba(46,224,122,.08);border-color:rgba(46,224,122,.28)}
+#aGo{height:52px;font-size:15.5px;margin-top:2px;position:relative}
+#aGo.ld{color:transparent;pointer-events:none}
+#aGo.ld::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2.5px solid rgba(4,24,12,.25);border-top-color:#04180c;animation:spn .7s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
+.au-note{margin:0;text-align:center;color:var(--mu);font-size:12.5px}
+/* online dot */
+.avw{position:relative;flex:none;display:block;--odb:var(--p1)}
+.od{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:var(--g);border:2.5px solid var(--odb);box-shadow:0 0 0 0 rgba(46,224,122,.55);display:none}
+.avw.on .od{display:block;animation:odp 2.4s ease-out infinite}
+@keyframes odp{0%{box-shadow:0 0 0 0 rgba(46,224,122,.5)}70%,100%{box-shadow:0 0 0 7px rgba(46,224,122,0)}}
+.row:hover .avw,.it:hover .avw{--odb:var(--p2)}
+.row.on .avw{--odb:var(--p3)}
+.ch .avw{--odb:#0a0e0c}
+.ch .od{width:12px;height:12px}
+#cUs.ol{color:var(--g);font-weight:600}
+@media(prefers-reduced-motion:reduce){.avw.on .od,#aGo.ld::after{animation:none}}
+@media(max-width:900px){
+  .au{grid-template-columns:1fr}
+  .au-brand{display:none}
+  .au-mlogo{display:block}
+  .au-pane{place-items:start center;padding-top:calc(44px + env(safe-area-inset-top,0px))}
+}
 /* app */
 #app{height:100%;display:flex}
 #list{width:100%;max-width:400px;border-right:1px solid var(--ln);display:flex;flex-direction:column;background:var(--p1)}
@@ -235,6 +290,11 @@ input:disabled{opacity:.55}
 .mrow.lk .mtx{color:#7bc4ff;text-decoration:underline;text-underline-offset:2px}
 .mrow.dc .mh{color:var(--tx);font-size:14px;word-break:break-all}
 .mrow.dc .mtx{color:var(--mu);font-size:12.5px}
+.pns{padding:10px 14px 8px}
+.pns .ip input{height:44px;border-radius:99px}
+.pns .ip input::-webkit-search-cancel-button{filter:invert(.7)}
+.pcnt{margin:6px 16px 2px;font-size:12.5px;color:var(--mu)}
+.mrow .mtx mark{background:rgba(46,224,122,.28);color:var(--tx);border-radius:4px;padding:0 1px}
 .mrow .ux{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;color:var(--mu);display:grid;place-items:center}
 .mrow .ux svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media(max-width:820px){
@@ -251,15 +311,37 @@ input:disabled{opacity:.55}
 <body>
 
 <div id="auth" hidden>
-  <div class="card">
-    <div class="logo">LN<b>Chat</b></div><div class="sub">Ngobrol pribadi, cepat dan aman.</div>
-    <div class="tabs"><button id="tIn" class="on" type="button">Masuk</button><button id="tUp" type="button">Daftar</button></div>
-    <input id="fName" placeholder="Nama tampilan" autocomplete="name" hidden>
-    <input id="fUser" placeholder="Username (huruf kecil, angka, _)" autocapitalize="none" autocomplete="username" hidden>
-    <input id="fMail" type="email" placeholder="Email" autocomplete="email">
-    <input id="fPass" type="password" placeholder="Kata sandi (min. 6 karakter)" autocomplete="current-password">
-    <div id="aMsg" class="msg"></div>
-    <button id="aGo" class="btn" type="button">Masuk</button>
+  <div class="au">
+    <section class="au-brand" aria-hidden="true">
+      <div class="au-logo">LN<b>Chat</b></div>
+      <div class="au-hero">
+        <h2>Ngobrol pribadi, rasanya lebih dekat.</h2>
+        <p>Kirim pesan, voice note, dan foto sekali-lihat. Lihat siapa yang sedang online, dalam satu tempat.</p>
+      </div>
+      <div class="au-demo">
+        <div class="au-dh"><div class="avw on"><div class="av">R</div><i class="od"></i></div><div><b>Raka</b><span>online</span></div></div>
+        <div class="au-db">
+          <div class="au-b ot">Playlist yang tadi udah kamu kirim?</div>
+          <div class="au-b me">Udah, cek ya</div>
+          <div class="au-b ot vn"><i></i><small>0:12</small></div>
+        </div>
+      </div>
+    </section>
+    <section class="au-pane">
+      <div class="au-card">
+        <div class="au-mlogo">LN<b>Chat</b></div>
+        <div class="tabs"><button id="tIn" class="on" type="button">Masuk</button><button id="tUp" type="button">Daftar</button></div>
+        <div class="au-form">
+          <label class="fld" id="wName" hidden><span>Nama tampilan</span><div class="ip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg><input id="fName" maxlength="40" placeholder="Nama yang dilihat temanmu" autocomplete="name"></div><small class="hint" id="hName"></small></label>
+          <label class="fld" id="wUser" hidden><span>Username</span><div class="ip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.4 6.9"/></svg><input id="fUser" maxlength="20" placeholder="huruf kecil, angka, _" autocapitalize="none" autocomplete="username" spellcheck="false"></div><small class="hint" id="hUser"></small></label>
+          <label class="fld"><span>Email</span><div class="ip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 8 7.5 5.2L19.5 8"/></svg><input id="fMail" type="email" placeholder="nama@email.com" autocomplete="email" inputmode="email"></div></label>
+          <label class="fld"><span>Kata sandi</span><div class="ip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><input id="fPass" type="password" placeholder="Minimal 6 karakter" autocomplete="current-password"><button class="eye" id="eye" type="button" aria-label="Tampilkan kata sandi"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button></div></label>
+          <div id="aMsg" class="msg" role="alert"></div>
+          <button id="aGo" class="btn" type="button">Masuk</button>
+        </div>
+        <p class="au-note">Nama tampilan dan username harus unik.</p>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -272,7 +354,7 @@ input:disabled{opacity:.55}
   <main id="ph"><div>Pilih chat atau cari username<br>untuk mulai ngobrol</div></main>
   <section id="conv" hidden>
     <div id="wp"></div>
-    <div class="ch"><button class="back" id="bk" type="button">←</button><div class="av" id="cAv"></div><div class="inf"><b id="cNm"></b><span id="cUs"></span></div><button class="hb" id="bWp" type="button" aria-label="Menu chat"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></svg></button></div>
+    <div class="ch"><button class="back" id="bk" type="button">←</button><div class="avw" id="cAw"><div class="av" id="cAv"></div><i class="od"></i></div><div class="inf"><b id="cNm"></b><span id="cUs"></span></div><button class="hb" id="bWp" type="button" aria-label="Menu chat"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></svg></button></div>
     <div id="pbn" class="pbn" hidden><div class="pbi"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v1.5H7V12l3-3z"/><path d="M12 13.5V20"/></svg></div><div class="pbt"><b id="pbC">Pesan disematkan</b><span class="pt" id="pbT"></span></div></div>
     <div id="msgs"></div>
     <div id="rp" class="rp" hidden><div><b id="rpN"></b><span id="rpT"></span></div><button id="rpX" type="button" aria-label="Batal balas">✕</button></div>
@@ -312,6 +394,7 @@ input:disabled{opacity:.55}
 <div id="pn" hidden>
   <div class="pnh"><button id="pnX" type="button" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><b id="pnT"></b></div>
   <div class="pnt" id="pnTabs" hidden></div>
+  <div class="pns" id="pnS" hidden><div class="ip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><input id="pnQ" type="search" placeholder="Cari kata di chat ini…" autocomplete="off" autocapitalize="none" enterkeyhint="search"></div></div>
   <div class="pnb" id="pnB"></div>
 </div>
 <div id="dmo" hidden></div>
@@ -333,21 +416,63 @@ function say(t,ok){var e=$('aMsg');e.textContent=t||'';e.className='msg'+(ok?' o
 function view(v){$('auth').hidden=v!=='auth';$('app').hidden=v!=='app'}
 
 /* ---------- auth ---------- */
+var ck={u:0,n:0},ct={};
+function hint(k,t,c){var w=$(k==='u'?'wUser':'wName'),h=$(k==='u'?'hUser':'hName');h.textContent=t||'';h.className='hint'+(c?' '+c:'');w.className='fld'+(c==='ok'?' good':c==='bad'?' bad':'')}
+/* true = tersedia, false = sudah dipakai, null = tidak bisa dicek */
+async function avail(kind,val){
+  try{
+    var r=await sb.rpc('name_available',kind==='u'?{p_username:val,p_name:null}:{p_username:null,p_name:val});
+    if(!r.error&&r.data!=null){var d=r.data;return !(kind==='u'?d.username_taken:d.name_taken)}
+  }catch(e){}
+  try{
+    var esc=val.replace(/[\\%_]/g,'\\$&');
+    var q=sb.from('profiles').select('id',{count:'exact',head:true}).ilike(kind==='u'?'username':'display_name',esc);
+    if(me)q=q.neq('id',me.id);
+    var r2=await q;if(!r2.error&&r2.count!=null)return r2.count===0;
+  }catch(e){}
+  return null;
+}
+function liveCheck(k){
+  var v=$(k==='u'?'fUser':'fName').value.trim();
+  clearTimeout(ct[k]);var id=++ck[k];
+  if(mode!=='up')return;
+  if(!v){hint(k,'');return}
+  if(k==='u'){v=v.toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(v)){hint(k,'3–20 karakter: huruf kecil, angka, atau _','bad');return}}
+  else if(v.length<2){hint(k,'Minimal 2 karakter','bad');return}
+  hint(k,'Memeriksa…');
+  ct[k]=setTimeout(async function(){
+    var ok=await avail(k,v);if(id!==ck[k])return;
+    if(ok===false)hint(k,k==='u'?'Username sudah dipakai':'Nama sudah dipakai, pilih nama lain','bad');
+    else if(ok)hint(k,k==='u'?'Username tersedia':'Nama tersedia','ok');
+    else hint(k,'');
+  },450);
+}
 function setMode(m){
-  mode=m;$('tIn').className=m==='in'?'on':'';$('tUp').className=m==='up'?'on':'';
-  $('fName').hidden=$('fUser').hidden=m==='in';
-  $('aGo').textContent=m==='in'?'Masuk':'Daftar';
-  $('fPass').autocomplete=m==='in'?'current-password':'new-password';say('');
+  mode=m;var up=m==='up';
+  $('tIn').className=up?'':'on';$('tUp').className=up?'on':'';
+  $('wName').hidden=$('wUser').hidden=!up;
+  $('aGo').textContent=up?'Buat akun':'Masuk';
+  $('fPass').autocomplete=up?'new-password':'current-password';
+  hint('u','');hint('n','');say('');
+  if(up){liveCheck('u');liveCheck('n')}
 }
 $('tIn').onclick=function(){setMode('in')};$('tUp').onclick=function(){setMode('up')};
+$('fUser').oninput=function(){var v=this.value.toLowerCase().replace(/\s/g,'');if(v!==this.value)this.value=v;liveCheck('u')};
+$('fName').oninput=function(){liveCheck('n')};
+$('eye').onclick=function(){var p=$('fPass'),h=p.type==='password';p.type=h?'text':'password';this.setAttribute('aria-label',h?'Sembunyikan kata sandi':'Tampilkan kata sandi')};
+function busy(on){var b=$('aGo');b.disabled=on;b.classList.toggle('ld',on)}
 $('aGo').onclick=async function(){
-  var mail=$('fMail').value.trim(),pw=$('fPass').value,b=$('aGo');say('');
+  var mail=$('fMail').value.trim(),pw=$('fPass').value;say('');
   if(!mail||pw.length<6)return say('Isi email dan kata sandi (min. 6 karakter).');
-  b.disabled=true;
+  busy(true);
   try{
     if(mode==='up'){
-      var us=$('fUser').value.trim().toLowerCase(),nm=$('fName').value.trim()||us;
-      if(!/^[a-z0-9_]{3,20}$/.test(us)){b.disabled=false;return say('Username 3–20 karakter: huruf kecil, angka, atau _')}
+      var us=$('fUser').value.trim().toLowerCase(),nm=$('fName').value.trim();
+      if(nm.length<2){busy(false);hint('n','Isi nama tampilan (min. 2 karakter)','bad');return $('fName').focus()}
+      if(!/^[a-z0-9_]{3,20}$/.test(us)){busy(false);hint('u','3–20 karakter: huruf kecil, angka, atau _','bad');return $('fUser').focus()}
+      var ch=await Promise.all([avail('u',us),avail('n',nm)]);
+      if(ch[1]===false){busy(false);hint('n','Nama sudah dipakai, pilih nama lain','bad');return $('fName').focus()}
+      if(ch[0]===false){busy(false);hint('u','Username sudah dipakai','bad');return $('fUser').focus()}
       var r=await sb.auth.signUp({email:mail,password:pw,options:{data:{username:us,display_name:nm}}});
       if(r.error)throw r.error;
       if(!r.data.session){say('Akun dibuat. Cek email untuk konfirmasi, lalu masuk.',true);setMode('in')}
@@ -357,11 +482,15 @@ $('aGo').onclick=async function(){
     }
   }catch(e){
     var m=(e.message||'Gagal').toLowerCase();
-    say(m.includes('invalid login')?'Email atau kata sandi salah.':m.includes('already')||m.includes('duplicate')?'Email atau username sudah dipakai.':e.message)
+    say(m.includes('invalid login')?'Email atau kata sandi salah.'
+      :m.includes('already registered')||m.includes('already been registered')?'Email ini sudah terdaftar. Silakan masuk.'
+      :m.includes('database error')||m.includes('duplicate')||m.includes('already')?'Nama atau username sudah dipakai. Coba yang lain.'
+      :m.includes('email not confirmed')?'Email belum dikonfirmasi. Cek kotak masukmu.'
+      :e.message)
   }
-  b.disabled=false;
+  busy(false);
 };
-$('fPass').onkeydown=function(e){if(e.key==='Enter')$('aGo').click()};
+['fMail','fPass','fUser','fName'].forEach(function(i){$(i).onkeydown=function(e){if(e.key==='Enter')$('aGo').click()}});
 /* ---------- profil ---------- */
 function setAv(el,name,url){el.textContent='';if(url){var i=document.createElement('img');i.alt='';i.src=url;i.onerror=function(){el.textContent=ini(name)};el.appendChild(i)}else el.textContent=ini(name)}
 function paintMe(){setAv($('meAv'),prof.display_name,prof.avatar_url)}
@@ -379,8 +508,9 @@ $('pBio').oninput=function(){$('pCnt').textContent=this.value.length+'/160'};
 $('pOut').onclick=function(){$('pf').hidden=true;sb.auth.signOut()};
 $('pSave').onclick=async function(){
   var nm=$('pName').value.trim(),bio=$('pBio').value.trim();if(!nm)return toast('Nama tidak boleh kosong');
+  if(nm.toLowerCase()!==(prof.display_name||'').trim().toLowerCase()){var ok=await avail('n',nm);if(ok===false)return toast('Nama sudah dipakai orang lain')}
   var r=await sb.from('profiles').update({display_name:nm,bio:bio}).eq('id',me.id);
-  if(r.error)return toast('Gagal menyimpan profil');
+  if(r.error)return toast(r.error.code==='23505'?'Nama sudah dipakai orang lain':'Gagal menyimpan profil');
   prof.display_name=nm;prof.bio=bio;paintMe();$('pf').hidden=true;toast('Profil disimpan');loadList();
 };
 function square(f,n){return new Promise(function(res,rej){
@@ -412,7 +542,7 @@ async function loadList(){
   rows.forEach(function(c){
     var k=clr[String(c.id)],gone=!!k&&(!c.last_at||new Date(c.last_at)<=new Date(k.at));
     var d=document.createElement('div');d.className='row'+(cur&&cur.id===c.id?' on':'');
-    d.innerHTML='<div class="av"></div><div class="inf"><b></b><span></span></div><div class="meta"><div></div></div>';
+    d.innerHTML='<div class="avw"><div class="av"></div><i class="od"></i></div><div class="inf"><b></b><span></span></div><div class="meta"><div></div></div>';wOn(d.querySelector('.avw'),c.other_username);
     setAv(d.querySelector('.av'),c.other_name,c.other_avatar);
     d.querySelector('b').textContent=c.other_name;
     d.querySelector('.inf span').textContent=gone?'@'+c.other_username:(c.last_body||'@'+c.other_username);
@@ -437,7 +567,7 @@ $('q').oninput=function(){
     f.innerHTML='';f.hidden=false;
     if(!r.data||!r.data.length){f.innerHTML='<div style="color:var(--mu)">Tidak ditemukan</div>';return}
     r.data.forEach(function(p){
-      var d=document.createElement('div');d.className='it';d.innerHTML='<div class="av"></div><div class="inf"><b></b><span></span></div>';
+      var d=document.createElement('div');d.className='it';d.innerHTML='<div class="avw"><div class="av"></div><i class="od"></i></div><div class="inf"><b></b><span></span></div>';wOn(d.querySelector('.avw'),p.username);
       setAv(d.querySelector('.av'),p.display_name,p.avatar_url);d.querySelector('b').textContent=p.display_name;d.querySelector('span').textContent='@'+p.username;
       d.onclick=async function(){
         var x=await sb.rpc('start_chat',{other:p.id});
@@ -582,7 +712,7 @@ async function sync(){
 async function openChat(c){
   if(rc)stopRec(false);vnStop();cur=c;ids={};mm={};rx={};lastDay='';clearReply();$('emo').hidden=true;wpApply(wpGet(c.id));syncBtn();hideTyping();typChan(c);stars={};pins=[];pinMsg={};pbI=0;renderPin();
   $('ph').hidden=true;$('conv').hidden=false;$('app').classList.add('open');
-  setAv($('cAv'),c.name,c.av);$('cNm').textContent=c.name;$('cUs').textContent='@'+c.user;
+  setAv($('cAv'),c.name,c.av);$('cNm').textContent=c.name;paintSub();
   $('msgs').innerHTML='';
   var r=await msgQ(c.id);
   if(cur!==c)return;
@@ -734,7 +864,7 @@ function showTyping(st){
 function hideTyping(){
   clearTimeout(tPeer);
   if(tbEl&&tbEl.parentNode)tbEl.parentNode.removeChild(tbEl);
-  tbEl=null;var u=$('cUs');u.classList.remove('ty');if(cur)u.textContent='@'+cur.user;
+  tbEl=null;$('cUs').classList.remove('ty');paintSub();
 }
 $('txt').addEventListener('input',function(){
   clearTimeout(tIdle);
@@ -912,14 +1042,14 @@ $('pbn').onclick=function(){
 
 /* panel layar penuh */
 function pnOpen(title,tabs,cb){
-  $('pnT').textContent=title;var t=$('pnTabs');t.innerHTML='';t.hidden=!tabs;
+  $('pnT').textContent=title;$('pnS').hidden=true;var t=$('pnTabs');t.innerHTML='';t.hidden=!tabs;
   if(tabs)tabs.forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x[1];b.dataset.k=x[0];b.onclick=function(){cb(x[0])};t.appendChild(b)});
   $('pn').hidden=false;
 }
 function pnTab(k){[].forEach.call($('pnTabs').children,function(b){b.classList.toggle('on',b.dataset.k===k)})}
 function pnBody(){var b=$('pnB');b.innerHTML='';b.scrollTop=0;return b}
 function pnEmpty(t){var b=pnBody(),d=document.createElement('div');d.className='empty';d.style.whiteSpace='pre-line';d.textContent=t;b.appendChild(d)}
-$('pnX').onclick=function(){$('pn').hidden=true;$('pnB').innerHTML=''};
+$('pnX').onclick=function(){$('pn').hidden=true;$('pnB').innerHTML='';$('pnS').hidden=true;$('pnQ').value='';sk++};
 function msgRow(m,fn){
   var d=document.createElement('div');d.className='mrow';
   var h=document.createElement('div');h.className='mh';h.textContent=(m.sender_id===me.id?'Kamu':cur.name)+' · '+dayLbl(m.created_at)+' '+fmt(m.created_at);
@@ -1001,11 +1131,50 @@ async function openPins(){
   if(!n)pnEmpty('Belum ada pesan disematkan.\nTekan lama pesan, lalu pilih Sematkan.');
 }
 
+/* cari pesan di chat ini */
+var ISRCH='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>',sk=0,skT=null;
+function hl(el,text,kw){
+  var lo=text.toLowerCase(),k=kw.toLowerCase(),i=0,j;
+  while((j=lo.indexOf(k,i))>=0){
+    if(j>i)el.appendChild(document.createTextNode(text.slice(i,j)));
+    var m=document.createElement('mark');m.textContent=text.slice(j,j+k.length);el.appendChild(m);i=j+k.length;
+  }
+  if(i<text.length)el.appendChild(document.createTextNode(text.slice(i)));
+}
+function openSearch(){
+  if(!cur)return;
+  pnOpen('Cari pesan');$('pnS').hidden=false;$('pnQ').value='';sk++;
+  pnEmpty('Ketik kata kunci untuk mencari pesan\ndi chat dengan '+cur.name+'.');
+  setTimeout(function(){$('pnQ').focus()},60);
+}
+async function runSearch(){
+  var c=cur,kw=$('pnQ').value.trim(),id=++sk;
+  if(!c)return;
+  if(!kw)return pnEmpty('Ketik kata kunci untuk mencari pesan\ndi chat dengan '+c.name+'.');
+  var q=sb.from('messages').select('*').eq('conversation_id',c.id).ilike('body','%'+kw.replace(/[\\%_]/g,'\\$&')+'%'),cut=clrAt(c.id);
+  if(cut)q=q.gt('created_at',cut);
+  var r=await q.order('id',{ascending:false}).limit(100);
+  if(id!==sk||cur!==c||$('pn').hidden)return;
+  if(r.error)return pnEmpty('Pencarian gagal. Coba lagi.');
+  var list=(r.data||[]).filter(function(m){return !m.deleted&&m.body});
+  if(!list.length)return pnEmpty('Tidak ada pesan yang cocok dengan\n"'+kw+'".');
+  var b=pnBody(),n=document.createElement('div');n.className='pcnt';
+  n.textContent=list.length+(list.length>=100?'+':'')+' pesan ditemukan';b.appendChild(n);
+  list.forEach(function(m){
+    var row=msgRow(m,function(){$('pn').hidden=true;$('pnS').hidden=true;jumpTo(m.id)});
+    var t=row.querySelector('.mtx');t.textContent='';hl(t,m.body,kw);
+    b.appendChild(row);
+  });
+}
+$('pnQ').oninput=function(){clearTimeout(skT);skT=setTimeout(runSearch,320)};
+$('pnQ').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(skT);runSearch()}};
+
 /* menu titik tiga di header */
 function headMenu(){
   if(!cur)return;
   var o=$('dmo'),card=document.createElement('div');card.className='dm';o.innerHTML='';
   [
+    ['Cari pesan',ISRCH,openSearch],
     ['Bersihkan chat',IER,function(){confirmClr({id:cur.id,other_name:cur.name},false)}],
     ['Ganti tema',IPAL,wpSheet],
     ['Media, tautan & dokumen',IMED,openMedia],
@@ -1261,6 +1430,30 @@ function wpSheet(){
 }
 $('bWp').onclick=function(e){e.stopPropagation();headMenu()};
 
+/* ---------- online (Realtime Presence, tanpa tabel tambahan) ---------- */
+var onl={},pch=null;
+function isOn(u){return !!(u&&onl[u])}
+function wOn(w,u){w.dataset.u=u||'';w.classList.toggle('on',isOn(u))}
+function paintSub(){
+  var u=$('cUs');if(!cur||u.classList.contains('ty'))return;
+  var on=isOn(cur.user);u.textContent=on?'online':'@'+cur.user;u.classList.toggle('ol',on);
+  $('cAw').classList.toggle('on',on);
+}
+function paintOnline(){
+  document.querySelectorAll('.avw[data-u]').forEach(function(w){w.classList.toggle('on',isOn(w.dataset.u))});
+  paintSub();
+}
+function presTrack(){if(pch&&!document.hidden){try{pch.track({uid:me.id,at:Date.now()})}catch(e){}}}
+function presStart(){
+  if(pch){try{sb.removeChannel(pch)}catch(e){}pch=null}
+  if(!me||!prof.username)return;
+  pch=sb.channel('ln-online',{config:{presence:{key:prof.username}}});
+  pch.on('presence',{event:'sync'},function(){
+    var st=pch.presenceState(),o={};Object.keys(st).forEach(function(k){o[k]=1});onl=o;paintOnline();
+  }).subscribe(function(s){if(s==='SUBSCRIBED')presTrack()});
+}
+function presStop(){onl={};pch=null}
+
 /* ---------- realtime ---------- */
 function listen(){
   sb.channel('lnchat').on('postgres_changes',{event:'*',schema:'public',table:'messages'},function(p){
@@ -1282,11 +1475,11 @@ function listen(){
 
 /* ---------- mulai ---------- */
 async function enter(session){
-  if(!session){me=null;cur=null;sb.removeAllChannels();view('auth');return}
+  if(!session){me=null;cur=null;presStop();sb.removeAllChannels();view('auth');return}
   me=session.user;
   var p=await sb.from('profiles').select('display_name,username,bio,avatar_url').eq('id',me.id).single();
   prof=p.data||{};paintMe();
-  await clrLoad(true);view('app');loadList();sb.removeAllChannels();listen();sb.rpc('mark_delivered');wpPull();
+  await clrLoad(true);view('app');loadList();sb.removeAllChannels();listen();presStart();sb.rpc('mark_delivered');wpPull();
 }
 (async function boot(){
   try{
@@ -1297,7 +1490,7 @@ async function enter(session){
   var s=await sb.auth.getSession();enter(s.data.session);
   sb.auth.onAuthStateChange(function(ev,ses){if(ev==='SIGNED_IN'&&me&&ses&&ses.user.id===me.id)return;if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')enter(ses)});
 })();
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&me){sb.rpc('mark_delivered');loadList();sync();wpPull();clrLoad();if(cur)loadPins()}});
+document.addEventListener('visibilitychange',function(){if(!me)return;if(document.hidden){try{pch&&pch.untrack()}catch(e){}}else presTrack();if(!document.hidden&&me){sb.rpc('mark_delivered');loadList();sync();wpPull();clrLoad();if(cur)loadPins()}});
 document.addEventListener('click',function(e){if(!e.target.closest('.search'))$('found').hidden=true});
 })();
 </script>
