@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   if (window.lnOfflineStream) return;
-  var D = document, CH = 10800, BLK = CH * 10, MAX = 40 * 1024 * 1024, CACHE_MAX = 80 * 1024 * 1024, LAT = 0.15;
+  var D = document, CH = 10800, BLK = CH * 10, MAX = 150 * 1024 * 1024, CACHE_MAX = 200 * 1024 * 1024, LAT = 0.15;
   var K_SEND = 'lnmusic_ofs_send', K_RECV = 'lnmusic_ofs_recv', K_MODE = 'lnmusic_ofs_mode', LIVE_MIN = 12 * 1024 * 1024;
   function ls(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {} }
@@ -120,7 +120,7 @@
     var blob = track.blob || g(function () { return offlineTracks.filter(function (o) { return o.id === track.id; })[0].blob; }, null);
     if (!blob) return;
     var live = mode === 'live' || (mode === 'auto' && blob.size > LIVE_MIN);
-    if (!live && blob.size > MAX) return toast('Lagu terlalu besar untuk mode File (maks 40 MB). Pakai mode Live.');
+    if (!live && blob.size > MAX) return toast('Lagu terlalu besar untuk mode File (maks 150 MB). Pakai mode Live.');
     var name = String(track.title || 'Lagu').slice(0, 80);
     if (live) {
       return beginTx({ tid: mkTid(name, blob.size, blob.lastModified || 0), localId: track.id, live: true,
@@ -248,7 +248,7 @@
     lm.readChunk({ id: item.id, offset: 0, length: 16 }).then(function (r) {
       var size = +(r && r.size) || 0;
       if (!size) return fail('Ukuran file lagu tidak terbaca');
-      if (size > MAX) return fail('Lagu terlalu besar untuk disiarkan (maks 40 MB)');
+      if (size > MAX) return fail('Lagu terlalu besar untuk disiarkan (maks 150 MB)');
       var meta = { name: String(item.title || 'Lagu').slice(0, 80), artist: String(item.artist || '').slice(0, 40), size: size, mime: mimeOf(item.title, r.mime), n: Math.ceil(size / CH), cs: CH };
       var t = { tid: mkTid(meta.name, size, item.id), localId: 'native:' + item.id, native: true, nativeId: item.id, meta: meta,
         nPos: (st && st.pos || 0) / 1000, nPlaying: !st || !!st.playing, nAt: Date.now(), read: nativeReader(lm, item.id) };
@@ -529,7 +529,7 @@
     if (!files.length) return;
     if (inRoom() && !canCtl()) return toast('Kamu belum punya izin kontrol putar di room ini');
     var big = files.filter(function (f) { return f.size > MAX; }).length;
-    if (big) toast(big + ' file dilewati (maks 40 MB untuk siaran)');
+    if (big) toast(big + ' file dilewati (maks 150 MB untuk siaran)');
     var tracks = files.filter(function (f) { return f.size <= MAX; }).map(function (f, i) {
       return { id: 'loc-' + Date.now() + '-' + i, title: f.name.replace(/\.[^/.]+$/, ''), artist: 'Lagu Perangkat', type: 'offline', blob: f, thumb: g(function () { return DEFAULT_LOGO; }, '') };
     });
