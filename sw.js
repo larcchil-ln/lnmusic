@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v54-video';
+const VERSION = 'v61-syncvideo';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -18,6 +18,10 @@ const SHELL = [
   '/ln-pages.css',
   '/ln-spotnav.css',
   '/ln-bareng-app.css',
+  '/ln-float.css',
+  '/ln-plusnav.css',
+  '/ln-plusnav.js',
+  '/ln-chatpush.js',
   '/ln-guard.js',
   '/ln-extras.js',
   '/ln-nav.js',
@@ -56,8 +60,10 @@ const SHELL = [
   '/ln-lyrics-id.js',
   '/ln-offline-video.js',
   '/ln-offline-stream.js',
+  '/ln-sync-video.js',
   '/ln-push.js',
   '/ln-welcome.js',
+  '/ln-float.js',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -160,15 +166,3 @@ function networkFirst(req, cacheName) {
     })
     .catch(() => caches.match(req, { ignoreSearch: true }));
 }
-
-// Ketuk notifikasi chat: fokuskan aplikasi lalu buka percakapannya
-self.addEventListener('notificationclick', event => {
-  const d = event.notification.data || {};
-  event.notification.close();
-  if (d.ln !== 'chat') return;
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    const c = list.find(x => 'focus' in x);
-    if (c) { c.postMessage({ ln: 'chat-open', cid: d.cid }); return c.focus(); }
-    return self.clients.openWindow('/');
-  }));
-});

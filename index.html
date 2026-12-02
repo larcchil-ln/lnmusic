@@ -882,20 +882,12 @@
   <link rel="stylesheet" href="./ln-pages.css" />
   <link rel="stylesheet" href="./ln-spotnav.css" />
   <link rel="stylesheet" href="./ln-bareng-app.css" />
+  <link rel="stylesheet" href="./ln-float.css" />
+  <link rel="stylesheet" href="./ln-plusnav.css" />
 </head>
 <body class="min-h-screen flex flex-col md:flex-row selection:bg-rose-500/30 selection:text-rose-200">
   <div id="ln-launch" aria-hidden="true"><img src="./icons/splash-logo.png" alt="" /></div>
   <script>(function(){var e=document.getElementById('ln-launch');if(!e)return;if(!document.documentElement.classList.contains('ln-android')){e.remove();return}var t0=Date.now(),done=0;function go(){if(done)return;done=1;e.classList.add('out');setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e)},500)}function ready(){setTimeout(go,Math.max(0,1100-(Date.now()-t0)))}if(document.readyState==='complete')ready();else window.addEventListener('load',ready);setTimeout(go,3500)})();</script>
-
-  <!-- Opening web: tampilan sama dengan opening Android; "Lanjutkan" masuk ke layar penuh -->
-  <div id="splash" role="dialog" aria-label="LNMusic">
-    <img class="sp-logo" src="./icons/splash-logo.png" alt="LNMusic" />
-    <div class="sp-bot">
-      <button type="button" class="sp-go" onclick="enterFullscreen()">Lanjutkan <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-      <p id="splash-hint"></p>
-    </div>
-  </div>
-  <script>(function(){var s=document.getElementById('splash');if(!s)return;var d=document.documentElement;var fs=false;try{fs=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone||!matchMedia('(pointer: coarse)').matches}catch(e){}var seen=false;try{seen=localStorage.getItem('ln_opening_seen')==='1'}catch(e){}if(d.classList.contains('ln-android')||fs||seen)s.remove()})();</script>
 
   <!-- Ambient Background Glow -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
@@ -927,15 +919,12 @@
         <button onclick="switchTab('online')" id="nav-online" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/20 transition">
           <span class="flex items-center gap-3">Beranda</span>
         </button>
-        <button onclick="switchTab('chat')" id="nav-chat" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
-          <span class="flex items-center gap-3">Chat</span>
-        </button>
         <button onclick="switchTab('together')" id="nav-together" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
           <span class="flex items-center gap-3">Bareng</span>
           <span id="sidebar-room-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
         </button>
         <button onclick="switchTab('videocall')" id="nav-videocall" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
-          <span class="flex items-center gap-3"><i data-lucide="video" class="w-4 h-4 text-violet-400"></i> Call</span>
+          <span class="flex items-center gap-3"><i data-lucide="video" class="w-4 h-4 text-violet-400"></i> Video Call</span>
           <span id="vc-nav-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
         </button>
         <button onclick="switchTab('playlists')" id="nav-playlists" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">
@@ -1512,15 +1501,6 @@
           </button>
         </div>
 
-        <!-- Vocal Remover -->
-        <div class="pt-2 border-t border-white/10 space-y-1.5">
-          <div class="flex items-center justify-between gap-3">
-            <button id="vr-btn" onclick="setVocalRemover(!vrOn)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold text-zinc-300 flex items-center gap-1.5 transition">🎤 Vokal Remover: <span id="vr-state">Mati</span></button>
-            <input type="range" id="vr-amount" min="0" max="100" value="100" class="w-24" oninput="applyVocalAmount()" title="Kekuatan Vokal Remover" />
-          </div>
-          <p id="vr-hint" class="text-[10px] text-zinc-500"></p>
-        </div>
-
         <!-- Mini Voice Seats -->
         <div id="voice-seats-fs" class="flex gap-3 overflow-x-auto pb-1 no-scrollbar"></div>
 
@@ -1659,11 +1639,26 @@
   <nav id="ln-mnav" class="md:hidden fixed bottom-0 left-0 right-0 glass border-t border-white/10 grid grid-cols-5 py-2 z-40" style="padding-bottom:max(8px,env(safe-area-inset-bottom))">
         <button onclick="switchTab('online')" id="mob-nav-online" class="mnav flex flex-col items-center gap-1 text-rose-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 3.8l8.5 7.2"/><path d="M5.5 9.7V20h13V9.7"/><path d="M10 20v-5.5h4V20"/></svg><span>Beranda</span></button>
         <button onclick="switchTab('chat')" id="mob-nav-chat" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H12l-4.5 3.5V16.5h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/></svg><span>Chat</span></button>
+        <div class="ln-plus-slot"><button type="button" id="ln-plus" class="ln-plus" aria-label="Menu tambah: Bareng dan Video Call" aria-haspopup="true" aria-expanded="false" aria-controls="ln-plus-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
         <button onclick="switchTab('together')" id="mob-nav-together" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.2" r="3.2"/><path d="M3.3 19.5c.6-3.3 2.9-5.2 5.7-5.2s5.1 1.9 5.7 5.2"/><circle cx="17.2" cy="9" r="2.4"/><path d="M16.6 14.4c2.3.2 3.8 1.7 4.2 4.4"/></svg><span>Bareng</span></button>
         <button onclick="switchTab('videocall')" id="mob-nav-videocall" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12" height="11" rx="3.2"/><path d="m15 10.6 5.5-3.1v9L15 13.4"/></svg><span>Call</span></button>
         <button onclick="switchTab('playlists')" id="mob-nav-playlists" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h11M4 11.5h11M4 16.5h6"/><circle cx="17.5" cy="17" r="2.6"/><path d="M20.1 17V7.8l-3-1"/></svg><span>Playlist</span></button>
         <button onclick="switchTab('offline')" id="mob-nav-offline" class="mnav flex flex-col items-center gap-1 text-zinc-400 text-[10px] font-medium"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 20h15"/></svg><span>Offline</span></button>
       </nav>
+
+  <div id="ln-plus-menu" class="ln-plus-menu" hidden aria-hidden="true">
+    <div class="ln-plus-bd"></div>
+    <button type="button" class="ln-plus-it l" data-go="together"><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.2" r="3.2"/><path d="M3.3 19.5c.6-3.3 2.9-5.2 5.7-5.2s5.1 1.9 5.7 5.2"/><circle cx="17.2" cy="9" r="2.4"/><path d="M16.6 14.4c2.3.2 3.8 1.7 4.2 4.4"/></svg></span><b>Room</b></button>
+    <button type="button" class="ln-plus-it r" data-go="videocall"><span class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12" height="11" rx="3.2"/><path d="m15 10.6 5.5-3.1v9L15 13.4"/></svg></span><b>Video Call</b></button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS & SPLASH                                               -->
+  <!-- ===================================================================== -->
+  <!-- Profile & Emote Modal -->
+  <div id="profile-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[75] flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeProfile()">
+    <div id="profile-modal-body" class="glass rounded-3xl max-w-sm w-full p-5 border border-white/15 max-h-[90vh] overflow-y-auto shadow-2xl"></div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODALS & SPLASH                                               -->
@@ -1732,7 +1727,15 @@
         </div>
         <div id="ln-about-dl" class="ml-auto shrink-0"></div>
       </div>
-      <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+      <div id="ln-android-links" class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+        <div class="text-xs font-semibold text-white">Akun &amp; Room</div>
+        <p class="text-[11px] text-zinc-400 leading-relaxed">Login di LNChat untuk ngobrol, atau masuk Room untuk nonton dan dengar bareng.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="closeModals();switchTab('chat')" class="py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-xs font-semibold text-emerald-300">Login</button>
+          <button type="button" onclick="closeModals();switchTab('together')" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white">Room Bareng</button>
+        </div>
+      </div>
+      <div id="ln-install-card" class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
         <div class="text-xs font-semibold text-white">Pasang di layar utama</div>
         <p id="install-hint" class="text-[11px] text-zinc-400 leading-relaxed"></p>
         <button id="install-btn" onclick="installApp()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white">Pasang LNMusic</button>
@@ -1749,6 +1752,15 @@
     <span id="toast-msg">Berhasil!</span>
   </div>
 
+
+  <!-- Launch Splash Screen -->
+  <div id="splash" class="fixed inset-0 z-[100] bg-zinc-950 flex flex-col items-center justify-center gap-4 p-6 text-center">
+    <img id="splash-logo" data-ln-logo data-ln-wide alt="LNMusic" class="w-48 h-auto object-contain" />
+    <h1 class="text-2xl font-extrabold">LNMusic</h1>
+    <p class="text-xs text-zinc-400 max-w-xs">Create by Oel</p>
+    <button onclick="enterFullscreen()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-violet-600 text-sm font-bold text-white shadow-lg shadow-rose-600/30 inline-flex items-center gap-2.5">Lanjutkan <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+    <p id="splash-hint" class="text-[11px] text-zinc-500 max-w-xs"></p>
+  </div>
 
   <div id="vc" class="hidden mini" onclick="if(curTab!=='videocall')switchTab('videocall')">
     <div id="vc-grid" onclick="if(curTab==='videocall'&&!document.getElementById('vc').classList.contains('multi')&&document.getElementById('vc').classList.contains('swapped')){event.stopPropagation();vcSwapView(false);}"></div>
@@ -4512,6 +4524,7 @@
     }
 
     function updateVocalUI() {
+      if (!document.getElementById('vr-state')) return;   // panel Vokal Remover sudah dihapus dari UI
       const isOff = currentTrack?.type === 'offline';
       document.getElementById('vr-state').textContent = vrOn ? 'Aktif' : 'Mati';
       document.getElementById('vr-btn').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ' +
@@ -5110,18 +5123,13 @@
 
     function enterFullscreen() {
       const el = document.documentElement;
-      try { const p = (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.()); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-      try { localStorage.setItem('ln_opening_seen', '1'); } catch (e) {}
-      const sp = document.getElementById('splash');
-      if (!sp) return;
-      sp.classList.add('out');
-      setTimeout(() => { if (sp.parentNode) sp.remove(); }, 500);
+      try { (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.()); } catch (e) {}
+      document.getElementById('splash').remove();
     }
 
     (function initSplash() {
-      if (!document.getElementById('splash')) return;
       const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-      const desktop = !matchMedia('(pointer: coarse)').matches; // opening & mode layar penuh hanya untuk HP/tablet (layar sentuh), bukan desktop
+      const desktop = innerWidth >= 1024 && matchMedia('(pointer: fine)').matches; // mode layar penuh hanya untuk HP/tablet
       if (standalone || desktop) return document.getElementById('splash').remove();
       if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
         document.getElementById('splash-hint').textContent = 'iPhone: untuk layar penuh, ketuk Bagikan lalu "Tambah ke Layar Utama", dan buka dari ikon itu.';
@@ -6720,8 +6728,12 @@
   <script src="./ln-lyrics-id.js"></script>
   <script src="./ln-offline-video.js"></script>
   <script src="./ln-offline-stream.js"></script>
+  <script src="./ln-sync-video.js"></script>
   <script src="./ln-push.js"></script>
   <script src="./ln-welcome.js"></script>
+  <script src="./ln-float.js"></script>
+  <script src="./ln-plusnav.js"></script>
+  <script src="./ln-chatpush.js"></script>
 <script>
 /* Hapus tombol emoji 📷 / 🎤 lama di bar chat (disuntik skrip eksternal) supaya kolom teks lebih lega */
 (function () {
