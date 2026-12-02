@@ -71,12 +71,11 @@
     m.tracks.forEach(function (t) { var a = String(t.artist || '').split(/,|&| feat\.?| ft\.?/i)[0].trim(); if (a && !seen[a]) { seen[a] = 1; out.push(a); } });
     return out.slice(0, 3).join(', ') + ' dan lainnya';
   }
-  function today() { try { return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); } catch (e) { return 'hari ini'; } }
   function cover(m, withPlay) {
     var short = m.short || m.title.replace(/ Mix$/i, '');
     var pics = m.tracks.slice(0, 4).map(function (t) { return '<img src="' + esc(t.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'; }).join('');
     return '<div class="mx-cover" style="--c:' + esc(m.color) + ';--c2:' + esc(m.color2 || '#111827') + '"><div class="mx-mosaic">' + pics + '</div>' +
-      '<span class="mx-tag' + (short.length > 8 ? ' long' : '') + '"><b>' + esc(short) + '</b><i>Update ' + esc(today()) + '</i></span>' +
+      '<span class="mx-tag' + (short.length > 8 ? ' long' : '') + '"><b>' + esc(short) + '</b></span>' +
       (withPlay ? '<span class="mx-play" data-play="1" role="button" aria-label="Putar ' + esc(m.title) + '">' + I.play + '</span>' : '') + '</div>';
   }
   function find(k) { for (var i = 0; i < mixes.length; i++) if (mixes[i].key === k) return mixes[i]; return null; }
