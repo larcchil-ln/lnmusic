@@ -205,6 +205,7 @@
   if (touch && !seen()) {
     // tunggu splash peluncuran APK (#ln-launch) selesai supaya tidak menumpuk
     var wait = function () { if (document.getElementById('ln-launch')) setTimeout(wait, 200); else show(); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wait); else wait();
+    // jangan tunggu DOMContentLoaded (baru terjadi setelah library CDN selesai): cukup <body> sudah ada
+    if (document.body) wait(); else document.addEventListener('DOMContentLoaded', wait);
   }
 })();
