@@ -1774,7 +1774,7 @@ async function vnvCam(){
   try{vs=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:vfacing},width:{ideal:640},height:{ideal:640}},audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){var n=e&&e.name;vnvClose();return toast(n==='NotAllowedError'||n==='SecurityError'?'Izin kamera/mikrofon ditolak. Aktifkan lewat pengaturan':n==='NotFoundError'?'Kamera atau mikrofon tidak ditemukan':'Kamera tidak bisa dibuka')}
   if($('vnv').hidden){vnvStopStream();return}
-  v.removeAttribute('src');v.srcObject=vs;v.muted=true;v.loop=false;v.style.transform=vfacing==='user'?'scaleX(-1)':'';
+  v.removeAttribute('src');v.srcObject=vs;v.muted=true;v.loop=false;v.style.transform='';/* tanpa mirror: tampilan sama dengan hasil rekaman */
   vnvRing(0);vnvUI('cam');try{await v.play()}catch(e){}
 }
 function vnvOpen(){
