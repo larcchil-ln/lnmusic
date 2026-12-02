@@ -1,17 +1,29 @@
-// /api/mixes?region=ID  -> "Mix" per genre (Pop, Rock, Jazz, Metal) dari tangga lagu Apple Music yang diperbarui harian.
+// /api/mixes?region=ID  -> "Mix" per genre (Pop, Hip-Hop, R&B, EDM, Latin, Reggae, Rock, Jazz, Metal, Classical) dari tangga lagu Apple Music yang diperbarui harian.
 // Sumber 1: feed RSS iTunes per genre (tanpa kunci). Kalau storefront negara sedikit isinya, ditambah dari storefront US.
 // Sumber 2 (cadangan): iTunes Search API untuk daftar artis, diurutkan dari rilis terbaru.
 // Lagu ditandai lazy:true -> dicarikan versi YouTube-nya saat diputar (lihat ln-trending.js).
 
 const GENRES = [
-  { key: 'pop',   title: 'Pop Mix',   genre: 14,   color: '#ec4899', match: /pop/i,
+  { key: 'pop',     title: 'Pop Mix',        short: 'Pop',       genre: 14,   color: '#ff4fa3', color2: '#6d28d9', match: /pop/i,
     artists: ['Dua Lipa', 'Sabrina Carpenter', 'Taylor Swift', 'Ed Sheeran', 'Bruno Mars', 'Billie Eilish', 'Olivia Rodrigo', 'Raisa', 'Tulus', 'Rossa'] },
-  { key: 'rock',  title: 'Rock Mix',  genre: 21,   color: '#f97316', match: /rock|alternative|indie/i,
+  { key: 'hiphop',  title: 'Hip-Hop & Rap Mix', short: 'Hip-Hop', genre: 18,   color: '#f59e0b', color2: '#7f1d1d', match: /hip|rap/i,
+    artists: ['Drake', 'Kendrick Lamar', 'Travis Scott', 'Tyler, The Creator', 'Future', 'Doechii', 'Central Cee', 'Rich Brian', 'Joe Million', 'Ramengvrl'] },
+  { key: 'rnb',     title: 'R&B & Soul Mix', short: 'R&B',        genre: 15,   color: '#a855f7', color2: '#1e1b4b', match: /r&b|soul/i,
+    artists: ['SZA', 'The Weeknd', 'Daniel Caesar', 'Summer Walker', 'Brent Faiyaz', 'Usher', 'Giveon', 'Alicia Keys', 'Afgan', 'Yura Yunita'] },
+  { key: 'edm',     title: 'EDM Mix',        short: 'EDM',       genre: 17,   color: '#00e5ff', color2: '#5b21b6', match: /dance|electronic|house|edm/i,
+    artists: ['Alan Walker', 'Martin Garrix', 'David Guetta', 'Calvin Harris', 'Marshmello', 'Zedd', 'Kygo', 'Weird Genius', 'Dipha Barus', 'Avicii'] },
+  { key: 'latin',   title: 'Latin Mix',      short: 'Latin',     genre: 12,   color: '#fb7185', color2: '#c2410c', match: /latin|urbano|reggaeton|pop latino/i,
+    artists: ['Bad Bunny', 'Karol G', 'Shakira', 'Rauw Alejandro', 'J Balvin', 'Peso Pluma', 'Feid', 'Ozuna', 'Rosalia', 'Luis Fonsi'] },
+  { key: 'reggae',  title: 'Reggae Mix',     short: 'Reggae',    genre: 24,   color: '#22c55e', color2: '#854d0e', match: /reggae|dancehall|ska/i,
+    artists: ['Bob Marley', 'Sean Paul', 'Shaggy', 'Damian Marley', 'Chronixx', 'Koffee', 'UB40', 'Steel Pulse', 'Tipe-X', 'Steven & Coconuttreez'] },
+  { key: 'rock',    title: 'Rock Mix',       short: 'Rock',      genre: 21,   color: '#f97316', color2: '#7f1d1d', match: /rock|alternative|indie/i,
     artists: ['Imagine Dragons', 'Foo Fighters', 'Arctic Monkeys', 'Green Day', 'Coldplay', 'Weird Genius', 'Sheila On 7', 'Dewa 19', 'Noah', 'Kunto Aji'] },
-  { key: 'jazz',  title: 'Jazz Mix',  genre: 11,   color: '#eab308', match: /jazz|vocal|soul/i,
+  { key: 'jazz',    title: 'Jazz Mix',       short: 'Jazz',      genre: 11,   color: '#eab308', color2: '#78350f', match: /jazz|vocal|soul/i,
     artists: ['Norah Jones', 'Michael Buble', 'Jacob Collier', 'Laufey', 'Diana Krall', 'Kenny G', 'Maliq & D\'Essentials', 'Andien', 'Rendy Pandugo', 'Fourplay'] },
-  { key: 'metal', title: 'Metal Mix', genre: 1153, color: '#94a3b8', match: /metal|rock/i,
-    artists: ['Metallica', 'Bring Me The Horizon', 'Avenged Sevenfold', 'Slipknot', 'Bullet For My Valentine', 'Lamb of God', 'Sepultura', 'Burgerkill', 'Seringai', 'Tool'] }
+  { key: 'metal',   title: 'Metal Mix',      short: 'Metal',     genre: 1153, color: '#94a3b8', color2: '#0f172a', match: /metal|rock/i,
+    artists: ['Metallica', 'Bring Me The Horizon', 'Avenged Sevenfold', 'Slipknot', 'Bullet For My Valentine', 'Lamb of God', 'Sepultura', 'Burgerkill', 'Seringai', 'Tool'] },
+  { key: 'classical', title: 'Classical Mix', short: 'Classical', genre: 5,   color: '#b08d57', color2: '#292524', match: /classical|soundtrack|new age|score/i,
+    artists: ['Ludovico Einaudi', 'Yiruma', 'Hans Zimmer', 'Lang Lang', 'Yo-Yo Ma', 'Joe Hisaishi', 'Max Richter', 'Olafur Arnalds', 'Vienna Philharmonic', 'Ravel'] }
 ];
 
 const PER_MIX = 25;
@@ -71,7 +83,7 @@ async function buildMix(g, region) {
   // variasi artis: maksimal 2 lagu per artis supaya mix tidak monoton
   const per = {}, out = [];
   for (const t of items) { per[t.artist] = (per[t.artist] || 0) + 1; if (per[t.artist] <= 2) out.push(t); if (out.length >= PER_MIX) break; }
-  return { key: g.key, title: g.title, color: g.color, tracks: out };
+  return { key: g.key, title: g.title, short: g.short, color: g.color, color2: g.color2, tracks: out };
 }
 
 const { guard } = require('./_guard');
