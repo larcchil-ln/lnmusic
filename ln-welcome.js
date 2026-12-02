@@ -1,9 +1,12 @@
-/* LNMusic — layar sambutan (onboarding) yang tampil SEKALI saat pertama kali dibuka (web HP/tablet & Android; desktop tidak menampilkan).
-   - Di web HP/tablet, tombol "Mulai"/"Lewati" sekalian masuk layar penuh dan menggantikan opening lama (#splash).
+/* LNMusic — layar sambutan (onboarding) = OPENING web.
+   - Web HP/tablet saja (desktop tidak ada opening): tampil SETIAP web dibuka / di-refresh. Opening lama (#splash) sudah dihapus.
+   - APK/Android: tetap SEKALI saja saat pertama kali dibuka.
+   - Di web HP/tablet, tombol "Mulai"/"Lewati" sekalian masuk layar penuh.
+   - Bisa digeser kiri/kanan (sentuh atau drag mouse).
    - 4 slide, ganti otomatis tiap ~3,5 dtk (berhenti kalau layar disentuh), bisa digeser manual.
    - Tombol "Lanjut" -> slide berikutnya; di slide terakhir jadi "Mulai". "Lewati" langsung menutup.
    - Buka lagi kapan saja dari console / tombol:  lnShowWelcome()
-   - Reset supaya muncul lagi:  localStorage.removeItem('ln_welcome_v1') */
+   - Reset di APK supaya muncul lagi:  localStorage.removeItem('ln_welcome_v1') */
 (function () {
   'use strict';
   if (window.__lnWelcome) return;
@@ -11,8 +14,11 @@
 
   var KEY = 'ln_welcome_v1', AUTO_MS = 3500, root = null, idx = 0, timer = 0, paused = false;
 
-  function seen() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  function mark() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  var APK = false;
+  try { APK = document.documentElement.classList.contains('ln-android'); } catch (e) {}
+  // APK: sekali selamanya · web: SELALU tampil setiap dibuka / di-refresh
+  function seen() { if (!APK) return false; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function mark() { if (!APK) return; try { localStorage.setItem(KEY, '1'); } catch (e) {} }
 
   var G = '#22d36a', G2 = '#17a34a';
   function svg(inner) {
@@ -57,7 +63,7 @@
   var CSS = '' +
     '#ln-welcome{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;color:#f4f4f6;' +
     'font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:radial-gradient(120% 70% at 50% 0%,#0f4d2a 0%,#082016 45%,#050507 100%);' +
-    'padding:calc(env(safe-area-inset-top,0px) + 16px) 24px calc(env(safe-area-inset-bottom,0px) + 28px);transition:opacity .35s ease;touch-action:pan-y;overflow:hidden}' +
+    'padding:calc(env(safe-area-inset-top,0px) + 16px) 24px calc(env(safe-area-inset-bottom,0px) + 28px);transition:opacity .35s ease;touch-action:pan-y;overflow:hidden;user-select:none;-webkit-user-select:none}' +
     '#ln-welcome.out{opacity:0;pointer-events:none}' +
     '#ln-welcome .lw-top{width:100%;display:flex;justify-content:flex-end;min-height:36px}' +
     '#ln-welcome .lw-skip{background:rgba(255,255,255,.08);border:0;color:#d4d4d8;font:600 13px inherit;font-family:inherit;padding:8px 16px;border-radius:999px;cursor:pointer}' +
@@ -106,16 +112,16 @@
     root.querySelector('.lw-btn').onclick = function () { goFull(); if (idx >= SLIDES.length - 1) close(); else go(idx + 1, true); };
     root.querySelectorAll('.lw-dot').forEach(function (d) { d.onclick = function () { go(+d.getAttribute('data-d'), true); }; });
 
-    // geser kiri/kanan + jeda saat disentuh
+    // geser kiri/kanan (sentuh & drag mouse) + jeda saat ditekan
     var x0 = null;
-    root.addEventListener('touchstart', function (e) { paused = true; x0 = e.touches[0].clientX; }, { passive: true });
-    root.addEventListener('touchend', function (e) {
+    root.addEventListener('pointerdown', function (e) { if (e.button > 0) return; paused = true; x0 = e.clientX; });
+    root.addEventListener('pointerup', function (e) {
       paused = false;
       if (x0 == null) return;
-      var dx = (e.changedTouches[0].clientX - x0); x0 = null;
+      var dx = e.clientX - x0; x0 = null;
       if (Math.abs(dx) > 50) go(dx < 0 ? Math.min(idx + 1, SLIDES.length - 1) : Math.max(idx - 1, 0), true);
-    }, { passive: true });
-    root.addEventListener('touchcancel', function () { paused = false; x0 = null; }, { passive: true });
+    });
+    root.addEventListener('pointercancel', function () { paused = false; x0 = null; });
     document.addEventListener('visibilitychange', onVis);
     document.addEventListener('keydown', onKey);
   }
@@ -161,8 +167,6 @@
 
   function close() {
     mark(); clearInterval(timer);
-    // web HP/tablet: opening lama (#splash) masih ada -> tutup + masuk layar penuh (klik ini = gestur pengguna)
-    try { if (document.getElementById('splash') && typeof window.enterFullscreen === 'function') window.enterFullscreen(); } catch (e) {}
     document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', onKey);
     if (!root) return;
     var r = root; root = null;
@@ -194,7 +198,8 @@
     function off() { ['click', 'touchend'].forEach(function (t) { document.removeEventListener(t, fire, true); }); }
     ['click', 'touchend'].forEach(function (t) { document.addEventListener(t, fire, true); });
   })();
-  // Hanya HP/tablet (layar sentuh) dan APK. Desktop tidak perlu opening.
+  // Hanya HP/tablet (layar sentuh) dan APK. Desktop tidak menampilkan opening (sama seperti sebelumnya).
+  // Web: setiap refresh · APK: sekali selamanya.
   var touch = false;
   try { touch = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); } catch (e) {}
   if (touch && !seen()) {
