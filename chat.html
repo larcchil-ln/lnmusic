@@ -101,7 +101,7 @@ input:disabled{opacity:.55}
 .row{margin:2px 8px;border-radius:16px;transition:background .12s}
 .row:hover{background:var(--p2)}.row.on{background:var(--p3)}
 .av{flex:none;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1f7a4b,#0d3d24);display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--tx);overflow:hidden}
-.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.av,.pav,.cl-av,.cl-mini-av{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .inf{flex:1;min-width:0}.inf b,.inf span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inf b{font-weight:700;letter-spacing:-.2px}.inf span{color:var(--mu);font-size:13px;margin-top:1px}
 .meta{text-align:right;font-size:11.5px;color:var(--mu);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
@@ -122,7 +122,7 @@ input:disabled{opacity:.55}
 #cl .cl-minimize svg,#cl .cl-restore svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #cl .cl-mini-meta{display:none;align-items:center;gap:10px;min-width:0;flex:1}
 #cl .cl-mini-av{width:42px;height:42px;border-radius:50%;overflow:hidden;flex:none;background:#16452d;display:grid;place-items:center}
-#cl .cl-mini-av img{width:100%;height:100%;object-fit:cover}
+#cl .cl-mini-av img{width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 #cl .cl-mini-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
 #cl .cl-mini-copy b{font:700 13px system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cl .cl-mini-copy small{font:500 11px system-ui,sans-serif;color:rgba(255,255,255,.68)}
@@ -146,7 +146,7 @@ input:disabled{opacity:.55}
 
 #cl .cl-mid{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 #cl .cl-av{width:132px;height:132px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:52px;font-weight:800;background:linear-gradient(135deg,#22d36a,#0e9f6e);box-shadow:0 0 0 0 rgba(34,211,106,.5)}
-#cl .cl-av img{width:100%;height:100%;object-fit:cover}
+#cl .cl-av img{width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 #cl.ring .cl-av{animation:clp 1.7s ease-out infinite}
 @keyframes clp{0%{box-shadow:0 0 0 0 rgba(34,211,106,.5)}100%{box-shadow:0 0 0 34px rgba(34,211,106,0)}}
 #cl .cl-nm{font:800 28px/1.15 system-ui,sans-serif;letter-spacing:-.01em;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -636,7 +636,27 @@ $('aGo').onclick=async function(){
 };
 ['fMail','fPass','fUser','fName'].forEach(function(i){$(i).onkeydown=function(e){if(e.key==='Enter')$('aGo').click()}});
 /* ---------- profil ---------- */
-function setAv(el,name,url){el.textContent='';if(url){var i=document.createElement('img');i.alt='';i.src=url;i.onerror=function(){el.textContent=ini(name)};el.appendChild(i)}else el.textContent=ini(name)}
+var avBlob={},avBusy={};
+/* Foto profil dimuat sebagai blob: lokal, jadi yang terlihat di menu tekan-lama / "Pratinjau halaman" bukan URL Supabase. */
+function avLoad(url){
+  if(avBlob[url])return Promise.resolve(avBlob[url]);
+  if(avBusy[url])return avBusy[url];
+  return avBusy[url]=fetch(url).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){var u=URL.createObjectURL(b);avBlob[url]=u;delete avBusy[url];return u}).catch(function(){delete avBusy[url];return ''});
+}
+function setAv(el,name,url){
+  el.textContent='';
+  if(!url){el.textContent=ini(name);return}
+  var i=document.createElement('img');i.alt='';i.draggable=false;
+  i.onerror=function(){el.textContent=ini(name)};
+  el.appendChild(i);
+  if(avBlob[url]){i.src=avBlob[url];return}
+  avLoad(url).then(function(b){
+    if(!i.isConnected&&!el.contains(i))return;
+    if(b)i.src=b;else i.src=url;        // cadangan: kalau fetch gagal (mis. CORS), pakai URL langsung supaya foto tetap tampil
+  });
+}
+/* tekan-lama pada foto profil tidak memunculkan menu gambar browser (pratinjau halaman / buka di tab baru / simpan gambar) */
+document.addEventListener('contextmenu',function(e){var t=e.target;if(t&&t.closest&&t.closest('.av,.pav,.cl-av,.cl-mini-av'))e.preventDefault()},true);
 function paintMe(){setAv($('meAv'),prof.display_name,prof.avatar_url)}
 function openProfile(self,p){
   $('pf').hidden=false;setAv($('pAv'),p.name,p.av);
@@ -825,7 +845,24 @@ async function openOnce(m){
 async function getFile(m){
   var r=await sb.storage.from('chat').createSignedUrl(m.file_path,60,{download:m.file_name||true});
   if(r.error||!r.data)return toast('File tidak tersedia');
-  var a=document.createElement('a');a.href=r.data.signedUrl;a.download=m.file_name||'';document.body.appendChild(a);a.click();a.remove();
+  var a=document.createElement('a');a.download=m.file_name||'';a.rel='noopener';
+  // Web: ambil dulu sebagai blob lalu unduh dari blob: lokal, jadi URL Supabase tidak pernah terbuka/terlihat di tab.
+  // Di aplikasi (native) tetap langsung ke URL karena WebView tidak bisa mengunduh blob:.
+  if(!native){
+    try{
+      var resp=await fetch(r.data.signedUrl);if(!resp.ok)throw 0;
+      var bl=await resp.blob(),bu=URL.createObjectURL(bl);
+      a.href=bu;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(bu)},30000);return;
+    }catch(e){}
+  }
+  a.href=r.data.signedUrl;document.body.appendChild(a);a.click();a.remove();
+}
+/* foto yang terkirim sebagai "file" (mis. lewat menu Dokumen): buka di penampil dalam halaman, bukan tab baru */
+function isImgFile(m){return m.kind==='file'&&(/^image\/(jpeg|png|gif|webp|bmp)$/.test(m.mime||'')||(!m.mime&&/\.(jpe?g|png|gif|webp|bmp)$/i.test(m.file_name||'')))}
+function openFileMsg(m){
+  if(docKind(m.file_name,m.mime))return openDoc(m);
+  if(isImgFile(m))return fileUrl(m).then(function(u){if(u)zoom(u);else getFile(m)});
+  getFile(m);
 }
 var RXCALL=/^📞 (Panggilan suara(?: · (\d+:\d{2}))?|Tidak dijawab|Panggilan ditolak|Panggilan dibatalkan)$/;
 function callBub(m,mine){
@@ -1468,14 +1505,14 @@ function docKind(n,m){
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 var IDL='<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>';
 function docBub(m){
-  var kd=docKind(m.file_name,m.mime),f=document.createElement('div');f.className='fi'+(kd?' pv':'');
+  var kd=docKind(m.file_name,m.mime),im=isImgFile(m),f=document.createElement('div');f.className='fi'+((kd||im)?' pv':'');
   var ic=document.createElement('span');
-  if(kd){ic.className='dti';ic.style.background=kd.c;ic.textContent=kd.e.slice(0,4)}else ic.textContent='📎';
+  if(kd){ic.className='dti';ic.style.background=kd.c;ic.textContent=kd.e.slice(0,4)}else ic.textContent=im?'🖼️':'📎';
   var tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');
-  b.textContent=m.file_name||'File';sm.textContent=size(m.file_size||0)+(kd?' · Ketuk untuk pratinjau':'');
+  b.textContent=m.file_name||'File';sm.textContent=size(m.file_size||0)+((kd||im)?' · Ketuk untuk pratinjau':'');
   tx.appendChild(b);tx.appendChild(sm);f.appendChild(ic);f.appendChild(tx);
-  f.onclick=function(){if(kd)openDoc(m);else getFile(m)};
-  if(kd){var dl=document.createElement('button');dl.type='button';dl.className='dld';dl.setAttribute('aria-label','Unduh');dl.innerHTML=IDL;dl.onclick=function(e){e.stopPropagation();getFile(m)};f.appendChild(dl)}
+  f.onclick=function(){openFileMsg(m)};
+  if(kd||im){var dl=document.createElement('button');dl.type='button';dl.className='dld';dl.setAttribute('aria-label','Unduh');dl.innerHTML=IDL;dl.onclick=function(e){e.stopPropagation();getFile(m)};f.appendChild(dl)}
   return f;
 }
 /* ---- parser OOXML ---- */
@@ -1928,7 +1965,7 @@ async function openMedia(tab){
       var d=document.createElement('div');d.className='mrow dc';
       var h=document.createElement('div');h.className='mh';h.textContent=m.file_name||'File';
       var t=document.createElement('div');t.className='mtx';t.textContent=size(m.file_size||0)+' · '+dayLbl(m.created_at)+' '+fmt(m.created_at);
-      d.appendChild(h);d.appendChild(t);d.onclick=function(){if(docKind(m.file_name,m.mime))openDoc(m);else getFile(m)};b.appendChild(d);
+      d.appendChild(h);d.appendChild(t);d.onclick=function(){openFileMsg(m)};b.appendChild(d);
     });
   }else{
     list.forEach(function(m){
