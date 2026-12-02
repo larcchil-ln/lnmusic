@@ -1219,7 +1219,7 @@ function camStop(){if(cs){try{cs.getTracks().forEach(function(t){t.stop()})}catc
 function camClose(){camRecAbort();camVReset();camStop();var p=$('camP');if(p.src&&p.src.indexOf('blob:')===0)URL.revokeObjectURL(p.src);p.removeAttribute('src');cblob=null;$('cam').hidden=true}
 async function camStart(){
   camStop();
-  try{cs=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cfacing},width:{ideal:1920},height:{ideal:1080}},audio:cmode==='video'?{echoCancellation:true,noiseSuppression:true}:false})}
+  try{cs=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cfacing},width:{ideal:cmode==='video'?1280:1920},height:{ideal:cmode==='video'?720:1080}},audio:cmode==='video'?{echoCancellation:true,noiseSuppression:true}:false})}
   catch(e){
     var n=e&&e.name;
     if(cmode==='video'&&!camRetry){camRetry=true;cmode='photo';camModeUI();toast('Izin mikrofon/kamera untuk video ditolak');return camStart()}
@@ -1249,7 +1249,7 @@ function camShot(){
   },'image/jpeg',.9);
 }
 function camOnce(){$('camO').classList.toggle('on',conce);$('camO').innerHTML=GI.once}
-$('camS').onclick=function(){if(cmode==='video')camRec();else camShot()};
+$('camS').onclick=function(){if(cmode==='video')camRec(0);else camShot()};
 $('camF').onclick=function(){cfacing=cfacing==='user'?'environment':'user';camStart()};
 $('camX').onclick=camClose;
 $('camRe').onclick=function(){
@@ -1269,7 +1269,8 @@ camOnce();
 /* ===== VIDEO:BEGIN (kirim video, rekam video di kamera, catatan video) ===== */
 var VIDMAX=52428800,VNOTEMAX=60,VIDREC=60;
 var cmode='photo',crec=null,cvblob=null,cvmt='',camRetry=false;
-var VMT=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+var VMT=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'],VBAD={};
+function recErr(e){var x=e&&e.error||e;return x&&x.name?x.name+(x.message?': '+String(x.message).slice(0,60):''):''}
 function vidMime(n){var e=((/\.([a-z0-9]+)$/i.exec(n||'')||[])[1]||'').toLowerCase();return {mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska'}[e]||'video/mp4'}
 function isVideoFile(f){return /^video\//.test(f.type||'')||(!f.type&&/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(f.name||''))}
 function isVNote(m){return m.kind==='file'&&/^vnote-\d+\./.test(m.file_name||'')&&/^video\//.test(m.mime||'')}
@@ -1335,7 +1336,7 @@ async function sendVideo(f,note,dur){
 /* perekam bersama (kamera & catatan video) */
 function vrecMake(st,vb,ab){
   var mt='',mr,i;
-  for(i=0;i<VMT.length;i++){try{if(MediaRecorder.isTypeSupported(VMT[i])){mt=VMT[i];break}}catch(e){}}
+  for(i=0;i<VMT.length;i++){if(VBAD[VMT[i]])continue;try{if(MediaRecorder.isTypeSupported(VMT[i])){mt=VMT[i];break}}catch(e){}}
   var o={videoBitsPerSecond:vb,audioBitsPerSecond:ab};if(mt)o.mimeType=mt;
   try{mr=new MediaRecorder(st,o)}catch(e){try{mr=new MediaRecorder(st)}catch(e2){return null}}
   return mr;
@@ -1358,15 +1359,21 @@ $('camMV').onclick=function(){camSetMode('video')};
 $('camPV').onclick=function(){var p=this;if(p.paused)p.play().catch(function(){});else p.pause()};
 function camRecUI(on){$('cam').classList.toggle('cr',on);$('camS').classList.toggle('cr',on);$('camT').hidden=!on}
 function camTick(r){var s=Math.floor((Date.now()-r.t0)/1000);$('camT').lastChild.textContent=mmss(s)+' / '+mmss(VIDREC)}
-function camRec(){
+function camRec(tries){
   if(crec)return camRecStop();
   if(!cs)return;
-  var mr=vrecMake(cs,1800000,96000);if(!mr)return toast('Perangkat ini belum mendukung rekam video');
+  tries=tries|0;
+  var mr=vrecMake(cs,1500000,96000);if(!mr)return toast('Perangkat ini belum mendukung rekam video');
   var r={mr:mr,ch:[],t0:Date.now(),mt:mr.mimeType||'video/webm',discard:false,done:false,tm:0};crec=r;
   mr.ondataavailable=function(e){if(e.data&&e.data.size)r.ch.push(e.data)};
-  mr.onerror=function(){camRecAbort();toast('Gagal merekam video')};
+  mr.onerror=function(e){
+    if(r.done||r.discard)return;
+    var bad=r.mt,had=r.ch.length;camRecAbort();
+    if(!had&&tries<VMT.length){VBAD[bad]=1;return setTimeout(function(){camRec(tries+1)},0)}   // format ini gagal: coba format lain
+    var d=recErr(e);toast('Gagal merekam video'+(d?' ('+d+')':''));
+  };
   mr.onstop=function(){camRecDone(r)};
-  try{mr.start(1000)}catch(e){crec=null;return toast('Gagal merekam video')}
+  try{mr.start(1000)}catch(e){crec=null;VBAD[r.mt]=1;if(tries<VMT.length)return camRec(tries+1);var d=recErr(e);return toast('Gagal merekam video'+(d?' ('+d+')':''))}
   camRecUI(true);camTick(r);
   r.tm=setInterval(function(){camTick(r);if(Date.now()-r.t0>=VIDREC*1000)camRecStop()},250);
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
@@ -1426,15 +1433,21 @@ function vnvClose(){
   if(v.src&&v.src.indexOf('blob:')===0)URL.revokeObjectURL(v.src);
   v.removeAttribute('src');vblob=null;$('vnv').hidden=true;vnvRing(0);
 }
-function vnvRec(){
+function vnvRec(tries){
   if(vr)return vnvRecStop();
   if(!vs)return;
+  tries=typeof tries==='number'?tries:0;
   var mr=vrecMake(vs,700000,64000);if(!mr)return toast('Perangkat ini belum mendukung catatan video');
   var r={mr:mr,ch:[],t0:Date.now(),mt:mr.mimeType||'video/webm',discard:false,done:false,tm:0};vr=r;
   mr.ondataavailable=function(e){if(e.data&&e.data.size)r.ch.push(e.data)};
-  mr.onerror=function(){vnvClose();toast('Gagal merekam')};
+  mr.onerror=function(e){
+    if(r.done||r.discard)return;
+    var bad=r.mt,had=r.ch.length;r.discard=true;clearInterval(r.tm);try{if(mr.state!=='inactive')mr.stop()}catch(x){}vr=null;vnvUI('cam');vnvRing(0);
+    if(!had&&tries<VMT.length){VBAD[bad]=1;return setTimeout(function(){vnvRec(tries+1)},0)}
+    var d=recErr(e);vnvClose();toast('Gagal merekam'+(d?' ('+d+')':''));
+  };
   mr.onstop=function(){vnvDone(r)};
-  try{mr.start(1000)}catch(e){vr=null;return toast('Gagal merekam')}
+  try{mr.start(1000)}catch(e){vr=null;VBAD[r.mt]=1;if(tries<VMT.length)return vnvRec(tries+1);var d=recErr(e);return toast('Gagal merekam'+(d?' ('+d+')':''))}
   vnvUI('rec');
   r.tm=setInterval(function(){var el=(Date.now()-r.t0)/1000;vnvRing(Math.min(100,el/VNOTEMAX*100));$('vnvT').textContent=mmss(el);if(el>=VNOTEMAX)vnvRecStop()},100);
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
@@ -1451,7 +1464,7 @@ function vnvDone(r){
   vnvStopStream();var v=$('vnvV');v.srcObject=null;v.src=URL.createObjectURL(vblob);v.style.transform='';v.muted=false;v.loop=true;
   v.play().catch(function(){});vnvRing(0);vnvUI('pv');
 }
-$('vnvS').onclick=vnvRec;
+$('vnvS').onclick=function(){vnvRec(0)};
 $('vnvX').onclick=vnvClose;
 $('vnvF').onclick=function(){if(vr||!vs)return;vfacing=vfacing==='user'?'environment':'user';vnvCam()};
 $('vnvRe').onclick=function(){
