@@ -1,4 +1,4 @@
-/* LNMusic — "Pilihan Lagu hari ini" jadi rak Mix per genre (Pop, Hip-Hop, R&B, EDM, Latin, Reggae, Rock, Jazz, Metal, Classical) dengan sampul flat minimalis (satu cover album) dan chip kategori.
+/* LNMusic — "Pilihan Lagu hari ini" jadi rak Mix per genre (Pop, Hip-Hop, R&B, EDM, Latin, Reggae, Rock, Jazz, Metal, Classical) dengan sampul kalem berisi kolase 4 lagu teratas dan chip kategori.
    Data dari /api/mixes (tangga lagu harian per genre). Daftar hasil pencarian tetap tampil saat mengetik. */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -27,18 +27,19 @@
     '@media(min-width:768px){.mx-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px}.mx-chips{margin:0 0 16px;padding:2px 0 4px}}' +
     '.mx-card{display:block;text-align:left;width:100%;min-width:0;padding:0;background:none;border:0;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s}' +
     '.mx-card:active{transform:scale(.97)}' +
-    '.mx-cover{position:relative;container-type:inline-size;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--c)}' +
-    '.mx-cover::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.1) 0%,rgba(0,0,0,.2) 100%)}' +
-    '.mx-a{position:absolute;display:block;right:6cqw;bottom:6cqw;width:46cqw;height:46cqw;object-fit:cover;background:rgba(0,0,0,.2);border-radius:3cqw;box-shadow:0 2cqw 6cqw rgba(0,0,0,.28)}' +
-    '.mx-tag{position:absolute;left:6.5cqw;top:6.5cqw;z-index:4;max-width:87cqw;line-height:1}' +
-    '.mx-tag b{display:block;font-size:13.5cqw;font-weight:800;letter-spacing:-.04em}' +
-    '.mx-tag.long b{font-size:11cqw}' +
-    '.mx-tag i{display:block;font-style:normal;font-size:max(10px,3.7cqw);font-weight:600;margin-top:2.2cqw;opacity:.78}' +
-    '.mx-play{position:absolute;left:6.5cqw;bottom:6.5cqw;z-index:6;width:max(34px,12.5cqw);height:max(34px,12.5cqw);border-radius:50%;background:#fff;color:#0b0b0e;display:grid;place-items:center;transition:transform .14s}' +
+    '.mx-cover{position:relative;container-type:inline-size;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--c)}' +
+    '.mx-mosaic{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}' +
+    '.mx-mosaic img{width:100%;height:100%;object-fit:cover;display:block;background:var(--c)}' +
+    '.mx-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72) 0%,rgba(0,0,0,.28) 38%,rgba(0,0,0,0) 62%)}' +
+    '.mx-tag{position:absolute;left:6cqw;bottom:5.5cqw;z-index:4;max-width:66cqw;line-height:1}' +
+    '.mx-tag b{display:block;font-size:9.5cqw;font-weight:700;letter-spacing:-.02em}' +
+    '.mx-tag.long b{font-size:8.5cqw}' +
+    '.mx-tag i{display:block;font-style:normal;font-size:max(10px,3.5cqw);font-weight:500;margin-top:1.6cqw;opacity:.75}' +
+    '.mx-play{position:absolute;right:5cqw;bottom:5cqw;z-index:6;width:max(34px,11.5cqw);height:max(34px,11.5cqw);border-radius:50%;background:rgba(255,255,255,.92);color:#0b0b0e;display:grid;place-items:center;transition:transform .14s}' +
     '.mx-play:active{transform:scale(.9)}.mx-play svg{width:46%;height:46%;margin-left:7%}' +
     '.mx-t{display:block;margin-top:10px;font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.mx-s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:12.5px;line-height:1.35;color:#a1a1ab}' +
-    '.mx-sk .mx-cover{background:linear-gradient(100deg,#1b1b21 30%,#26262f 50%,#1b1b21 70%);background-size:200% 100%;animation:mxSh 1.2s linear infinite}.mx-sk .mx-cover::before{display:none}' +
+    '.mx-sk .mx-cover{background:linear-gradient(100deg,#1b1b21 30%,#26262f 50%,#1b1b21 70%);background-size:200% 100%;animation:mxSh 1.2s linear infinite}.mx-sk .mx-cover::after{display:none}' +
     '@keyframes mxSh{to{background-position:-200% 0}}' +
     /* detail */
     '#ln-mixd{position:fixed;inset:0;z-index:39;display:none;flex-direction:column;background:#0b0b0e;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(var(--sn-h,68px) + 96px + env(safe-area-inset-bottom))}' +
@@ -72,10 +73,10 @@
   }
   function today() { try { return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); } catch (e) { return 'hari ini'; } }
   function cover(m, withPlay) {
-    var short = m.short || m.title.replace(/ Mix$/i, ''), t = m.tracks[0];
-    return '<div class="mx-cover" style="--c:' + esc(m.color) + ';--c2:' + esc(m.color2 || '#111827') + '">' +
-      (t ? '<img class="mx-a" src="' + esc(t.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') +
-      '<span class="mx-tag' + (short.length > 8 ? ' long' : '') + '"><b>' + esc(short) + '</b><i>Mix, update ' + esc(today()) + '</i></span>' +
+    var short = m.short || m.title.replace(/ Mix$/i, '');
+    var pics = m.tracks.slice(0, 4).map(function (t) { return '<img src="' + esc(t.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'; }).join('');
+    return '<div class="mx-cover" style="--c:' + esc(m.color) + ';--c2:' + esc(m.color2 || '#111827') + '"><div class="mx-mosaic">' + pics + '</div>' +
+      '<span class="mx-tag' + (short.length > 8 ? ' long' : '') + '"><b>' + esc(short) + '</b><i>Update ' + esc(today()) + '</i></span>' +
       (withPlay ? '<span class="mx-play" data-play="1" role="button" aria-label="Putar ' + esc(m.title) + '">' + I.play + '</span>' : '') + '</div>';
   }
   function find(k) { for (var i = 0; i < mixes.length; i++) if (mixes[i].key === k) return mixes[i]; return null; }
