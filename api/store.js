@@ -17,21 +17,7 @@ const redis = new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL,
   token: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
 });
-// Hash login sama dengan di index.html (bisa dioverride lewat env LN_HASH_NUKI / LN_HASH_NANA)
-const HASH = {
-  nuki: process.env.LN_HASH_NUKI || '969a8ff0c04cacdbf3b1571fda2369c022cd11b8f20cd75feda6895df99e6043',
-  nana: process.env.LN_HASH_NANA || 'c4314da79256da8fe80faa6e33c7ffb7bb26869ffe46e93e85c4040bf7bd0c77'
-};
-const SECRET = process.env.LN_DB_SECRET || (HASH.nuki + HASH.nana);
-const sign = s => crypto.createHmac('sha256', SECRET).update(s).digest('hex');
-const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-
-function verify(tok) {
-  const [u, exp, sig] = String(tok || '').split('.');
-  if (!HASH[u] || !sig || Date.now() > +exp || !same(sig, sign(u + '.' + exp))) return null;
-  return u;
-}
+const { configured, verify, checkLogin, issue, sha, same, clientIp } = require('./_auth');
 
 module.exports = async (req, res) => {
   applyCors(req, res);
@@ -41,16 +27,16 @@ module.exports = async (req, res) => {
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   b = b || {};
+  if (!configured()) return res.status(501).json({ error: 'server belum dikonfigurasi (LN_DB_SECRET / LN_HASH_*)' });
   try {
     if (b.action === 'auth') {
-      const ip = String(req.headers['x-forwarded-for'] || 'x').split(',')[0].trim();
+      const ip = clientIp(req);
       const n = await redis.incr('ln:rl:auth:' + ip);
       if (n === 1) await redis.expire('ln:rl:auth:' + ip, 600);
       if (n > 20) return res.status(429).json({ error: 'terlalu banyak percobaan' });
-      const u = String(b.user || '').toLowerCase();
-      if (!HASH[u] || !same(sha(`lnmusic|${u}|${b.pass || ''}`), HASH[u])) return res.status(401).json({ error: 'salah' });
-      const exp = Date.now() + 30 * 864e5;
-      return res.json({ token: `${u}.${exp}.${sign(u + '.' + exp)}` });
+      const u = checkLogin(b.user, b.pass);
+      if (!u) return res.status(401).json({ error: 'salah' });
+      return res.json({ token: issue(u, 7) }); // 7 hari (sebelumnya 30)
     }
     // ===== Room publik (kode LN-XXXX + PIN host) — tanpa login, supaya host bisa lanjut dari perangkat lain =====
     if (b.action === 'croom_create' || b.action === 'croom_claim') {
@@ -58,7 +44,7 @@ module.exports = async (req, res) => {
       const pin = String(b.pin || '');
       if (!/^LN-[A-Z0-9]{4,8}$/.test(code)) return res.status(400).json({ error: 'kode tidak valid' });
       if (!/^\d{4,8}$/.test(pin)) return res.status(400).json({ error: 'PIN harus 4-8 angka' });
-      const ip = String(req.headers['x-forwarded-for'] || 'x').split(',')[0].trim();
+      const ip = clientIp(req);
       const lim = async (k, max) => {
         const n = await redis.incr(k);
         if (n === 1) await redis.expire(k, 600);

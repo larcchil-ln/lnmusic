@@ -82,7 +82,7 @@ module.exports = async (req, res) => {
   // Belum dikonfigurasi → 501 supaya klien boleh memakai cadangan lokal.
   if (!HASHES.nuki() && !HASHES.nana()) return res.status(501).json({ ok: false, error: 'not_configured' });
 
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const ip = require('./_auth').clientIp(req);
   const key = 'ln:login:fail:' + ip;
 
   if ((await failCount(key)) >= MAX_FAILS) return res.status(429).json({ ok: false, error: 'rate_limited' });

@@ -13,20 +13,9 @@ const crypto = require('crypto');
 const { r, rp } = require('./_r');
 const { guard } = require('./_guard');
 
-const HASH = {
-  nuki: process.env.LN_HASH_NUKI || '969a8ff0c04cacdbf3b1571fda2369c022cd11b8f20cd75feda6895df99e6043',
-  nana: process.env.LN_HASH_NANA || 'c4314da79256da8fe80faa6e33c7ffb7bb26869ffe46e93e85c4040bf7bd0c77'
-};
-const SECRET = process.env.LN_DB_SECRET || (HASH.nuki + HASH.nana);
+const { configured, verify } = require('./_auth');
 const NAME = { nuki: 'Nuki', nana: 'Nana' };
 const PARTNER = { nuki: 'nana', nana: 'nuki' };
-const sign = s => crypto.createHmac('sha256', SECRET).update(s).digest('hex');
-const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-function verify(tok) { // format sama persis dengan api/store.js
-  const [u, exp, sig] = String(tok || '').split('.');
-  if (!HASH[u] || !sig || Date.now() > +exp || !same(sig, sign(u + '.' + exp))) return null;
-  return u;
-}
 
 let SA = null;
 function serviceAccount() {
@@ -112,6 +101,7 @@ module.exports = async (q, s) => {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   b = b || {};
   const bad = (c, m) => s.status(c).json({ error: m });
+  if (!configured()) return s.status(501).json({ error: 'server belum dikonfigurasi' });
   const me = verify(b.token);
   if (!me) return bad(401, 'token tidak valid');
   const other = PARTNER[me];

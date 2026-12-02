@@ -74,7 +74,11 @@ async function buildMix(g, region) {
   return { key: g.key, title: g.title, color: g.color, tracks: out };
 }
 
+const { guard } = require('./_guard');
+const { over, dailyOver } = require('./_rl');
 module.exports = async function handler(req, res) {
+  if (await guard(req, res)) return;
+  if (await over(req, 'mixes', 30)) return res.status(429).json({ error: 'Terlalu sering' });
   const q = String((req.query && req.query.region) || 'ID').toUpperCase();
   const region = /^[A-Z]{2}$/.test(q) ? q : 'ID';
   res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=600');

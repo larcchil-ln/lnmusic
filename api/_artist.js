@@ -20,6 +20,8 @@ const okItem = (i) => i && i.snippet && i.snippet.title && !/^(Private video|Del
 
 module.exports = async (req, res) => {
   if (require('./_cors').cors(req, res)) return;
+  if (await require('./_guard').guard(req, res)) return;
+  if (await require('./_rl').over(req, 'artist', 30)) return res.status(429).json({ error: 'Terlalu sering' });
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return res.status(500).json({ error: 'YOUTUBE_API_KEY belum diatur di Vercel' });
   if (req.method !== 'GET') return res.status(405).json({ error: 'Metode tidak didukung' });

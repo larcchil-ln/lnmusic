@@ -79,7 +79,11 @@ async function fromDataApi(region) {
   return items;
 }
 
+const { guard } = require('./_guard');
+const { over, dailyOver } = require('./_rl');
 module.exports = async function handler(req, res) {
+  if (await guard(req, res)) return;
+  if (await over(req, 'trend', 30)) return res.status(429).json({ items: [], error: 'Terlalu sering' });
   const q = String((req.query && req.query.region) || 'ID').toUpperCase();
   const region = /^[A-Z]{2}$/.test(q) ? q : 'ID';
   res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=120'); // segar tiap 10 menit

@@ -7,6 +7,8 @@ const isTikTok = (h) => h === 'tiktok.com' || h.endsWith('.tiktok.com');
 
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Metode tidak didukung' });
+  if (await require('./_guard').guard(req, res)) return;
+  if (await require('./_rl').over(req, 'resolve', 20)) return res.status(429).json({ error: 'Terlalu sering' });
 
   let u;
   try { u = new URL(String((req.query || {}).u || '')); } catch (e) { return res.status(400).json({ error: 'Link tidak valid' }); }

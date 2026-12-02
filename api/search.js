@@ -11,6 +11,9 @@
 // videos.list (chart) = 1 unit. Karena itu hasil di-cache di edge Vercel supaya hemat kuota.
 
 const YT = 'https://www.googleapis.com/youtube/v3';
+const { guard } = require('./_guard');
+const { over, dailyOver } = require('./_rl');
+
 
 const decode = (s) => String(s || '')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -32,6 +35,7 @@ module.exports = async (req, res) => {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return res.status(500).json({ error: 'YOUTUBE_API_KEY belum diatur di Vercel' });
   if (req.method !== 'GET') return res.status(405).json({ error: 'Metode tidak didukung' });
+  if (await guard(req, res)) return;
 
   const { q = '', mode = 'music', short = '', chart = '', region = 'ID', n = '' } = req.query || {};
   // jumlah hasil: default 12, bisa diminta sampai 50 (batas YouTube). Biaya kuota tetap 100 unit per pencarian.
@@ -54,6 +58,10 @@ module.exports = async (req, res) => {
 
     const query = String(q).trim().slice(0, 120);
     if (!query) return res.status(400).json({ error: 'Parameter q kosong' });
+    // Sampai sini berarti cache edge meleset dan akan memakai 100 unit kuota YouTube.
+    if (await over(req, 'search', 20)) { res.setHeader('Cache-Control', 'no-store'); return res.status(429).json({ error: 'Terlalu sering mencari, coba lagi sebentar' }); }
+    // Opsional: set env YT_DAILY_SEARCH_CAP (mis. 90) agar kuota harian tidak habis; klien otomatis pindah ke Piped/Invidious.
+    if (await dailyOver('ytsearch', parseInt(process.env.YT_DAILY_SEARCH_CAP, 10) || 0)) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'Kuota pencarian hari ini habis', status: 429 }); }
 
     const p = new URLSearchParams({
       part: 'snippet', type: 'video', maxResults: String(want), q: query, key,
