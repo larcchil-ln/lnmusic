@@ -7,6 +7,21 @@ const crypto = require('crypto');
 const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
+// Trigger database mengirim '📎 nama-file' untuk semua lampiran; di notifikasi dibuat rapi seperti aplikasi chat modern.
+const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+function nice(b) {
+  const x = /^📎\s*(.+)$/.exec(String(b == null ? '' : b).trim());
+  if (!x) return b;
+  const n = x[1].trim();
+  let y;
+  if ((y = /^vnote-(\d+)\./i.exec(n))) return '🎥 Catatan video · ' + mmss(+y[1]);
+  if ((y = /^vn-(\d+)\.(webm|ogg|m4a|mp4|mp3|wav|aac)$/i.exec(n))) return '🎤 Pesan suara · ' + mmss(+y[1]);
+  if (/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(n)) return '🎬 Video';
+  if (/\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(n)) return '📷 Foto';
+  if (/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(n)) return '🎵 Audio';
+  return '📄 ' + n;
+}
+
 let SA = null;
 function serviceAccount() {
   if (SA) return SA;
@@ -74,7 +89,7 @@ module.exports = async (q, s) => {
   const tokens = (Array.isArray(b.tokens) ? b.tokens : []).map(String).filter(t => t.length >= 20 && t.length <= 400 && !/\s/.test(t)).slice(0, 20);
   // type: 'sbchat' (pesan, default) | 'sbcall' (dering telepon suara) | 'sbcancel' (panggilan dibatalkan / tak terjawab)
   const type = ['sbchat', 'sbcall', 'sbcancel'].includes(b.type) ? b.type : 'sbchat';
-  const body = clip(b.body, 140), title = clip(b.title, 60) || (type === 'sbchat' ? 'Pesan baru' : 'Pasanganmu');
+  const body = clip(type === 'sbchat' ? nice(b.body) : b.body, 140), title = clip(b.title, 60) || (type === 'sbchat' ? 'Pesan baru' : 'Pasanganmu');
   if (!tokens.length || (type === 'sbchat' && !body)) return s.json({ ok: true, sent: 0 });
   const data = { type, name: title, body, cid: clip(b.cid, 64), ts: String(Date.now()) };
   if (type === 'sbcall') data.id = clip(b.id, 64);
