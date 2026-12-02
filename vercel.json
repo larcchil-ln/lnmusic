@@ -73,6 +73,10 @@
     {
       "source": "/api/chat-push",
       "destination": "/api/import?_fn=chatpush"
+    },
+    {
+      "source": "/api/link-preview",
+      "destination": "/api/import?_fn=linkpreview"
     }
   ]
 }
