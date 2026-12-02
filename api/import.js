@@ -280,6 +280,7 @@ module.exports = async (q, s) => {
   if (fn === 'translate') return require('./_translate')(q, s);
   if (fn === 'chatcfg') return require('./_chatcfg')(q, s);
   if (fn === 'chatpush') return require('./_chatpush')(q, s);
+  if (fn === 'linkpreview') return require('./_linkpreview')(q, s);
   if (cors(q, s)) return;
   s.setHeader('Cache-Control', 'no-store');
   if (q.method === 'POST') return covers(q, s);
