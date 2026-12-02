@@ -1774,7 +1774,7 @@ async function vnvCam(){
   try{vs=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:vfacing},width:{ideal:640},height:{ideal:640}},audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){var n=e&&e.name;vnvClose();return toast(n==='NotAllowedError'||n==='SecurityError'?'Izin kamera/mikrofon ditolak. Aktifkan lewat pengaturan':n==='NotFoundError'?'Kamera atau mikrofon tidak ditemukan':'Kamera tidak bisa dibuka')}
   if($('vnv').hidden){vnvStopStream();return}
-  v.removeAttribute('src');v.srcObject=vs;v.muted=true;v.loop=false;v.style.transform='';/* tanpa mirror: tampilan sama dengan hasil rekaman */
+  v.removeAttribute('src');v.srcObject=vs;v.muted=true;v.loop=false;v.style.transform=vfacing==='user'?'scaleX(-1)':'';
   vnvRing(0);vnvUI('cam');try{await v.play()}catch(e){}
 }
 function vnvOpen(){
@@ -1785,26 +1785,36 @@ function vnvOpen(){
   vblob=null;$('vnv').hidden=false;vnvRing(0);vnvCam();
 }
 function vnvClose(){
-  if(vr){vr.discard=true;clearInterval(vr.tm);try{if(vr.mr.state!=='inactive')vr.mr.stop()}catch(e){}vr=null}
+  if(vr){vr.discard=true;clearInterval(vr.tm);try{vr.src.stop()}catch(e){}try{if(vr.mr.state!=='inactive')vr.mr.stop()}catch(e){}vr=null}
   vnvStopStream();var v=$('vnvV');try{v.pause()}catch(e){}
   if(v.src&&v.src.indexOf('blob:')===0)URL.revokeObjectURL(v.src);
   v.removeAttribute('src');vblob=null;$('vnv').hidden=true;vnvRing(0);
+}
+function vnvSrc(){
+  if(vfacing!=='user'||!vs||!HTMLCanvasElement.prototype.captureStream)return {st:vs,stop:function(){}};
+  var v=$('vnvV'),w=v.videoWidth||640,h=v.videoHeight||640,c=document.createElement('canvas'),x,id,o;
+  c.width=w;c.height=h;x=c.getContext('2d');
+  function draw(){if(!v.videoWidth)return;x.setTransform(-1,0,0,1,w,0);x.drawImage(v,0,0,w,h)}
+  try{draw();o=c.captureStream(30)}catch(e){return {st:vs,stop:function(){}}}
+  id=setInterval(draw,33);
+  vs.getAudioTracks().forEach(function(t){o.addTrack(t)});
+  return {st:o,stop:function(){clearInterval(id);o.getVideoTracks().forEach(function(t){try{t.stop()}catch(e){}})}};
 }
 function vnvRec(tries){
   if(vr)return vnvRecStop();
   if(!vs)return;
   tries=typeof tries==='number'?tries:0;
-  var mr=vrecMake(vs,700000,64000);if(!mr)return toast('Perangkat ini belum mendukung catatan video');
-  var r={mr:mr,ch:[],t0:Date.now(),mt:mr.mimeType||'video/webm',discard:false,done:false,tm:0};vr=r;
+  var src=vnvSrc(),mr=vrecMake(src.st,700000,64000);if(!mr){src.stop();return toast('Perangkat ini belum mendukung catatan video')}
+  var r={src:src,mr:mr,ch:[],t0:Date.now(),mt:mr.mimeType||'video/webm',discard:false,done:false,tm:0};vr=r;
   mr.ondataavailable=function(e){if(e.data&&e.data.size)r.ch.push(e.data)};
   mr.onerror=function(e){
     if(r.done||r.discard)return;
-    var bad=r.mt,had=r.ch.length;r.discard=true;clearInterval(r.tm);try{if(mr.state!=='inactive')mr.stop()}catch(x){}vr=null;vnvUI('cam');vnvRing(0);
+    var bad=r.mt,had=r.ch.length;r.discard=true;clearInterval(r.tm);r.src.stop();try{if(mr.state!=='inactive')mr.stop()}catch(x){}vr=null;vnvUI('cam');vnvRing(0);
     if(!had&&tries<VMT.length){VBAD[bad]=1;return setTimeout(function(){vnvRec(tries+1)},0)}
     var d=recErr(e);vnvClose();toast('Gagal merekam'+(d?' ('+d+')':''));
   };
   mr.onstop=function(){vnvDone(r)};
-  try{mr.start(1000)}catch(e){vr=null;VBAD[r.mt]=1;if(tries<VMT.length)return vnvRec(tries+1);var d=recErr(e);return toast('Gagal merekam'+(d?' ('+d+')':''))}
+  try{mr.start(1000)}catch(e){r.src.stop();vr=null;VBAD[r.mt]=1;if(tries<VMT.length)return vnvRec(tries+1);var d=recErr(e);return toast('Gagal merekam'+(d?' ('+d+')':''))}
   vnvUI('rec');
   r.tm=setInterval(function(){var el=(Date.now()-r.t0)/1000;vnvRing(Math.min(100,el/VNOTEMAX*100));$('vnvT').textContent=mmss(el);if(el>=VNOTEMAX)vnvRecStop()},100);
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
@@ -1814,7 +1824,7 @@ function vnvRecStop(){
   try{if(r.mr.state!=='inactive')r.mr.stop();else vnvDone(r)}catch(e){vnvDone(r)}
 }
 function vnvDone(r){
-  if(r.done||r.discard)return;r.done=true;clearInterval(r.tm);if(vr===r)vr=null;
+  if(r.done||r.discard)return;r.done=true;clearInterval(r.tm);try{r.src.stop()}catch(e){}if(vr===r)vr=null;
   vdur=Math.round((Date.now()-r.t0)/1000);
   if(vdur<1||!r.ch.length){toast('Catatan video terlalu pendek');return vnvCam()}
   vmt=(r.mt||'video/webm').split(';')[0];vblob=new Blob(r.ch,{type:vmt});
