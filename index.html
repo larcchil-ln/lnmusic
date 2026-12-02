@@ -1022,7 +1022,7 @@
             </button>
             <label class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer border border-white/10">
               <i data-lucide="upload" class="w-4 h-4 text-rose-400"></i> Upload your song
-              <input type="file" accept="audio/*" multiple class="hidden" onchange="handleOfflineUpload(event)" />
+              <input type="file" accept="audio/*,video/*" multiple class="hidden" onchange="handleOfflineUpload(event)" />
             </label>
           </div>
         </div>
@@ -1811,7 +1811,7 @@
       </div>
     </div>
   </div>
-  <audio id="html5-audio"></audio>
+  <video id="html5-audio" class="ln-vid-hide" playsinline preload="auto"></video>
 
   <script>
     // =========================================================================
@@ -1910,7 +1910,8 @@
           artist: item.artist || 'Musik Offline',
           thumb: DEFAULT_LOGO,
           type: 'offline',
-          blob: item.blob
+          blob: item.blob,
+          vid: !!(item.vid || (item.blob && /^video\//.test(item.blob.type || '')))
         }));
         renderOfflineTracks();
       };
@@ -1924,7 +1925,8 @@
         const songObj = {
           id: 'off-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
           title,
-          artist: 'Lagu Lokal (Offline)',
+          artist: file.type && /^video\//.test(file.type) || /\.(mp4|mkv|webm|mov|m4v|3gp)$/i.test(file.name) ? 'Video Lokal (Offline)' : 'Lagu Lokal (Offline)',
+          vid: !!(/^video\//.test(file.type || '') || /\.(mp4|mkv|webm|mov|m4v|3gp)$/i.test(file.name)),
           blob: file
         };
         const tx = db.transaction('songs', 'readwrite');
@@ -2200,7 +2202,7 @@
     }
 
     function setFullscreenVisual(mode) {
-      if (mode === 'video' && currentTrack?.type !== 'youtube') mode = 'cover';
+      if (mode === 'video' && currentTrack?.type !== 'youtube' && !currentTrack?.vid) mode = 'cover';
       fsVisualMode = mode;
       const boxes = { cover: 'fs-cover-container', video: 'fs-video-container', lyrics: 'fs-lyrics-container' };
       Object.entries(boxes).forEach(([m, id]) => document.getElementById(id).classList.toggle('hidden', m !== mode));
@@ -2267,9 +2269,11 @@
         badge.textContent = 'OFFLINE';
         fsBadge.textContent = 'OFFLINE';
         badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold shrink-0';
-        document.getElementById('btn-vis-video').classList.add('hidden');
-        setFullscreenVisual(fsVisualMode === 'lyrics' ? 'lyrics' : 'cover');
+        document.getElementById('btn-vis-video').classList.toggle('hidden', !track.vid);
+        if (track.vid) { badge.textContent = 'VIDEO OFFLINE'; fsBadge.textContent = 'VIDEO OFFLINE'; }
+        setFullscreenVisual(track.vid ? 'video' : (fsVisualMode === 'lyrics' ? 'lyrics' : 'cover'));
       }
+      try { window.lnOfflineVideo && window.lnOfflineVideo.mount(track.type === 'offline' && !!track.vid); } catch (e) {}
 
       htmlAudio.pause();
       if (ytReady && ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
@@ -6714,6 +6718,7 @@
   <script src="./ln-bareng-app.js"></script>
   <script src="./ln-mixes.js"></script>
   <script src="./ln-lyrics-id.js"></script>
+  <script src="./ln-offline-video.js"></script>
   <script src="./ln-offline-stream.js"></script>
   <script src="./ln-push.js"></script>
   <script src="./ln-welcome.js"></script>

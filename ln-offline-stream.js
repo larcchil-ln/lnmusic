@@ -11,6 +11,8 @@
                                            yang tidak bisa membawa data biner)
    Lagu besar (mis. FLAC hi-res) disiarkan MODE LIVE: audio ditangkap dari pemutar dan dikirim sebagai audio WebRTC (Opus 320 kbps),
    tanpa menunggu unduhan. Mode: Auto (>12 MB = live) / Live / File.
+   VIDEO offline (mp4/webm/mkv, dari tombol Upload lagu / video) ikut jalur yang sama: meta.vid = true. Video besar otomatis MODE LIVE
+   (video + audio ditangkap dari elemen <video> lalu dikirim lewat WebRTC); video kecil (<12 MB) dikirim sebagai file.
    Jalur APK (lagu hasil pindai native / tab Offline) memakai method native readChunk (sudah ada di patch-android.py). */
 (function () {
   'use strict';
@@ -38,9 +40,9 @@
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
   function mkTid(name, size, extra) { return 'f' + hash(name + '|' + size + '|' + extra) + size.toString(36); }
   function mimeOf(name, t) {
-    if (t && /^audio\//.test(t)) return t;
+    if (t && /^(audio|video)\//.test(t)) return t;
     var e = (String(name).match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '';
-    return ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav' })[e.toLowerCase()] || 'audio/mpeg';
+    return ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', mov: 'video/quicktime', '3gp': 'video/3gpp' })[e.toLowerCase()] || 'audio/mpeg';
   }
   function toAB(d) {
     if (d instanceof ArrayBuffer) return d;
@@ -113,20 +115,21 @@
     }, 3000);
     if (t.live) { setTimeout(liveSync, 400); setTimeout(liveSync, 2000); }
     paint();
-    toast(t.live ? '📡 Siaran live ke room (Opus)…' : '📡 Menyiarkan lagu ke room…');
+    toast(t.vid ? (t.live ? '🎬 Siaran video live ke room…' : '🎬 Menyiarkan video ke room…') : (t.live ? '📡 Siaran live ke room (Opus)…' : '📡 Menyiarkan lagu ke room…'));
   }
   function maybeStartBlob(track) {
     if (!sendOn || !inRoom() || !canCtl() || !conns().length) return;
     var blob = track.blob || g(function () { return offlineTracks.filter(function (o) { return o.id === track.id; })[0].blob; }, null);
     if (!blob) return;
+    var vid = !!(track.vid || /^video\//.test(blob.type || ''));
     var live = mode === 'live' || (mode === 'auto' && blob.size > LIVE_MIN);
     if (!live && blob.size > MAX) return toast('Lagu terlalu besar untuk mode File (maks 150 MB). Pakai mode Live.');
     var name = String(track.title || 'Lagu').slice(0, 80);
     if (live) {
       return beginTx({ tid: mkTid(name, blob.size, blob.lastModified || 0), localId: track.id, live: true,
-        meta: { name: name, artist: String(track.artist || '').slice(0, 40), size: 0, n: 0, mime: 'audio/mpeg', live: true } }, audio().currentTime || 0, !audio().paused);
+        vid: vid, meta: { name: name, artist: String(track.artist || '').slice(0, 40), size: 0, n: 0, mime: 'audio/mpeg', live: true, vid: vid } }, audio().currentTime || 0, !audio().paused);
     }
-    var meta = { name: name, artist: String(track.artist || '').slice(0, 40), size: blob.size, mime: mimeOf(track.title, blob.type), n: Math.ceil(blob.size / CH), cs: CH };
+    var meta = { name: name, artist: String(track.artist || '').slice(0, 40), size: blob.size, mime: mimeOf(track.title, blob.type), n: Math.ceil(blob.size / CH), cs: CH, vid: vid };
     var a = audio();
     beginTx({ tid: mkTid(name, blob.size, blob.lastModified || 0), localId: track.id, meta: meta, read: function (o, l) { return readB64(blob, o, l); } }, a.currentTime || 0, !a.paused);
   }
@@ -149,14 +152,22 @@
   }
   function getLiveStream() {
     var ctx = g(function () { return vrCtx; }, null), vr = g(function () { return vrNodes; }, null), src = ctx && vr ? 'dest' : 'cap';
-    if (liveStream && liveSrc === src && liveStream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return liveStream;
+    var wantV = !!(tx && tx.vid), key = src + (wantV ? 'v' : '');
+    var alive = function (t) { return t.readyState === 'live'; };
+    if (liveStream && liveSrc === key && liveStream.getAudioTracks().some(alive) && (!wantV || liveStream.getVideoTracks().some(alive))) return liveStream;
     var s = null, a = audio();
     try {
-      if (src === 'dest') { var dest = ctx.createMediaStreamDestination(); vr.dry.connect(dest); vr.wet.connect(dest); if (ctx.state === 'suspended') ctx.resume(); s = dest.stream; }
-      else { var cap = a.captureStream || a.mozCaptureStream; s = cap ? cap.call(a) : null; }
+      var cap = a.captureStream || a.mozCaptureStream, cs = cap ? cap.call(a) : null;
+      if (src === 'dest') {
+        var dest = ctx.createMediaStreamDestination(); vr.dry.connect(dest); vr.wet.connect(dest); if (ctx.state === 'suspended') ctx.resume(); s = dest.stream;
+        if (wantV && cs) cs.getVideoTracks().forEach(function (t) { s.addTrack(t); });   // audio lewat vocal remover, gambar dari elemen video
+      } else s = cs;
     } catch (e) { s = null; }
-    if (s) s.getAudioTracks().forEach(function (t) { try { t.contentHint = 'music'; } catch (e) {} });
-    liveStream = s; liveSrc = src; return s;
+    if (s) {
+      s.getAudioTracks().forEach(function (t) { try { t.contentHint = 'music'; } catch (e) {} });
+      s.getVideoTracks().forEach(function (t) { try { t.contentHint = 'motion'; } catch (e) {} });
+    }
+    liveStream = s; liveSrc = key; return s;
   }
   function liveTargets() {
     var m = {}; conns().forEach(function (c) { m[c.peer] = 1; });
@@ -170,30 +181,47 @@
   function liveSync() {
     if (!tx || !tx.live || !inRoom()) return;
     var s = getLiveStream(), tr = s && s.getAudioTracks()[0]; if (!tr) return;
+    var vt = tx.vid ? s.getVideoTracks()[0] : null;
+    if (tx.vid && !vt) return;                              // video belum punya gambar (metadata belum dimuat): coba lagi 3 detik lagi
     liveTargets().forEach(function (id) {
       var e = liveCalls[id];
+      if (e && e.call && !!e.vid !== !!tx.vid) {            // lagu <-> video berganti: sambungan dibuat ulang karena jumlah track berbeda
+        try { e.call.close(); } catch (x) {} delete liveCalls[id]; e = null;
+      }
       if (e && e.call) {
-        if (e.track !== tr) { try { var sd = e.call.peerConnection.getSenders().filter(function (x) { return !x.track || x.track.kind === 'audio'; })[0]; if (sd) { sd.replaceTrack(tr); e.track = tr; } } catch (x) {} }
+        var sds = []; try { sds = e.call.peerConnection.getSenders(); } catch (x) {}
+        if (e.track !== tr) { try { var sd = sds.filter(function (x) { return !x.track || x.track.kind === 'audio'; })[0]; if (sd) { sd.replaceTrack(tr); e.track = tr; } } catch (x) {} }
+        if (vt && e.vtrack !== vt) { try { var sv = sds.filter(function (x) { return x.track && x.track.kind === 'video'; })[0]; if (sv) { sv.replaceTrack(vt); e.vtrack = vt; } } catch (x) {} }
         return;
       }
       if (e && e.dead && Date.now() - e.dead < 30000) return;
-      var c = g(function () { return peer.call(id, s, { metadata: { ofs: 1, tid: tx.tid }, sdpTransform: opusSdp }); }, null);
+      var c = g(function () { return peer.call(id, s, { metadata: { ofs: 1, tid: tx.tid, vid: tx.vid ? 1 : 0 }, sdpTransform: opusSdp }); }, null);
       if (!c) return;
-      var ent = liveCalls[id] = { call: c, track: tr };
+      var ent = liveCalls[id] = { call: c, track: tr, vtrack: vt, vid: !!tx.vid };
       var dead = function () { if (liveCalls[id] === ent) liveCalls[id] = { dead: Date.now() }; };
       c.on('close', dead); c.on('error', dead);
       setTimeout(function () {
-        try { c.peerConnection.getSenders().forEach(function (sd) { if (sd.track && sd.track.kind === 'audio') { var pr = sd.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}]; pr.encodings[0].maxBitrate = 320000; sd.setParameters(pr); } }); } catch (x) {}
+        try {
+          c.peerConnection.getSenders().forEach(function (sd) {
+            if (!sd.track) return;
+            var pr = sd.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+            if (sd.track.kind === 'audio') pr.encodings[0].maxBitrate = 320000;
+            else if (sd.track.kind === 'video') pr.encodings[0].maxBitrate = 3000000;   // ~3 Mbps: cukup untuk 720p
+            else return;
+            sd.setParameters(pr);
+          });
+        } catch (x) {}
       }, 1500);
       setTimeout(function () { if (liveCalls[id] === ent && !c.open) { try { c.close(); } catch (x) {} } }, 15000);
     });
   }
   function liveVol() { var v = D.getElementById('volume-bar'); return Math.max(0, Math.min(1, (v && +v.value >= 0 ? +v.value : 100) / 100)); }
   function liveElement() {
-    if (!liveEl) { liveEl = D.createElement('audio'); liveEl.id = 'ofs-live-audio'; liveEl.autoplay = true; liveEl.playsInline = true; D.body.appendChild(liveEl); }
+    if (!liveEl) { liveEl = D.createElement('video'); liveEl.id = 'ofs-live-audio'; liveEl.className = 'ln-vid-hide'; liveEl.autoplay = true; liveEl.playsInline = true; D.body.appendChild(liveEl); }
     return liveEl;
   }
-  function stopLiveRx() { if (liveRx) { try { liveRx.close(); } catch (e) {} liveRx = null; } if (liveEl) liveEl.srcObject = null; }
+  function vidUI(on) { g(function () { window.lnOfflineVideo.mountEl(liveEl, on); }); }
+  function stopLiveRx() { if (liveRx) { try { liveRx.close(); } catch (e) {} liveRx = null; } if (liveEl) { vidUI(false); liveEl.srcObject = null; } }
   function onLiveCall(call) {
     var md = call.metadata || {};
     if (!recvOn || typeof md.tid !== 'string' || muted[md.tid]) { try { call.close(); } catch (e) {} return; }
@@ -202,6 +230,8 @@
     call.answer(undefined, { sdpTransform: opusSdp });
     call.on('stream', function (s) {
       var el = liveElement(); el.srcObject = s; el.volume = liveVol();
+      var showV = function () { if (md.vid || s.getVideoTracks().length) { vidUI(true); g(function () { window.lnOfflineVideo.reveal(); }); } };
+      showV(); try { s.addEventListener('addtrack', showV); } catch (e) {}
       var p = el.play(); if (p && p.catch) p.catch(function () { toast('Ketuk layar untuk mendengar siaran'); D.addEventListener('click', function () { el.play(); }, { once: true }); });
       paint();
     });
@@ -214,10 +244,12 @@
     var a = audio(); try { a.pause(); } catch (e) {}
     pauseNative();
     g(function () { if (ytReady && ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); });
-    var track = { id: 'ofs-live-' + d.tid, title: d.meta.name, artist: d.meta.artist || 'Siaran Room', type: 'offline', ofs: true, live: true, thumb: g(function () { return DEFAULT_LOGO; }, '') };
+    g(function () { window.lnOfflineVideo.mount(false); });   // video pemutar lokal disembunyikan; gambar siaran dipasang saat stream tiba
+    var track = { id: 'ofs-live-' + d.tid, title: d.meta.name, artist: d.meta.artist || 'Siaran Room', type: 'offline', ofs: true, live: true, vid: !!d.meta.vid, thumb: g(function () { return DEFAULT_LOGO; }, '') };
     g(function () { currentTrack = track; });
     g(function () { D.getElementById('player-title').textContent = track.title; D.getElementById('player-artist').textContent = track.artist; });
     g(function () { setPlayingUI(true); }); g(function () { updateMediaSession(track); });
+    if (track.vid) { vidUI(!!(liveEl && liveEl.srcObject)); g(function () { window.lnOfflineVideo.reveal(); }); }
     paint();
   }
 
@@ -298,14 +330,14 @@
     } else { a.pause(); g(function () { setPlayingUI(false); }); }
   }
   function playRemote(d, c, atRecv) {
-    var a = audio(), track = { id: 'ofs-' + d.tid, title: d.meta.name, artist: d.meta.artist || 'Siaran Room', type: 'offline', blob: c.blob, ofs: true,
+    var a = audio(), track = { id: 'ofs-' + d.tid, title: d.meta.name, artist: d.meta.artist || 'Siaran Room', type: 'offline', blob: c.blob, ofs: true, vid: !!d.meta.vid,
       thumb: g(function () { return DEFAULT_LOGO; }, '') };
     stopLiveRx(); rx = { tid: d.tid, src: d.src, meta: d.meta, dl: null, pend: null };
     pauseNative(); hold(2600);
     var done = false, fin = function () { if (done) return; done = true; a.removeEventListener('loadedmetadata', fin); settle(d, atRecv); };
     a.addEventListener('loadedmetadata', fin);
     setTimeout(fin, 2500);
-    window.__lnOfsOrigPlay(track, false);
+    window.__lnOfsOrigPlay(track, !!d.meta.vid);
     paint();
   }
   function sendNeed(start) {
@@ -372,10 +404,10 @@
   }
   function validMeta(m) {
     if (!m || typeof m !== 'object') return null;
-    if (m.live === true) return { name: String(m.name || 'Lagu').slice(0, 80), artist: String(m.artist || '').slice(0, 40), size: 0, n: 0, mime: 'audio/mpeg', live: true };
+    if (m.live === true) return { name: String(m.name || 'Lagu').slice(0, 80), artist: String(m.artist || '').slice(0, 40), size: 0, n: 0, mime: 'audio/mpeg', live: true, vid: m.vid === true };
     var size = +m.size, n = +m.n;
     if (+m.cs !== CH || !(size > 0 && size <= MAX) || n !== Math.ceil(size / CH)) return null;
-    return { name: String(m.name || 'Lagu').slice(0, 80), artist: String(m.artist || '').slice(0, 40), size: size, n: n, mime: /^audio\/[\w.+-]+$/.test(m.mime) ? m.mime : 'audio/mpeg' };
+    return { name: String(m.name || 'Lagu').slice(0, 80), artist: String(m.artist || '').slice(0, 40), size: size, n: n, mime: /^(audio|video)\/[\w.+-]+$/.test(m.mime) ? m.mime : 'audio/mpeg', vid: m.vid === true };
   }
 
   // ---------- penerimaan pesan ----------
@@ -506,11 +538,11 @@
     injectCss();
     chip = D.createElement('div'); chip.id = 'ln-ofs';
     panel = D.createElement('div'); panel.className = 'o-pan';
-    if (IS_AND) panel.appendChild(item('ln-ofs-s', 'Siarkan lagu saya', 'Lagu dari tab Offline ikut terdengar di room', function () {
+    if (IS_AND) panel.appendChild(item('ln-ofs-s', 'Siarkan lagu / video saya', 'Lagu & video offline ikut terdengar / terlihat di room', function () {
       sendOn = !sendOn; lsSet(K_SEND, sendOn); if (!sendOn && tx) stopTx(); paint();
       toast(sendOn ? 'Lagu offline kamu akan disiarkan ke room' : 'Siaran lagu offline dimatikan');
     }));
-    panel.appendChild(item('ln-ofs-r', 'Dengarkan siaran', 'Putar lagu yang disiarkan peserta lain', function () {
+    panel.appendChild(item('ln-ofs-r', 'Terima siaran', 'Putar lagu / video yang disiarkan peserta lain', function () {
       recvOn = !recvOn; lsSet(K_RECV, recvOn); paint();
       toast(recvOn ? 'Siaran lagu dari room diterima' : 'Siaran lagu dari room diabaikan (hemat kuota)');
     }));
@@ -528,10 +560,11 @@
     files = files.filter(function (f) { return f.size > 0; });
     if (!files.length) return;
     if (inRoom() && !canCtl()) return toast('Kamu belum punya izin kontrol putar di room ini');
-    var big = files.filter(function (f) { return f.size > MAX; }).length;
+    var isV = function (f) { return /^video\//.test(f.type || ''); };
+    var big = files.filter(function (f) { return f.size > MAX && !isV(f); }).length;
     if (big) toast(big + ' file dilewati (maks 150 MB untuk siaran)');
-    var tracks = files.filter(function (f) { return f.size <= MAX; }).map(function (f, i) {
-      return { id: 'loc-' + Date.now() + '-' + i, title: f.name.replace(/\.[^/.]+$/, ''), artist: 'Lagu Perangkat', type: 'offline', blob: f, thumb: g(function () { return DEFAULT_LOGO; }, '') };
+    var tracks = files.filter(function (f) { return f.size <= MAX || isV(f); }).map(function (f, i) {
+      return { id: 'loc-' + Date.now() + '-' + i, title: f.name.replace(/\.[^/.]+$/, ''), artist: isV(f) ? 'Video Perangkat' : 'Lagu Perangkat', type: 'offline', vid: isV(f), blob: f, thumb: g(function () { return DEFAULT_LOGO; }, '') };
     });
     if (!tracks.length) return;
     try { playTrackFromList(tracks, 0, true); } catch (e) { window.playTrack(tracks[0], true); }
