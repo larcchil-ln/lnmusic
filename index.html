@@ -5142,7 +5142,24 @@
       Object.keys(voiceCalls).forEach(dropVoice); updateVoiceUI();
     }
 
+    // Android APK: arahkan suara (musik + teman) ke speaker luar / headset saat voice menyala, mic tetap aktif.
+    let _roomAud = null;
+    function lnRoomAudio(on) {
+      if (_roomAud === on) return; _roomAud = on;
+      try {
+        const C = window.Capacitor; if (!C || !(C.isNativePlatform && C.isNativePlatform())) return;
+        const P = (C.Plugins && C.Plugins.LnCall) || (C.registerPlugin && C.registerPlugin('LnCall'));
+        if (P && P.roomAudio) Promise.resolve(P.roomAudio({ on })).catch(() => {});
+      } catch (e) {}
+    }
+    try {
+      navigator.mediaDevices?.addEventListener?.('devicechange', () => {   // headset dicabut/dipasang -> atur ulang rute
+        if (_roomAud) { _roomAud = null; lnRoomAudio(true); }
+      });
+    } catch (e) {}
+
     function updateVoiceUI() {
+      lnRoomAudio(!!voiceOn);
       const t = !voiceOn ? 'Voice: Mati' : (voiceMuted ? 'Mic Mute' : 'Mic Aktif');
       document.querySelectorAll('.voice-btn').forEach(b => b.textContent = t);
     }
