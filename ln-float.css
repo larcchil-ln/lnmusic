@@ -1,0 +1,160 @@
+/* LNMusic — tampilan APK "melayang" (OLED hitam + hijau). Dimuat PALING AKHIR; hanya aktif di html.ln-android.
+   - nav bawah berbentuk pil kaca yang mengambang, header atas ikut mengambang
+   - beranda baru: header logo/cari/avatar, hero Trending, Playlist for you, My Library */
+html.ln-android {
+  --a-bg: #000; --a-surface: #0a110d; --a-surface2: #101a14; --a-surface3: #16231b;
+  --a-primary: #22d36a; --a-primary-soft: rgba(34,211,106,.16); --a-muted: #93a59a;
+  --a-nav-h: 92px;
+  --lf-line: rgba(110,255,170,.16); --lf-g: #22d36a; --lf-mint: #5df0a6; --lf-glass: rgba(8,16,11,.74);
+}
+/* Web HP/tablet: hanya variabel beranda; latar & nav web tidak diubah */
+html.lf-on:not(.ln-android) { --lf-line: rgba(110,255,170,.16); --lf-g: #22d36a; --lf-mint: #5df0a6; --lf-glass: rgba(8,16,11,.74); }
+html.ln-android body { background: #000 !important; }
+html.ln-android body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(90% 38% at 100% 0%, rgba(34,211,106,.17), transparent 70%),
+              radial-gradient(70% 34% at 0% 58%, rgba(34,211,106,.07), transparent 70%);
+}
+
+/* ============ NAV BAWAH MELAYANG ============ */
+html.ln-android body #ln-mnav {
+  position: fixed !important; left: 14px !important; right: 14px !important; width: auto !important;
+  bottom: 10px !important; top: auto !important;
+  height: 70px !important; padding: 6px 6px !important; gap: 0 !important;
+  display: flex !important; align-items: center !important;
+  background: var(--lf-glass) !important; border: 1px solid var(--lf-line) !important; border-radius: 30px !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.5) !important; backdrop-filter: blur(22px) saturate(1.5) !important;
+  box-shadow: 0 14px 40px rgba(0,0,0,.75), 0 0 28px rgba(34,211,106,.10), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  z-index: 60 !important;
+}
+html.ln-android body #ln-mnav::before { display: none !important; }
+html.ln-android body #ln-mnav .mnav {
+  flex: 1 1 0; min-width: 0; height: 100%; padding: 0 !important; gap: 2px !important;
+  justify-content: center; align-items: center; font-size: 11px !important; font-weight: 600 !important; color: #8fa297 !important;
+}
+html.ln-android body #ln-mnav .mnav .ic {
+  box-sizing: border-box; width: 42px !important; height: 30px !important; padding: 3px 10px !important; margin: 0 !important;
+  border-radius: 999px !important; background: transparent !important; stroke: currentColor !important; stroke-width: 1.8; fill: none;
+  transition: background .2s ease, stroke .2s ease !important; animation: none !important;
+}
+html.ln-android body #ln-mnav .mnav:is(.on, .text-rose-400, .text-rose-300) { color: var(--lf-g) !important; font-weight: 700 !important; }
+html.ln-android body #ln-mnav .mnav:is(.on, .text-rose-400, .text-rose-300) .ic {
+  width: 46px !important; height: 34px !important; padding: 4px 11px !important;
+  background: rgba(34,211,106,.20) !important; stroke: var(--lf-g) !important; stroke-width: 2;
+  box-shadow: 0 0 18px rgba(34,211,106,.28);
+}
+html.ln-android body #ln-mnav .mnav:is(.on, .text-rose-400, .text-rose-300) .ic :is(circle, rect, path) { fill: none !important; stroke: var(--lf-g) !important; }
+html.ln-android body #ln-mnav #mob-nav-online:is(.on, .text-rose-400, .text-rose-300) .ic path:nth-child(3) { fill: none !important; stroke: var(--lf-g) !important; }
+html.ln-android body #ln-mnav .mnav:active .ic { transform: scale(.88) !important; }
+
+/* mini player ikut melayang di atas nav */
+html.ln-android #ln-mini {
+  bottom: 88px !important; left: 14px !important; right: 14px !important;
+  background: rgba(10,20,14,.88) !important; border: 1px solid var(--lf-line) !important; border-radius: 24px !important;
+  -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important; z-index: 55 !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.7) !important;
+}
+html.ln-android main { padding-bottom: 176px !important; }
+
+/* ============ HEADER ATAS MELAYANG (tab selain beranda) ============ */
+html.ln-android #ln-appbar {
+  position: sticky !important; top: 10px !important; margin: 16px 12px 6px !important;
+  padding: 8px 10px 8px 14px !important; border-radius: 26px !important;
+  background: var(--lf-glass) !important; border: 1px solid var(--lf-line) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.4) !important; backdrop-filter: blur(20px) saturate(1.4) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.6) !important; z-index: 50 !important;
+}
+html.lf-on[data-lf-tab="online"] #ln-appbar { display: none !important; }
+html.ln-android #ln-appbar button { background: rgba(34,211,106,.10) !important; }
+
+/* ============ BERANDA ============ */
+html:not(.lf-on) #lf-explore { display: none !important; }   /* pindah ke desktop: sembunyikan judul 'Jelajahi' */
+html.lf-on #tab-online > .lf-searchbox { display: none !important; }
+html.lf-on.lf-search #tab-online > .lf-searchbox { display: block !important; padding-top: 4px !important; }
+html.lf-on.lf-search #lf-sections, html.lf-on.lf-search #hits-shelves, html.lf-on.lf-search #lf-explore { display: none !important; }
+html.lf-on #hits-shelves .lnh-quick, html.lf-on #hits-shelves .lnh-hero { display: none !important; }
+
+#lf-home { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #f4f7f5; }
+#lf-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 2px 12px; }
+#lf-head .lf-logo { width: 40px; height: 40px; border-radius: 12px; object-fit: contain; }
+#lf-head .lf-act { display: flex; align-items: center; gap: 10px; }
+.lf-ib { width: 42px; height: 42px; border-radius: 999px; border: 0; display: grid; place-items: center; color: #e8f5ee; background: rgba(255,255,255,.07); position: relative; }
+.lf-ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lf-av { width: 44px; height: 44px; border-radius: 999px; border: 2px solid rgba(34,211,106,.55); background: #10241a center/cover no-repeat; position: relative; padding: 0; display: grid; place-items: center; color: #b9f5d0; font-weight: 800; }
+.lf-av::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 99px; background: var(--lf-g); border: 2px solid #000; }
+
+/* hero */
+.lf-hero { position: relative; margin-bottom: 22px; }
+.lf-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; scrollbar-width: none; border-radius: 28px; }
+.lf-track::-webkit-scrollbar { display: none; }
+.lf-card {
+  position: relative; flex: 0 0 100%; scroll-snap-align: center; height: 236px; border-radius: 28px; overflow: hidden; text-align: left;
+  border: 1px solid var(--lf-line); background: linear-gradient(120deg, #06180e 0%, #0b2a19 55%, #07130c 100%); color: inherit; padding: 0;
+}
+.lf-card .lf-img { position: absolute; top: 0; right: 0; bottom: 0; width: 62%; overflow: hidden; }
+.lf-card .lf-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lf-card .lf-img img.yt { transform: scale(1.36); }
+.lf-card .lf-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #07180f 0%, rgba(7,24,15,.55) 38%, rgba(7,24,15,0) 80%), linear-gradient(0deg, rgba(0,0,0,.35), transparent 40%); }
+.lf-body { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 20px 18px; width: 72%; }
+.lf-tag { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: #d6efe2; }
+.lf-tag i { width: 8px; height: 8px; border-radius: 99px; background: var(--lf-mint); box-shadow: 0 0 10px var(--lf-mint); }
+.lf-title { margin: 0; font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lf-sub { font-size: 12.5px; color: #a9c2b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf-btns { display: flex; gap: 8px; margin-top: 6px; }
+.lf-pill { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 16px; border-radius: 999px; border: 0; font: 700 14px "Plus Jakarta Sans", system-ui, sans-serif; }
+.lf-pill svg { width: 18px; height: 18px; }
+.lf-pill.main { background: var(--lf-mint); color: #03210f; }
+.lf-pill.main svg { fill: #03210f; stroke: none; }
+.lf-pill.ghost { background: rgba(255,255,255,.10); color: #eaf6ef; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 13px; padding: 0 14px; }
+.lf-count { position: absolute; top: 14px; right: 14px; z-index: 3; padding: 5px 11px; border-radius: 999px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.10); font-size: 12px; font-weight: 700; color: #e6f3ec; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.lf-skel { height: 236px; border-radius: 28px; background: linear-gradient(110deg, #07130c 30%, #0d2216 50%, #07130c 70%); background-size: 200% 100%; animation: lfSk 1.4s linear infinite; }
+@keyframes lfSk { to { background-position: -200% 0; } }
+
+/* seksi */
+.lf-sh { display: flex; align-items: baseline; justify-content: space-between; margin: 0 2px 12px; }
+.lf-sh h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.lf-sh h3 small { font-size: 15px; font-weight: 500; color: var(--a-muted); margin-left: 6px; }
+.lf-sh button { background: none; border: 0; color: #e6f3ec; font: 600 14px "Plus Jakarta Sans", system-ui, sans-serif; display: inline-flex; align-items: center; gap: 4px; }
+.lf-sh button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lf-rail { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 26px; padding: 0 16px; scroll-snap-type: x proximity; }
+.lf-rail::-webkit-scrollbar { display: none; }
+.lf-pc { flex: 0 0 152px; scroll-snap-align: start; background: none; border: 0; padding: 0; text-align: left; color: inherit; }
+.lf-pc .cv { position: relative; width: 152px; height: 152px; border-radius: 22px; overflow: hidden; background: #0b1a11; border: 1px solid var(--lf-line); }
+.lf-pc .cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lf-pc .cv img.yt { transform: scale(1.36); }
+.lf-pc .cv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.35), transparent 50%); }
+.lf-pc .pb { position: absolute; right: 10px; bottom: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 99px; display: grid; place-items: center; background: rgba(255,255,255,.92); }
+.lf-pc .pb svg { width: 16px; height: 16px; fill: #03210f; stroke: none; margin-left: 2px; }
+.lf-pc b { display: block; margin-top: 10px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf-pc small { display: block; font-size: 12.5px; color: var(--a-muted); margin-top: 2px; }
+
+.lf-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+.lf-chips::-webkit-scrollbar { display: none; }
+.lf-chip { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.05); color: #c9d8cf; font: 600 14px "Plus Jakarta Sans", system-ui, sans-serif; }
+.lf-chip.on { background: var(--lf-mint); border-color: var(--lf-mint); color: #03210f; font-weight: 700; }
+.lf-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 2px; background: none; border: 0; color: inherit; text-align: left; }
+.lf-row .th { flex: none; width: 56px; height: 56px; border-radius: 14px; overflow: hidden; background: #0b1a11; border: 1px solid var(--lf-line); }
+.lf-row .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lf-row .th img.yt { transform: scale(1.36); }
+.lf-row .tx { flex: 1; min-width: 0; }
+.lf-row .tx b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf-row .tx small { display: block; font-size: 13px; color: var(--a-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf-row .mo { flex: none; width: 38px; height: 38px; border-radius: 99px; display: grid; place-items: center; background: rgba(255,255,255,.08); color: #e6f3ec; }
+.lf-row .mo svg { width: 20px; height: 20px; fill: currentColor; }
+.lf-empty { padding: 18px 4px; font-size: 14px; color: var(--a-muted); }
+.lf-h2 { margin: 6px 2px 12px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: #f4f7f5; }
+
+/* Pilihan Lagu Hari Ini (Mix) -> rak geser seperti "Playlist for you" */
+html.lf-on:not(.lf-search) #tab-online .lf-oldhead { display: none !important; }
+.lf-sh .lf-upd { font-size: 12.5px; font-weight: 600; color: var(--a-muted); }
+#lf-mixslot #ln-mixes { margin: 0 0 26px; }
+#lf-mixslot #ln-mixes .mx-grid { display: flex !important; gap: 14px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; scroll-snap-type: x proximity; }
+#lf-mixslot #ln-mixes .mx-grid::-webkit-scrollbar { display: none; }
+#lf-mixslot #ln-mixes .mx-card { flex: 0 0 152px; width: 152px; scroll-snap-align: start; }
+#lf-mixslot #ln-mixes .mx-cover { border-radius: 22px; border: 1px solid var(--lf-line); }
+#lf-mixslot #ln-mixes .mx-tag b { font-size: 24px; }
+#lf-mixslot #ln-mixes .mx-play { width: 38px; height: 38px; background: rgba(255,255,255,.92); }
+#lf-mixslot #ln-mixes .mx-play svg { width: 17px; height: 17px; }
+
+/* Layar pemutar penuh: sisakan ruang di bawah supaya Antrean / Cari Lagu / Chat tidak tertutup mini player & nav melayang */
+html.ln-android #fullscreen-player { padding-bottom: 176px !important; }
