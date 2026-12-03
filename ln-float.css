@@ -72,7 +72,6 @@ html:not(.lf-on) #lf-explore { display: none !important; }   /* pindah ke deskto
 html.lf-on #tab-online > .lf-searchbox { display: none !important; }
 html.lf-on.lf-search #tab-online > .lf-searchbox { display: block !important; padding-top: 4px !important; }
 html.lf-on.lf-search #lf-sections, html.lf-on.lf-search #hits-shelves, html.lf-on.lf-search #lf-explore { display: none !important; }
-html.lf-on #hits-shelves .lnh-quick, html.lf-on #hits-shelves .lnh-hero { display: none !important; }
 
 #lf-home { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #f4f7f5; }
 #lf-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 2px 12px; }

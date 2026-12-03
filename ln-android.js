@@ -85,19 +85,27 @@
     return '<button class="lnh-row" data-l="' + l + '" data-i="' + i + '"><i class="rk">' + (i + 1) + '</i><img src="' + esc(t.thumb || logo()) + '" loading="lazy" alt="" referrerpolicy="no-referrer"><span><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small></span>' + I.play.replace('<svg', '<svg style="fill:#8b8b96;stroke:none"') + '</button>';
   }
 
+  // Beranda HP dipegang ln-float.js (hero + Mix + Library). Di sana hero & chip "quick" lama tidak dibangun sama sekali;
+  // desktop (>= 768px di web) tetap memakai keduanya. Aturannya harus sama dengan ln-float.js.
+  function mobHome() {
+    return document.documentElement.classList.contains('ln-android') ||
+      !!(window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches);
+  }
+
   function render() {
     var box = $('hits-shelves'); if (!box) return;
+    var mob = mobHome();
     var list = curList(), oth = othList(), key = tabKey();
-    var sig = key + '|' + list.slice(0, 25).map(function (t) { return t.id; }).join(',') + '|' + oth.slice(0, 15).map(function (t) { return t.id; }).join(',');
+    var sig = (mob ? 'm' : 'd') + '|' + key + '|' + list.slice(0, 25).map(function (t) { return t.id; }).join(',') + '|' + oth.slice(0, 15).map(function (t) { return t.id; }).join(',');
     if (sig === lastSig && box.querySelector('.lnh')) return;     // tidak ada perubahan -> jangan gambar ulang
     L.cur = list; L.oth = oth;
     if (!list.length) {
-      box.innerHTML = '<div class="lnh">' + quick() + '<div class="lnh-skel"></div><p class="lnh-note">Memuat lagu trending…</p></div>';
+      box.innerHTML = '<div class="lnh">' + (mob ? '' : quick() + '<div class="lnh-skel"></div>') + '<p class="lnh-note">Memuat lagu trending…</p></div>';
       return;
     }
     lastSig = sig;
-    var hero = list.slice(0, 5), h = '<div class="lnh">' + quick();
-    h += '<div class="lnh-hero"><div class="lnh-track no-scrollbar" id="lnh-track">' + hero.map(function (t, i) { return heroCard(t, i, key); }).join('') + '</div>' +
+    var hero = list.slice(0, 5), h = '<div class="lnh">' + (mob ? '' : quick());
+    if (!mob) h += '<div class="lnh-hero"><div class="lnh-track no-scrollbar" id="lnh-track">' + hero.map(function (t, i) { return heroCard(t, i, key); }).join('') + '</div>' +
       '<button class="lnh-nav l" data-nav="-1" aria-label="Sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button class="lnh-nav r" data-nav="1" aria-label="Berikutnya"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="lnh-dots" id="lnh-dots">' + hero.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div></div>';
     var railList = oth.length ? oth : list, railKey = oth.length ? (key === 'id' ? 'west' : 'id') : key, railL = oth.length ? 'oth' : 'cur';
     h += '<section class="lnh-sec"><div class="lnh-sh"><h3>' + (oth.length ? 'Lagi ramai di ' + regionName(railKey) : 'Lagu trending') + '</h3><button class="lnh-more" data-l="' + railL + '">Putar semua</button></div>' +
