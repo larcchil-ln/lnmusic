@@ -195,6 +195,8 @@
   .pb-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#150912}
   .pb-cam video.mir{transform:scaleX(-1)}
   .pb-cnt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7rem;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(255,80,140,.9);pointer-events:none}
+  .pb-shut{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);padding:14px 30px;border:0;border-radius:999px;font-size:1.05rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff5c9a,#ff8a5c);box-shadow:0 6px 24px rgba(255,80,140,.6);z-index:5}
+  .pb-shut:active{transform:translateX(-50%) scale(.95)}
   .pb-cnt.pop{animation:pbPop .9s ease-out}
   @keyframes pbPop{0%{transform:scale(1.8);opacity:0}25%{opacity:1}100%{transform:scale(.9);opacity:.2}}
   .pb-fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}.pb-fl.go{animation:pbFl .6s ease-out}
@@ -240,10 +242,10 @@
     '<div class="pb-card" id="pb-cd"></div>' +
     '<div class="pb-stage" id="pb-stage">' +
       '<div class="pb-pose" id="pb-pose"></div>' +
-      '<div class="pb-cam"><video id="pb-v" autoplay playsinline muted></video><canvas id="pb-ov" width="480" height="640"></canvas><div class="pb-cnt" id="pb-ct"></div><div class="pb-fl" id="pb-fl"></div><div class="pb-msg" id="pb-sm"></div>' +
+      '<div class="pb-cam"><video id="pb-v" autoplay playsinline muted></video><canvas id="pb-ov" width="480" height="640"></canvas><div class="pb-cnt" id="pb-ct"></div><div class="pb-fl" id="pb-fl"></div><div class="pb-msg" id="pb-sm"></div><button class="pb-shut" id="pb-shut" type="button" style="display:none">📸 Jepret</button>' +
       '<div class="pb-rev" id="pb-rev"></div></div>' +
       '<div class="pb-sec" id="pb-accs"><div class="pb-chips" id="pb-acc"></div><div class="pb-adj"><button type="button" data-ad="-">A−</button><button type="button" data-ad="+">A+</button><button type="button" data-ad="0">↺ Reset posisi</button><span id="pb-trk"></span></div></div>' +
-      '<div class="pb-info"><span class="pb-pill" id="pb-me"></span><span class="pb-pill" id="pb-op"></span><button class="pb-flip" id="pb-flip" type="button">🔄 Putar kamera</button></div>' +
+      '<div class="pb-info"><span class="pb-pill" id="pb-me"></span><span class="pb-pill" id="pb-op"></span><button class="pb-flip" id="pb-flip" type="button">🔄 Putar kamera</button><button class="pb-flip" id="pb-man" type="button">🖐 Manual: Mati</button></div>' +
       '<div class="pb-dots" id="pb-dots"></div>' +
     '</div></div>';
   document.body.appendChild(ui);
@@ -307,7 +309,9 @@
     rev.classList.toggle('on', p === 'reveal');
     if (p !== 'count') ct.textContent = '';
     sm.textContent = p === 'cam' ? (S.meReady ? 'Menunggu ' + S.opp.name + ' siap…' : 'Izinkan akses kamera saat diminta') :
-      p === 'shot' ? 'Menunggu foto ' + S.opp.name + '…' : p === 'next' ? 'Bersiap jepretan berikutnya…' : p === 'count' ? 'Lihat kamera dan berpose!' : '';
+      p === 'shot' ? 'Menunggu foto ' + S.opp.name + '…' : p === 'next' ? 'Bersiap jepretan berikutnya…' : p === 'count' ? (S.manual ? 'Berpose dulu, tekan 📸 Jepret kalau sudah siap' : 'Lihat kamera dan berpose!') : '';
+    $('pb-shut').style.display = (p === 'count' && S.manual) ? '' : 'none';
+    $('pb-man').textContent = '🖐 Manual: ' + (S.manual ? 'Hidup' : 'Mati');
     $('pb-me').textContent = '📷 ' + myName() + ' (kamu)';
     const op = $('pb-op'); op.textContent = (S.opReady ? '✓ ' : '… ') + S.opp.name; op.classList.toggle('ok', !!S.opReady);
     const dots = $('pb-dots'), ph = S.photos;
@@ -345,6 +349,13 @@
     else if (a === 'stay') { S.ov = null; render(); } else if (a === 'quit') closeGame(true);
     else if (a === 'save') save(false); else if (a === 'share') save(true);
   });
+  try { S.manual = localStorage.getItem('pbManual') === '1'; } catch (e) { S.manual = false; }
+  $('pb-man').addEventListener('click', () => {
+    S.manual = !S.manual; try { localStorage.setItem('pbManual', S.manual ? '1' : '0'); } catch (e) {}
+    if (S.phase === 'count' && !S.manual) S.cdEnd = performance.now() + CD_PREP + CD_FROM * 1000 + 1000;   // balik ke otomatis -> mulai hitung mundur lagi
+    render();
+  });
+  $('pb-shut').addEventListener('click', () => { if (S.phase === 'count' && S.manual) takePhoto(); });
   $('pb-flip').addEventListener('click', () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; startCamera(true); });
 
   // ---------- aksesoris (topi, kacamata, syal, gitar, boneka) ----------
@@ -426,8 +437,9 @@
   }
   function tryStart() { if (S.phase === 'cam' && S.role === 0 && S.meReady && S.opReady) goRound(0, true); }
   function goRound(r, announce) { if (announce) send({ k: 'go', to: S.opp.id, r }); startRound(r); }
+  const CD_FROM = 5, CD_PREP = 2000;   // jeda siap-siap 2 detik, lalu hitung mundur 5-4-3-2-1
   function startRound(r) {
-    S.r = r; S.phase = 'count'; S.cdEnd = performance.now() + 4000; S.photos[r] = S.photos[r] || {}; render();
+    S.r = r; S.phase = 'count'; S.cdEnd = performance.now() + CD_PREP + CD_FROM * 1000 + 1000; S.photos[r] = S.photos[r] || {}; render();
   }
   function takePhoto() {
     const cv = document.createElement('canvas'); cv.width = CAP_W; cv.height = CAP_H; const g = cv.getContext('2d');
@@ -600,11 +612,12 @@
   // ---------- timer ----------
   setInterval(() => {
     if (!S.open) return; const now = performance.now();
-    if (S.phase === 'count') {
+    if (S.phase === 'count' && S.manual) { $('pb-ct').textContent = ''; }   // mode manual: tunggu tombol jepret
+    else if (S.phase === 'count') {
       const left = S.cdEnd - now, ct = $('pb-ct');
       if (left > 0) {
         const n = Math.ceil((left - 1000) / 1000);
-        if (n >= 1 && n <= 3) { if (ct.textContent !== String(n)) { ct.textContent = n; ct.classList.remove('pop'); void ct.offsetWidth; ct.classList.add('pop'); } }
+        if (n >= 1 && n <= CD_FROM) { if (ct.textContent !== String(n)) { ct.textContent = n; ct.classList.remove('pop'); void ct.offsetWidth; ct.classList.add('pop'); } }
         else if (n < 1) { if (ct.textContent !== '📸') { ct.textContent = '📸'; ct.classList.remove('pop'); void ct.offsetWidth; ct.classList.add('pop'); } }
         else ct.textContent = '';
       } else { ct.textContent = ''; takePhoto(); }
@@ -613,8 +626,8 @@
   setInterval(() => {
     if (!S.open) return; const now = performance.now();
     if (S.phase === 'shot') {
-      if (S.role === 0 && now - S.shotAt > 12000) { const f = S.photos[S.r]; if (f && !f.op) { f.miss = 1; S.miss++; toReveal(); } }
-      else if (S.role === 1 && now - S.shotAt > 25000) finishGame('Koneksi pasanganmu terputus.');
+      if (S.role === 0 && now - S.shotAt > 45000) { const f = S.photos[S.r]; if (f && !f.op) { f.miss = 1; S.miss++; toReveal(); } }
+      else if (S.role === 1 && now - S.shotAt > 60000) finishGame('Koneksi pasanganmu terputus.');
     } else if (S.phase === 'reveal' && now >= S.revEnd) {
       if (S.r + 1 >= S.rounds) finishGame(S.miss ? 'Beberapa foto pasangan tidak masuk, tapi kenangannya tetap manis 💞' : 'Selesai! Semua jepretan sudah masuk 💞');
       else if (S.role === 0) goRound(S.r + 1, true);
