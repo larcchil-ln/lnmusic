@@ -70,7 +70,7 @@
 
   var artCache = {}, artWait = {}, artQ = [], artBusy = 0, artObs = null, byId = {}, npId = null, miniId = null;
   var GEN = /^(unknown|<unknown>|download|downloads|music|musik|0|sdcard|internal|album tidak dikenal|youtube|whatsapp|telegram|audio|media)$/i;
-  function artKey(s) { return s.album && !GEN.test(String(s.album).trim()) ? 'a:' + s.album : 'i:' + s.id; }
+  function artKey(s) { return 'i:' + s.id; }   // cover per lagu: sampul tertanam di file dulu, baru internet kalau memang tidak ada
 
   // ---- Warna mood lagu: mini player & layar Sedang Diputar mengikuti warna dominan cover ----
   var moodCache = {}, moodTok = 0;
@@ -298,7 +298,7 @@
   }
   function rowH(s, i) {
     var on = st.active && String(s.id) === String(st.id);
-    return '<div class="v2-row' + (on ? ' on' : '') + '" data-act="play" data-i="' + i + '" data-sid="' + s.id + '" data-l="' + letterOf(s.title) + '"><span class="v2-art" data-aid="' + s.id + '" style="background:' + tint(s) + '">' + (on ? ic.eq : ic.note) + '</span><span class="v2-ri"><b>' + esc(s.title) + '</b><small>' + esc(s.artist) + (s.album && !GEN.test(String(s.album).trim()) ? ' - ' + esc(s.album) : '') + '</small></span><button class="v2-pl" data-act="qadd" data-i="' + i + '" aria-label="Tambah ke playlist">' + ic.plus + '</button><button class="v2-ib v2-mo" data-act="more" data-i="' + i + '" aria-label="Opsi">' + ic.more + '</button></div>';
+    return '<div class="v2-row' + (on ? ' on' : '') + '" data-act="play" data-i="' + i + '" data-sid="' + s.id + '" data-l="' + letterOf(s.title) + '"><span class="v2-art" data-aid="' + s.id + '" style="background:' + tint(s) + '">' + (on ? ic.eq : ic.note) + '</span><span class="v2-ri"><b>' + esc(s.title) + '</b><small>' + esc(s.artist) + (s.album && !GEN.test(String(s.album).trim()) ? ' - ' + esc(s.album) : '') + '</small></span><button class="v2-ib v2-mo" data-act="more" data-i="' + i + '" aria-label="Opsi">' + ic.more + '</button></div>';
   }
   function head(t, extra) {
     var root = nav.length === 1;

@@ -31,6 +31,7 @@
   var audio = function () { return D.getElementById('html5-audio'); };
   var myId = function () { return g(function () { return peer.id; }, ''); };
   var inRoom = function () { return !!(g(function () { return isRoomConnected; }, false) && myId()); };
+  var roomView = function () { try { var t = document.getElementById('tab-together'), a = document.getElementById('room-active-area'); return !!(inRoom() && t && a && !t.classList.contains('hidden') && !a.classList.contains('hidden') && !document.body.classList.contains('ln-room-min')); } catch (e) { return false; } };   // tombol melayang hanya tampil saat layar room sedang dibuka
   var conns = function () { return g(function () { return connections.filter(function (c) { return c && c.open; }); }, []); };
   var canCtl = function () { return !!g(function () { return canPlayControl(); }, false); };
   var toast = function (m) { try { showToast(m); } catch (e) {} };
@@ -571,7 +572,7 @@
   }
   function paint() {
     buildChip(); if (!chip) return;
-    var show = inRoom(); chip.style.display = show ? 'flex' : 'none';
+    var show = roomView(); chip.style.display = show ? 'flex' : 'none';
     if (!show) { open = false; return; }
     panel.style.display = open ? 'block' : 'none';
     var txt = '';

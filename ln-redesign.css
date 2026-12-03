@@ -280,8 +280,8 @@ html.ln-android #mob-nav-chat, html.ln-android #nav-chat, html.ln-android #tab-c
 #nav-chat .ln-cb { top: -3px; left: auto; right: -3px; }
 
 /* spanduk pesan masuk (saat tab Chat tidak sedang dibuka) */
-#ln-ctoast { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -150%); width: min(92vw, 380px); z-index: 90; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 18px; background: rgba(16, 22, 18, .96); border: 1px solid rgba(34, 211, 106, .38); box-shadow: 0 18px 40px -12px #000; color: #eef4f0; cursor: pointer; text-align: left; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: transform .3s cubic-bezier(.2, .9, .3, 1); }
-#ln-ctoast.on { transform: translate(-50%, 0); }
+#ln-ctoast { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translate(-50%, calc(-100% - 48px - env(safe-area-inset-top, 0px))); opacity: 0; visibility: hidden; pointer-events: none; width: min(92vw, 380px); z-index: 90; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 18px; background: rgba(16, 22, 18, .96); border: 1px solid rgba(34, 211, 106, .38); box-shadow: 0 18px 40px -12px #000; color: #eef4f0; cursor: pointer; text-align: left; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: transform .3s cubic-bezier(.2, .9, .3, 1), opacity .25s ease, visibility 0s linear .3s; }
+#ln-ctoast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; transition: transform .3s cubic-bezier(.2, .9, .3, 1), opacity .25s ease, visibility 0s; }
 #ln-ctoast .a { flex: none; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #1f7a4b, #0d3d24); display: grid; place-items: center; font-weight: 700; overflow: hidden; }
 #ln-ctoast .a img { width: 100%; height: 100%; object-fit: cover; }
 #ln-ctoast .t { min-width: 0; flex: 1; }
