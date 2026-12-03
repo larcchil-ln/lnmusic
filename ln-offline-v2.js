@@ -240,6 +240,7 @@
       '.np-meta{display:flex;align-items:center;gap:12px;margin-top:6px}.np-meta .s{flex:1;min-width:0}.np-meta h2{margin:0;font-size:24px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np-meta p{margin:3px 0 0;color:rgba(255,255,255,.62);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.np-thumb{display:none;flex:none;width:54px;height:54px;border-radius:12px;place-items:center;color:rgba(255,255,255,.85);background:#241f35;box-shadow:0 6px 18px rgba(0,0,0,.5)}.np-thumb svg{width:40%;height:40%}',
       '#ln-v2 .np-fav.on{color:var(--acc)}#ln-v2 .np-fav.on svg{fill:currentColor}',
+      '.np-fmt{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:7px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;background:rgba(34,211,106,.16);color:#6ee7a0}.np-fmt:empty{display:none}',
       '.np-seek{margin-top:16px}.np-seek input{display:block;width:100%;height:4px;margin:8px 0;border-radius:4px;-webkit-appearance:none;appearance:none;outline:none;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}.np-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.12)}.np-seek input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}.np-t{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}',
       '.np-ctl{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}.np-ctl button{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;color:#e8e4f7}',
       '#ln-v2 .np-ctl .big{width:70px;height:70px;background:#fff;color:#14101f;box-shadow:0 10px 30px rgba(0,0,0,.45)}.np-ctl .big svg{width:30px;height:30px}.np-ctl button.on{color:var(--acc)}',
@@ -490,11 +491,19 @@
     } catch (e) { box.scrollTop = Math.max(0, el.offsetTop - box.offsetTop - box.clientHeight / 2); }
   }
 
+  // Label format audio dari ekstensi file (utama) atau mime (cadangan): FLAC, MP3, OPUS, M4A, dst.
+  function lnAudioFmt(ext, mime) {
+    var e = String(ext || '').toLowerCase().replace(/^\./, ''), m = String(mime || '').toLowerCase().split(';')[0].trim();
+    var byExt = { mp3: 'MP3', m4a: 'M4A', aac: 'AAC', flac: 'FLAC', wav: 'WAV', wave: 'WAV', ogg: 'OGG', oga: 'OGG', opus: 'OPUS', wma: 'WMA', amr: 'AMR', '3gp': '3GP', mp4: 'MP4', m4v: 'MP4', webm: 'WEBM', mkv: 'MKV', mov: 'MOV', aiff: 'AIFF', aif: 'AIFF', alac: 'ALAC', ape: 'APE', mid: 'MIDI' };
+    if (byExt[e]) return byExt[e];
+    var byMime = { 'audio/mpeg': 'MP3', 'audio/mp3': 'MP3', 'audio/mp4': 'M4A', 'audio/x-m4a': 'M4A', 'audio/aac': 'AAC', 'audio/flac': 'FLAC', 'audio/x-flac': 'FLAC', 'audio/ogg': 'OGG', 'application/ogg': 'OGG', 'audio/opus': 'OPUS', 'audio/wav': 'WAV', 'audio/x-wav': 'WAV', 'audio/wave': 'WAV', 'audio/vnd.wave': 'WAV', 'audio/x-ms-wma': 'WMA', 'audio/amr': 'AMR', 'audio/3gpp': '3GP', 'audio/webm': 'WEBM', 'video/webm': 'WEBM', 'video/mp4': 'MP4', 'video/x-matroska': 'MKV', 'audio/x-matroska': 'MKA', 'video/quicktime': 'MOV' };
+    return byMime[m] || '';
+  }
   function npEl() { return $('ln-v2-np'); }
   function npShow(on) { npOpen = on; var n = npEl(); if (n) n.classList.toggle('on', on); if (on) npUpdate(); }
   function npUpdate() {
     var n = npEl(); if (!n) return; var c = cur(), f = c && fav.indexOf(sig(c)) >= 0;
-    $('np-t').textContent = st.title || 'Belum ada lagu'; $('np-a').textContent = st.artist || '';
+    $('np-t').textContent = st.title || 'Belum ada lagu'; $('np-a').textContent = st.artist || ''; var fm = $('np-fmt'); if (fm) fm.textContent = c ? lnAudioFmt(c.ext, c.mime) : '';
     if (String(npId) !== String(st.id)) { npId = st.id; var ci = n.querySelector('.np-cover i'); ci.style.background = c ? tint(c) : '#241f35'; ci.classList.remove('has'); var th0 = $('np-thumb'); if (th0) { th0.style.background = ci.style.background; th0.classList.remove('has'); } var bg0 = $('np-bg'); if (bg0) bg0.style.backgroundImage = 'none'; if (c) fetchArt(c, function (u) { if (u && String(npId) === String(c.id)) paintArt(ci, u); }); }
     $('np-fav').classList.toggle('on', !!f); $('np-pp').innerHTML = st.playing ? ic.pause : ic.play;
     $('np-sh').classList.toggle('on', !!st.shuffle); $('np-rp').classList.toggle('on', !!st.repeat);
@@ -578,7 +587,7 @@
     r.innerHTML = '<div id="ln-v2-body"></div>' +
       '<div id="ln-v2-mini" class="v2-mini"><div class="v2-mini-main" data-act="np"><span class="v2-art" id="ln-v2-mart">' + ic.note + '</span><span class="v2-ri"><b id="ln-v2-mt"></b><small id="ln-v2-ma"></small></span></div><button data-act="prev" aria-label="Sebelumnya">' + ic.prev + '</button><button id="ln-v2-mp" data-act="mplay" aria-label="Putar/jeda"></button><button data-act="next" aria-label="Berikutnya">' + ic.next + '</button><i class="v2-bar"><u id="ln-v2-mb"></u></i></div>' +
       '<div id="ln-v2-np"><i class="np-bg" id="np-bg"></i><div class="np-top"><button class="v2-ib" data-act="npx" aria-label="Tutup">' + ic.down + '</button><span>SEDANG DIPUTAR</span><button class="v2-ib" data-act="npcover" aria-label="Cari cover online" title="Cari cover online">' + ic.image + '</button></div><div class="np-cover"><i>' + ic.note + '</i></div><div class="np-lyr" id="np-lyr"></div>' +
-      '<div class="np-meta"><i class="np-thumb" id="np-thumb">' + ic.note + '</i><span class="s"><h2 id="np-t"></h2><p id="np-a"></p></span><button class="v2-ib np-fav" id="np-fav" data-act="nfav" aria-label="Favorit">' + ic.heart + '</button></div>' +
+      '<div class="np-meta"><i class="np-thumb" id="np-thumb">' + ic.note + '</i><span class="s"><h2 id="np-t"></h2><p id="np-a"></p><em class="np-fmt" id="np-fmt"></em></span><button class="v2-ib np-fav" id="np-fav" data-act="nfav" aria-label="Favorit">' + ic.heart + '</button></div>' +
       '<div class="np-seek"><input id="np-seek" type="range" min="0" max="1" value="0"><div class="np-t"><span id="np-p">0:00</span><span id="np-d">0:00</span></div></div>' +
       '<div class="np-ctl"><button id="np-sh" data-act="shuffle" aria-label="Acak">' + ic.shuffle + '</button><button data-act="prev" aria-label="Sebelumnya">' + ic.prev + '</button><button class="big" id="np-pp" data-act="toggle" aria-label="Putar/jeda"></button><button data-act="next" aria-label="Berikutnya">' + ic.next + '</button><button id="np-rp" data-act="repeat" aria-label="Ulangi">' + ic.repeat + '</button></div>' +
       '<div class="np-bot"><button data-act="timer">' + ic.moon + 'Timer</button><button id="np-ly" data-act="lyr">' + ic.note + 'Lirik</button><button data-act="eq">' + ic.eq + 'Equalizer</button><button data-act="queue">' + ic.queue + 'Berikutnya</button></div></div><div id="ln-v2-eq"></div>' +

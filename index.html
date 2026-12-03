@@ -2285,11 +2285,21 @@
         document.getElementById('btn-vis-video').classList.remove('hidden');
         if (fsVisualMode !== 'lyrics') setFullscreenVisual(track.isVideo || isRoomConnected ? 'video' : 'cover');
       } else {
-        badge.textContent = 'OFFLINE';
-        fsBadge.textContent = 'OFFLINE';
+        const lnFmt = (function () {
+          try {
+            if (track.live) return 'OPUS';   // siaran live memakai Opus
+            const b = track.blob || ((offlineTracks.find(o => o.id === track.id) || {}).blob) || null;
+            const nm = (b && b.name) || track.fname || track.title || '';
+            const mm = /\.([a-z0-9]{2,5})$/i.exec(nm);
+            return lnAudioFmt(mm ? mm[1] : '', (b && b.type) || '');
+          } catch (e) { return ''; }
+        })();
+        const lnLbl = lnFmt ? 'OFFLINE · ' + lnFmt : 'OFFLINE';
+        badge.textContent = lnLbl;
+        fsBadge.textContent = lnLbl;
         badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold shrink-0';
         document.getElementById('btn-vis-video').classList.toggle('hidden', !track.vid);
-        if (track.vid) { badge.textContent = 'VIDEO OFFLINE'; fsBadge.textContent = 'VIDEO OFFLINE'; }
+        if (track.vid) { const vl = lnFmt ? 'VIDEO OFFLINE · ' + lnFmt : 'VIDEO OFFLINE'; badge.textContent = vl; fsBadge.textContent = vl; }
         setFullscreenVisual(track.vid ? 'video' : (fsVisualMode === 'lyrics' ? 'lyrics' : 'cover'));
       }
       try { window.lnOfflineVideo && window.lnOfflineVideo.mount(track.type === 'offline' && !!track.vid); } catch (e) {}
@@ -2337,6 +2347,15 @@
       uiStep('renderOnlineTracks', renderOnlineTracks);
       uiStep('renderOfflineTracks', renderOfflineTracks);
       uiStep('renderFullscreenQueue', renderFullscreenQueue);
+    }
+
+    // Label format audio dari ekstensi file (utama) atau mime (cadangan): FLAC, MP3, OPUS, M4A, dst.
+    function lnAudioFmt(ext, mime) {
+      var e = String(ext || '').toLowerCase().replace(/^\./, ''), m = String(mime || '').toLowerCase().split(';')[0].trim();
+      var byExt = { mp3: 'MP3', m4a: 'M4A', aac: 'AAC', flac: 'FLAC', wav: 'WAV', wave: 'WAV', ogg: 'OGG', oga: 'OGG', opus: 'OPUS', wma: 'WMA', amr: 'AMR', '3gp': '3GP', mp4: 'MP4', m4v: 'MP4', webm: 'WEBM', mkv: 'MKV', mov: 'MOV', aiff: 'AIFF', aif: 'AIFF', alac: 'ALAC', ape: 'APE', mid: 'MIDI' };
+      if (byExt[e]) return byExt[e];
+      var byMime = { 'audio/mpeg': 'MP3', 'audio/mp3': 'MP3', 'audio/mp4': 'M4A', 'audio/x-m4a': 'M4A', 'audio/aac': 'AAC', 'audio/flac': 'FLAC', 'audio/x-flac': 'FLAC', 'audio/ogg': 'OGG', 'application/ogg': 'OGG', 'audio/opus': 'OPUS', 'audio/wav': 'WAV', 'audio/x-wav': 'WAV', 'audio/wave': 'WAV', 'audio/vnd.wave': 'WAV', 'audio/x-ms-wma': 'WMA', 'audio/amr': 'AMR', 'audio/3gpp': '3GP', 'audio/webm': 'WEBM', 'video/webm': 'WEBM', 'video/mp4': 'MP4', 'video/x-matroska': 'MKV', 'audio/x-matroska': 'MKA', 'video/quicktime': 'MOV' };
+      return byMime[m] || '';
     }
 
     function togglePlay() {
