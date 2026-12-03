@@ -328,7 +328,7 @@
     D.head.appendChild(st);
   }
 
-  var tapT = 0, lastTap = 0, hideT = 0, dragging = false, buffering = false, sheetOpen = false;
+  var tapT = 0, lastTap = 0, hideT = 0, dragging = false, buffering = false, sheetOpen = false, holdUI = false;
 
   function build() {
     if (ui.root || !D.body) return;
@@ -455,7 +455,7 @@
 
   function fsEl() { return D.fullscreenElement || D.webkitFullscreenElement || null; }
   function toggleFs() {
-    var el = ui.root;
+    var el = D.documentElement;   // bukan #lw: elemen di luar #lw (video call, emote, toast) tetap tampil saat layar penuh
     if (fsEl()) {
       var x = D.exitFullscreen || D.webkitExitFullscreen; if (x) try { x.call(D); } catch (e) {}
       g(function () { screen.orientation.unlock(); });
@@ -481,9 +481,9 @@
   function showUI() {
     if (!ui.root) return;
     ui.root.classList.remove('lw-hide'); clearTimeout(hideT);
-    if (vid && !vid.paused && !sheetOpen && !dragging) hideT = setTimeout(hideUI, 3500);
+    if (vid && !vid.paused && !sheetOpen && !dragging && !holdUI) hideT = setTimeout(hideUI, 3500);
   }
-  function hideUI() { if (vid && !vid.paused && !sheetOpen && !dragging && ui.root) ui.root.classList.add('lw-hide'); }
+  function hideUI() { if (vid && !vid.paused && !sheetOpen && !dragging && !holdUI && ui.root) ui.root.classList.add('lw-hide'); }
 
   function people() {
     var me = myId(), out = [], seen = {};
@@ -601,6 +601,6 @@
     }, 1000);
     return true;
   }
-  window.lnSyncVideo = { open: function () { openUI = true; paint(); showUI(); }, _onMsg: onMsg };
+  window.lnSyncVideo = { open: function () { openUI = true; paint(); showUI(); }, _onMsg: onMsg, showUI: showUI, hold: function (b) { holdUI = !!b; showUI(); } };
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();
