@@ -976,6 +976,9 @@
       <button onclick="openSettingsModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition">
         <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan API &amp; Info
       </button>
+      <button onclick="lnLogout()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-rose-400 hover:bg-white/5 transition" aria-label="Keluar akun">
+        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar akun
+      </button>
     </div>
   </aside>
 
@@ -1002,6 +1005,9 @@
         </button>
         <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-white/5 text-zinc-300" title="Pengaturan">
           <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+        <button onclick="lnLogout()" class="p-2 rounded-xl bg-white/5 text-zinc-300" title="Keluar akun" aria-label="Keluar akun">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
         </button>
       </div>
     </header>
@@ -6766,6 +6772,7 @@
   <script src="./ln-sync-video.js"></script>
   <script src="./ln-watch-plus.js"></script>
   <script src="./ln-push.js"></script>
+  <script src="./ln-auth.js"></script>
   <script src="./ln-float.js"></script>
   <script src="./ln-plusnav.js"></script>
   <script src="./ln-chatpush.js"></script>

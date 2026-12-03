@@ -1,12 +1,12 @@
 /* LNMusic — layar sambutan (onboarding) = OPENING web.
-   - Web HP/tablet saja (desktop tidak ada opening): tampil SETIAP web dibuka / di-refresh. Opening lama (#splash) sudah dihapus.
-   - APK/Android: tetap SEKALI saja saat pertama kali dibuka.
+   - HP/tablet saja (desktop tidak ada opening). Web dan APK sama: tampil SEKALI saja, saat pertama kali dibuka.
+     Opening lama (#splash) sudah dihapus.
    - Di web HP/tablet, tombol "Mulai"/"Lewati" sekalian masuk layar penuh.
    - Bisa digeser kiri/kanan (sentuh atau drag mouse).
    - 4 slide, ganti otomatis tiap ~3,5 dtk (berhenti kalau layar disentuh), bisa digeser manual.
    - Tombol "Lanjut" -> slide berikutnya; di slide terakhir jadi "Mulai". "Lewati" langsung menutup.
    - Buka lagi kapan saja dari console / tombol:  lnShowWelcome()
-   - Reset di APK supaya muncul lagi:  localStorage.removeItem('ln_welcome_v1') */
+   - Reset supaya muncul lagi:  localStorage.removeItem('ln_welcome_v1') */
 (function () {
   'use strict';
   if (window.__lnWelcome) return;
@@ -16,9 +16,9 @@
 
   var APK = false;
   try { APK = document.documentElement.classList.contains('ln-android'); } catch (e) {}
-  // APK: sekali selamanya · web: SELALU tampil setiap dibuka / di-refresh
-  function seen() { if (!APK) return false; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  function mark() { if (!APK) return; try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  // Web dan APK: sekali selamanya (ditandai di localStorage)
+  function seen() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function mark() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
 
   var G = '#22d36a', G2 = '#17a34a';
   function svg(inner) {
@@ -199,7 +199,7 @@
     ['click', 'touchend'].forEach(function (t) { document.addEventListener(t, fire, true); });
   })();
   // Hanya HP/tablet (layar sentuh) dan APK. Desktop tidak menampilkan opening (sama seperti sebelumnya).
-  // Web: setiap refresh · APK: sekali selamanya.
+  // Web dan APK: sekali selamanya.
   var touch = false;
   try { touch = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); } catch (e) {}
   if (touch && !seen()) {

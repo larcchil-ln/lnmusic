@@ -10,6 +10,7 @@
     music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.8M12 18.7v2.8M2.5 12h2.8M18.7 12h2.8M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2"/>',
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
@@ -37,11 +38,12 @@
     s.innerHTML = '<div class="lr-brand"><span id="lr-logo"></span><span>LNMusic</span></div>' +
       '<button type="button" class="lr-sb" data-q="1">' + svg('search') + '<span>Cari</span></button>' + TABS.map(function (t) {
       return '<button type="button" class="lr-sb" data-t="' + t[0] + '">' + svg(t[2]) + '<span>' + t[1] + '</span></button>';
-    }).join('') + '<div class="lr-sb-gap"></div><button type="button" class="lr-sb" data-pf="1">' + svg('user') + '<span>Profil Saya</span></button><button type="button" class="lr-sb" data-set="1">' + svg('gear') + '<span>Pengaturan</span></button>';
+    }).join('') + '<div class="lr-sb-gap"></div><button type="button" class="lr-sb" data-pf="1">' + svg('user') + '<span>Profil Saya</span></button><button type="button" class="lr-sb" data-set="1">' + svg('gear') + '<span>Pengaturan</span></button><button type="button" class="lr-sb" data-out="1">' + svg('out') + '<span>Keluar akun</span></button>';
     s.addEventListener('click', function (e) {
       var b = e.target.closest('.lr-sb'); if (!b) return;
       if (b.dataset.q) { switchTab('online'); setTimeout(function () { var q = $('yt-search-input'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } }, 350); }
       else if (b.dataset.pf) { try { openMyProfile(); } catch (x) {} }
+      else if (b.dataset.out) { try { lnLogout(); } catch (x) {} }
       else if (b.dataset.set) { try { openSettingsModal(); } catch (x) {} } else { switchTab(b.dataset.t); }
     });
     document.body.appendChild(s);
