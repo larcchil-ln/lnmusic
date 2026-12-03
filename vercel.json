@@ -1,4 +1,6 @@
 {
+  "buildCommand": "python3 build/build-web.py",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [
