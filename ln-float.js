@@ -4,8 +4,8 @@
   'use strict';
   var H = document.documentElement;
   if (window.__lnFloat) return;
-  // Aktif di APK, dan di web layar HP/tablet (<= 820px). Desktop tetap memakai beranda trending lama.
-  var mq = window.matchMedia ? window.matchMedia('(max-width: 820px)') : null;
+  // Aktif di APK, dan di web layar HP (< 768px, sama dengan breakpoint layout mobile web). Layar lebar tetap memakai beranda trending lama.
+  var mq = window.matchMedia ? window.matchMedia('(max-width: 767.98px)') : null;
   var isApk = H.classList.contains('ln-android');
   function wanted() { return isApk || !!(mq && mq.matches); }
   if (!isApk && !mq) return;
@@ -104,7 +104,15 @@
   }
 
   function render(force) {
-    if (!wanted()) { var oh = $('lf-home'); if (oh) { oh.innerHTML = ''; S.sig = ''; } return; }
+    if (!wanted()) {
+      var oh = $('lf-home');
+      if (oh) {
+        var mx0 = $('ln-mixes'), gr0 = $('online-tracks-grid');   // selamatkan rak Mix (jangan ikut terhapus)
+        if (mx0 && gr0 && gr0.parentNode && oh.contains(mx0)) gr0.parentNode.insertBefore(mx0, gr0);
+        oh.innerHTML = ''; S.sig = '';
+      }
+      return;
+    }
     var home = ensure(); if (!home) return;
     var hl = heroList(), p = pls(), o = offs();
     var sig = [hl.map(function (t) { return t.id; }).join(','),
