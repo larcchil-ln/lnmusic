@@ -125,19 +125,32 @@
   .lw-logo small{font-size:.58rem;letter-spacing:.28em;font-weight:700;color:#b8c3f5}
   .lw-main{flex:1;min-height:0;width:min(100%,560px);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:0 10px}
   .lw-row{display:flex;justify-content:space-between;gap:8px}
-  .lw-pc{--d:#222;position:relative;flex:1;max-width:49%;display:flex;align-items:center;gap:9px;padding:7px 8px 7px 8px;border-radius:20px;background:rgba(255,255,255,.09);border:1.5px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);transition:border-color .25s,box-shadow .25s,background .25s,transform .2s}
-  .lw-pc.off{visibility:hidden}.lw-pc.gone{opacity:.4}
-  .lw-pc.cur{border-color:var(--c);background:rgba(255,255,255,.16);box-shadow:0 0 0 1px var(--c),0 8px 26px -6px var(--c);transform:translateY(-2px)}
-  .lw-pc.tg{border-color:#ff8fd0;box-shadow:0 0 0 2px #ff8fd0,0 0 18px -2px #ff5aa8}.lw-pc.me{cursor:default}.lw-pc:not(.me){cursor:pointer}
   .lw-av{flex:none;width:42px;height:42px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:800;color:#fff;border:2.5px solid #fff;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.3)}.lw-av img{width:100%;height:100%;object-fit:cover}
-  .lw-pc .t{min-width:0;flex:1}.lw-pc b{display:block;font-size:.8rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lw-bar{height:6px;border-radius:9px;background:rgba(0,0,0,.3);margin:4px 0 2px;overflow:hidden}.lw-bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--l),var(--c));transition:width .45s}
-  .lw-pc small{font-size:.66rem;font-weight:800;color:#cfd8ff}
-  .lw-pd{position:relative;flex:none}
-  .lw-md{width:36px;height:36px;border-radius:11px;background:radial-gradient(circle at 30% 25%,var(--l),var(--c) 62%,var(--d));display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;box-shadow:0 3px 0 var(--d),inset 0 1px 0 rgba(255,255,255,.55);opacity:.95}
-  .lw-md i,.lw-dice i{border-radius:50%}.lw-md i.on,.lw-dice i.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.45)}.lw-md.roll{animation:lwr .8s}
-  .lw-pc.cur .lw-md{opacity:1;box-shadow:0 0 0 2px #fff,0 0 14px 2px var(--c),0 3px 0 var(--d)}
-  .lw-bw{position:relative;width:min(100%,max(240px,calc(100dvh - 450px)));aspect-ratio:1;margin:0 auto;border-radius:12px;padding:0;box-shadow:0 0 0 3px #f2c25b,0 0 0 8px #0c2a7a,0 24px 50px -10px rgba(0,0,0,.75);overflow:hidden;background:#fff}
+  .lw-pc{position:relative;display:flex;gap:7px;max-width:50%;transition:opacity .25s}
+  #lw-p0,#lw-p1{flex-direction:column}#lw-p3,#lw-p2{flex-direction:column-reverse}
+  #lw-p1,#lw-p2{align-items:flex-end}#lw-p0,#lw-p3{align-items:flex-start}
+  .lw-pc.off{visibility:hidden}.lw-pc.gone{opacity:.4}
+  .lw-nm{display:flex;align-items:center;gap:7px;padding:4px 11px 4px 4px;border-radius:999px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);transition:border-color .25s,box-shadow .25s,background .25s}
+  .lw-pc:not(.me) .lw-nm{cursor:pointer}
+  .lw-pc.cur .lw-nm{border-color:var(--c);background:rgba(255,255,255,.18);box-shadow:0 0 0 1px var(--c),0 6px 20px -6px var(--c)}
+  .lw-pc.tg .lw-nm{border-color:#ff8fd0;box-shadow:0 0 0 2px #ff8fd0,0 0 16px -2px #ff5aa8}
+  .lw-nm .lw-av{width:32px;height:32px;border-width:2px;font-size:.8rem}.lw-nm .t{width:62px;min-width:0}
+  .lw-nm b{display:block;font-size:.76rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-nm small{font-size:.66rem;font-weight:800;color:#cfd8ff}
+  .lw-dp{position:relative;display:flex;align-items:stretch;border-radius:16px;border:3px solid #f2c94c;background:#1b3f9a;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 8px 16px -4px rgba(0,0,0,.55);transition:transform .2s,box-shadow .25s}
+  .lw-pn{flex:none;width:38px;display:grid;place-items:center;border-radius:12px 0 0 12px;background:linear-gradient(135deg,var(--c),var(--d));padding:3px 3px}.lw-pn svg{width:100%;height:auto;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+  .lw-dt{display:grid;place-items:center;padding:6px;border-radius:12px;background:linear-gradient(#ffd9d9,#e7a2a2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);margin-left:-2px}
+  .lw-md{width:46px;height:46px;border-radius:11px;background:linear-gradient(#fdfdfd,#c2c2c2);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 2px 0 #7a7a7a;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px}
+  .lw-md i{border-radius:50%}.lw-md i.on{background:#111;box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}.lw-md.roll{animation:lwr .8s}@keyframes lwr{0%{transform:rotate(0)}100%{transform:rotate(540deg)}}
+  .lw-pc.me .lw-dp{cursor:pointer}.lw-pc.cur .lw-dp{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 22px 4px rgba(255,214,90,.85)}
+  .lw-dp.can{animation:lwg .9s ease-in-out infinite}@keyframes lwg{50%{transform:scale(1.08)}}
+  .lw-dp.can::after{content:"GO";position:absolute;top:-10px;right:-6px;padding:1px 11px;border-radius:99px;background:linear-gradient(#ff8fd0,#e5469a);font-size:.68rem;font-weight:900;letter-spacing:.08em;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35);pointer-events:none}
+  .lw-pc .lw-em{animation-name:lwem2}.lw-pc .lw-em::after{left:22px;right:auto;transform:rotate(45deg)}
+  #lw-p0 .lw-em,#lw-p3 .lw-em{left:0;right:auto}#lw-p1 .lw-em,#lw-p2 .lw-em{left:auto;right:0}#lw-p1 .lw-em::after,#lw-p2 .lw-em::after{left:auto;right:22px}
+  .lw-cp{margin:0 0 6px}.lw-cp small{display:block;margin-bottom:9px;font-size:.74rem;font-weight:800;color:#cfd8ff}.lw-cp div{display:flex;justify-content:center;gap:12px}
+  .lw-cs{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 28%,var(--l),var(--c) 60%,var(--d));color:#fff;font-weight:900;font-size:1.1rem;box-shadow:0 5px 0 var(--d),0 8px 16px rgba(0,0,0,.4);transition:transform .15s}
+  .lw-cs.me{transform:scale(1.14);box-shadow:0 0 0 4px rgba(255,255,255,.5),0 5px 0 var(--d)}.lw-cs.tk{opacity:.4}.lw-cs:active:not(:disabled){transform:scale(.92)}
+  .lw-bw{position:relative;width:min(100%,max(240px,calc(100dvh - 410px)));aspect-ratio:1;margin:0 auto;border-radius:12px;padding:0;box-shadow:0 0 0 3px #f2c25b,0 0 0 8px #0c2a7a,0 24px 50px -10px rgba(0,0,0,.75);overflow:hidden;background:#fff}
   .lw-bw>svg{position:absolute;inset:0;width:100%;height:100%;display:block}#lw-tk{position:absolute;inset:0}
   .lw-t{position:absolute;width:7.8%;aspect-ratio:40/54;transform:translate(-50%,-83%) scale(var(--k,1));transform-origin:50% 83%;transition:left .17s linear,top .17s linear,transform .2s;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
   .lw-t svg{display:block;width:100%;height:100%;overflow:visible}
@@ -147,11 +160,6 @@
   .lw-t.hop{animation:lwh .17s}@keyframes lwh{50%{margin-top:-4.2%}}
   .lw-foot{width:min(100%,560px);display:flex;flex-direction:column;align-items:center;gap:7px;padding:2px 10px max(10px,env(safe-area-inset-bottom))}
   .lw-cap{--c:#2f7bff;min-height:1.5em;padding:4px 16px;border-radius:999px;font-size:.84rem;font-weight:800;text-align:center;color:#fff;background:var(--c);box-shadow:0 4px 14px -4px var(--c);text-shadow:0 1px 2px rgba(0,0,0,.35);transition:background .25s}.lw-cap:empty{visibility:hidden}
-  .lw-dw{position:relative;display:grid;place-items:center;min-height:86px}
-  .lw-dice{--c:#2f7bff;--l:#9cc4ff;--d:#0f3f9e;width:74px;height:74px;border-radius:22px;border:0;background:radial-gradient(circle at 30% 25%,var(--l),var(--c) 62%,var(--d));display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13px;box-shadow:0 6px 0 var(--d),0 14px 24px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.55);position:relative;opacity:.95}
-  .lw-dice.can{opacity:1;animation:lwg .9s ease-in-out infinite}@keyframes lwg{50%{transform:scale(1.1);box-shadow:0 6px 0 var(--d),0 0 30px 10px var(--c),inset 0 2px 0 rgba(255,255,255,.55)}}
-  .lw-dice.can::after{content:"GO";position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);padding:2px 14px;border-radius:99px;background:linear-gradient(#ff8fd0,#e5469a);font-size:.7rem;font-weight:900;letter-spacing:.08em;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35)}
-  .lw-dice.roll{animation:lwr .8s}@keyframes lwr{0%{transform:rotate(0)}100%{transform:rotate(540deg)}}
   .lw-er{display:flex;align-items:center;gap:8px;width:100%}
   #lw-tg{flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:.72rem;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #lw-tg.on{background:linear-gradient(#ff8fd0,#e5469a);border-color:transparent}
@@ -161,7 +169,6 @@
   .lw-em::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:3px}
   .lw-em small{font-size:.64rem;font-weight:800;opacity:.75}.lw-em.me{background:linear-gradient(#ffe9a0,#ffc93c)}.lw-em.to{background:linear-gradient(#ff9bd0,#ff5aa8);color:#fff}
   @keyframes lwem{0%{opacity:0;transform:translate(-50%,10px) scale(.5)}12%{opacity:1;transform:translate(-50%,0) scale(1.12)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-18px)}}
-  .lw-pd .lw-em{left:auto;right:-2px;animation-name:lwem2}.lw-pd .lw-em::after{left:auto;right:16px;transform:rotate(45deg)}
   @keyframes lwem2{0%{opacity:0;transform:translateY(10px) scale(.5)}12%{opacity:1;transform:translateY(0) scale(1.12)}20%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
   .lw-ov{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,10,40,.6);backdrop-filter:blur(8px)}.lw-ov.on{display:flex}
   .lw-box{width:min(350px,90%);padding:22px 18px;border-radius:28px;text-align:center;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);box-shadow:0 30px 70px -16px rgba(0,0,0,.8)}
@@ -182,23 +189,24 @@
   // ---------- kerangka UI ----------
   const ui = document.createElement('div');
   ui.id = 'lw';
-  const pc = ci => '<div class="lw-pc off" id="lw-p' + ci + '" data-ci="' + ci + '" style="--c:' + CL[ci].c + ';--l:' + CL[ci].l + ';--d:' + CL[ci].d + '"><span class="lw-av"></span><div class="t"><b></b><div class="lw-bar"><i></i></div><small>0%</small></div><div class="lw-pd"><div class="lw-md">' + faceHTML(1) + '</div></div></div>';
+  const pc = ci => '<div class="lw-pc off" id="lw-p' + ci + '" data-ci="' + ci + '" style="--c:' + CL[ci].c + ';--l:' + CL[ci].l + ';--d:' + CL[ci].d + '"><div class="lw-nm"><span class="lw-av"></span><div class="t"><b></b><div class="lw-bar"><i></i></div></div><small>0%</small></div>' +
+    '<div class="lw-dp"><span class="lw-pn">' + tokSVG(ci) + '</span><span class="lw-dt"><span class="lw-md">' + faceHTML(1) + '</span></span></div></div>';
   ui.innerHTML =
     '<div class="lw-glow a"></div><div class="lw-glow b"></div>' +
     '<div class="lw-top"><button class="lw-ib" id="lw-x" type="button">⟵ Keluar</button><div class="lw-logo"><b>LUDOW</b><small>CLASSIC MODE</small></div><button class="lw-ib" id="lw-snd" type="button" aria-label="Suara">🔊</button></div>' +
     '<div class="lw-main"><div class="lw-row">' + pc(0) + pc(1) + '</div>' +
     '<div class="lw-bw">' + boardSVG() + '<div id="lw-tk"></div></div>' +
     '<div class="lw-row">' + pc(3) + pc(2) + '</div></div>' +
-    '<div class="lw-foot"><div class="lw-cap" id="lw-cap"></div><div class="lw-dw" id="lw-dw"><button class="lw-dice" id="lw-dice" type="button" aria-label="Lempar dadu">' + faceHTML(1) + '</button></div>' +
+    '<div class="lw-foot"><div class="lw-cap" id="lw-cap"></div>' +
     '<div class="lw-er"><button id="lw-tg" type="button">Emote: Semua</button><div class="lw-rx" id="lw-rx">' + EMOS.map(e => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div></div></div>' +
     '<div class="lw-ov" id="lw-ov"></div>';
   document.body.appendChild(ui);
-  const dice = $('lw-dice'), tk = $('lw-tk'), ov = $('lw-ov');
-  const setFace = v => { dice.innerHTML = faceHTML(v); S.v = v; };
+  const tk = $('lw-tk'), ov = $('lw-ov');
+  const setFace = v => { S.v = v; document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(v); }); };
   // dadu tiap pemain: mini di kartunya; dadu besar di bawah milik kita sendiri
   function faceTo(p, v) {
     p.face = v; const m = document.querySelector('#lw-p' + p.ci + ' .lw-md'); if (m) m.innerHTML = faceHTML(v);
-    if (p.id === myId()) dice.innerHTML = faceHTML(v); S.v = v;
+    S.v = v;
   }
 
   // ---------- avatar ----------
@@ -220,14 +228,15 @@
       el.querySelector('.lw-bar i').style.width = v + '%'; el.querySelector('small').textContent = v + '%';
     }
     const mp = S.players.find(x => x.id === myId());
-    if (mp && mp.ci != null) { const k = CL[mp.ci]; dice.style.setProperty('--c', k.c); dice.style.setProperty('--l', k.l); dice.style.setProperty('--d', k.d); }
+    ui.querySelectorAll('.lw-row').forEach(r => { r.style.display = r.querySelector('.lw-pc:not(.off)') ? '' : 'none'; });
     const tp = S.target && S.players.find(x => x.id === S.target && !x.left), tg = $('lw-tg');
     if (S.target && !tp) S.target = '';
     const tt = tp ? 'Emote → ' + tp.n : 'Emote: Semua'; if (tg.textContent !== tt) tg.textContent = tt; tg.classList.toggle('on', !!tp);
   }
   function renderFoot() {
     const p = cur(), mine = myTurn(), can = mine && S.stage === 'roll' && !S.busy && !S.q.length;
-    dice.classList.toggle('can', can);
+    document.querySelectorAll('#lw .lw-dp.can').forEach(d => d.classList.remove('can'));
+    if (can) { const mp = S.players.find(x => x.id === myId()), d = mp && document.querySelector('#lw-p' + mp.ci + ' .lw-dp'); if (d) d.classList.add('can'); }
     let t = '';
     if (inGame() && p) {
       if (S.msg) t = S.msg;
@@ -241,8 +250,16 @@
   const btn = (a, label, alt, dis) => '<button type="button" class="lw-btn' + (alt ? ' alt' : '') + '" data-a="' + a + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
   function slotsHTML(pl) {
     const cs = SEATS[Math.max(2, pl.length)] || SEATS[2]; let h = '<div class="lw-sl">';
-    for (let i = 0; i < MAXP; i++) { const p = pl[i]; h += p ? '<div class="lw-s">' + avOf(p.id, p.n, '#5b8cff') + '<span>' + esc(p.n) + (p.id === S.host ? ' 👑' : '') + '</span></div>' : '<div class="lw-s e">Menunggu pemain…</div>'; }
+    for (let i = 0; i < MAXP; i++) { const p = pl[i]; h += p ? '<div class="lw-s">' + avOf(p.id, p.n, p.ci != null && CL[p.ci] ? CL[p.ci].c : '#5b8cff') + '<span>' + esc(p.n) + (p.id === S.host ? ' 👑' : '') + '</span></div>' : '<div class="lw-s e">Menunggu pemain…</div>'; }
     return h + '</div>';
+  }
+  function colorsHTML() {
+    let h = '<div class="lw-cp"><small>Pilih warnamu</small><div>';
+    for (let c = 0; c < 4; c++) {
+      const t = S.players.find(x => x.ci === c), mine = !!t && t.id === myId(), k = CL[c];
+      h += '<button type="button" class="lw-cs' + (mine ? ' me' : t ? ' tk' : '') + '" data-c="' + c + '" aria-label="' + k.n + '" style="--c:' + k.c + ';--l:' + k.l + ';--d:' + k.d + '"' + (t && !mine ? ' disabled' : '') + '>' + (mine ? '✓' : t ? esc(t.n.charAt(0).toUpperCase()) : '') + '</button>';
+    }
+    return h + '</div></div>';
   }
   function renderOv() {
     let h = '', n = peerOpen().length;
@@ -253,7 +270,7 @@
         (n ? '' : '<p>Belum ada teman lain di room ini.</p>') + btn('mk', 'Buat game', 0, !n) + btn('close', 'Tutup', 1) + '</div>';
     } else if (S.phase === 'lobby') {
       const host = S.host === myId();
-      h = '<div class="lw-box"><h3>Lobi LUDOW</h3><p>' + (host ? 'Mulai kalau teman sudah masuk (min. 2 pemain).' : 'Menunggu host memulai…') + '</p>' + slotsHTML(S.players) +
+      h = '<div class="lw-box"><h3>Lobi LUDOW</h3><p>' + (host ? 'Mulai kalau teman sudah masuk (min. 2 pemain).' : 'Menunggu host memulai…') + '</p>' + slotsHTML(S.players) + colorsHTML() +
         (host ? btn('go', 'Mulai (' + S.players.length + '/4)', 0, S.players.length < 2) + btn('cancel', 'Batalkan', 1) : btn('cancel', 'Keluar', 1)) + '</div>';
     } else if (S.phase === 'end') {
       const rk = S.players.slice().sort((a, b) => (b === S.winner) - (a === S.winner) || pct(b) - pct(a));
@@ -297,11 +314,10 @@
     S.stage = 'roll'; S.legal = []; S.idleAt = performance.now(); if (myTurn()) SFX.turn();
   }
   async function rollAnim(v, tok) {
-    const p = cur(), md = document.querySelector('#lw-p' + p.ci + ' .lw-md'), mine = p.id === myId();
-    SFX.roll(); dice.classList.remove('can', 'roll'); if (md) { md.classList.remove('roll'); void md.offsetWidth; md.classList.add('roll'); }
-    if (mine) { void dice.offsetWidth; dice.classList.add('roll'); }
+    const p = cur(), md = document.querySelector('#lw-p' + p.ci + ' .lw-md'), dp = document.querySelector('#lw-p' + p.ci + ' .lw-dp');
+    SFX.roll(); if (dp) dp.classList.remove('can'); if (md) { md.classList.remove('roll'); void md.offsetWidth; md.classList.add('roll'); }
     const t0 = performance.now(); while (performance.now() - t0 < 800) { faceTo(p, 1 + rint(6)); await sleep(80); if (S.tok !== tok) return; }
-    faceTo(p, v); await sleep(120); dice.classList.remove('roll'); if (md) md.classList.remove('roll');
+    faceTo(p, v); await sleep(120); if (md) md.classList.remove('roll');
   }
   async function doRoll(a, tok) {
     const p = cur(); if (!p || p.id !== a.id || S.stage !== 'roll') return;
@@ -371,24 +387,35 @@
   // ---------- lobi ----------
   function resetGame() { S.tok++; S.q = []; S.busy = false; S.done = {}; S.players = []; S.turn = 0; S.winner = null; S.msg = ''; S.gid = ''; S.host = ''; S.ov = null; S.target = ''; S.stage = 'roll'; S.legal = []; clearTokens(); setFace(1); }
   function makeLobby() {
-    resetGame(); S.phase = 'lobby'; S.gid = uid(); S.host = myId(); S.players = [{ id: myId(), n: myName() }]; S.invite = null; S.lastLob = performance.now();
+    resetGame(); S.phase = 'lobby'; S.gid = uid(); S.host = myId(); S.players = [{ id: myId(), n: myName(), ci: 0 }]; S.invite = null; S.lastLob = performance.now();
     sendLob(); render();
   }
-  function sendLob() { send({ k: 'lob', gid: S.gid, n: myName(), pl: S.players.map(p => ({ id: p.id, n: p.n })) }); }
+  function sendLob() { send({ k: 'lob', gid: S.gid, n: myName(), pl: S.players.map(p => ({ id: p.id, n: p.n, ci: p.ci })) }); }
+  const freeColor = () => [0, 2, 1, 3].find(c => !S.players.some(p => p.ci === c));
+  const okCi = c => Number.isInteger(c) && c >= 0 && c < 4 ? c : null;
+  function pickColor(c) {
+    if (S.phase !== 'lobby') return; const me = S.players.find(x => x.id === myId()); if (!me || me.ci === c) return;
+    if (S.players.some(x => x.ci === c && x !== me)) { toast('Warna itu sudah dipakai'); return; }
+    me.ci = c; if (S.host === myId()) sendLob(); else send({ k: 'col', gid: S.gid, ci: c }); SFX.pop(); render();
+  }
   function joinGame() {
     const iv = S.invite; if (!iv) return;
-    resetGame(); S.phase = 'lobby'; S.gid = iv.gid; S.host = iv.host; S.players = iv.pl.map(p => ({ id: p.id, n: p.n })); S.lastLob = performance.now(); S.invite = null;
+    resetGame(); S.phase = 'lobby'; S.gid = iv.gid; S.host = iv.host; S.players = iv.pl.map(p => ({ id: p.id, n: p.n, ci: p.ci })); S.lastLob = performance.now(); S.invite = null;
     send({ k: 'join', gid: S.gid, n: myName() }); S.open = true; ui.classList.add('on'); render();
   }
   function startGame() {
     if (S.phase !== 'lobby' || S.host !== myId() || S.players.length < 2) return;
     const first = rint(S.players.length);
-    send({ k: 'start', gid: S.gid, first, pl: S.players.map(p => ({ id: p.id, n: p.n })) }); begin(S.players, first);
+    const pl = S.players.map(p => ({ id: p.id, n: p.n, ci: p.ci }));
+    send({ k: 'start', gid: S.gid, first, pl }); begin(pl, first);
   }
   function begin(pl, first) {
-    S.tok++; S.q = []; S.busy = false; S.done = {}; const cs = SEATS[Math.min(4, Math.max(2, pl.length))];
-    S.players = pl.map((p, i) => ({ id: p.id, n: String(p.n).slice(0, 14), ci: cs[i], tk: [-1, -1, -1, -1], vis: [-1, -1, -1, -1], six: 0, left: false }));
-    S.turn = first | 0; S.phase = 'play'; S.winner = null; S.msg = ''; S.stage = 'roll'; S.legal = []; S.startAt = performance.now(); S.idleAt = S.startAt; S.seen = {};
+    S.tok++; S.q = []; S.busy = false; S.done = {};
+    const used = new Set(), arr = pl.map(p => { const c = okCi(p.ci); if (c != null && !used.has(c)) { used.add(c); return { id: p.id, n: p.n, ci: c }; } return { id: p.id, n: p.n, ci: null }; });
+    const free = [0, 2, 1, 3].filter(c => !used.has(c)); arr.forEach(p => { if (p.ci == null) p.ci = free.shift(); });
+    const fid = (pl[first | 0] || pl[0]).id; arr.sort((a, b) => a.ci - b.ci);   // urutan giliran = searah jarum jam
+    S.players = arr.map(p => ({ id: p.id, n: String(p.n).slice(0, 14), ci: p.ci, tk: [-1, -1, -1, -1], vis: [-1, -1, -1, -1], six: 0, left: false }));
+    S.turn = Math.max(0, S.players.findIndex(p => p.id === fid)); S.phase = 'play'; S.winner = null; S.msg = ''; S.stage = 'roll'; S.legal = []; S.startAt = performance.now(); S.idleAt = S.startAt; S.seen = {};
     setFace(1); document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(1); }); buildTokens(); render(); if (myTurn()) SFX.turn(); else SFX.pop();
   }
 
@@ -414,13 +441,14 @@
 
   // ---------- interaksi ----------
   ov.addEventListener('click', e => {
+    const cb = e.target.closest('[data-c]'); if (cb) { if (!cb.disabled) pickColor(+cb.dataset.c); return; }
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
     if (a === 'mk') makeLobby(); else if (a === 'go') startGame(); else if (a === 'join') joinGame();
     else if (a === 'cancel' || a === 'quit') { if (inGame()) closeGame(true); else { send({ k: S.host === myId() ? 'cx' : 'lv', gid: S.gid }); S.phase = 'idle'; resetGame(); render(); } }
     else if (a === 'stay') { S.ov = null; render(); }
     else if (a === 'close') { S.invite = null; closeGame(true); }
   });
-  dice.addEventListener('click', roll);
+  ui.querySelectorAll('.lw-dp').forEach(d => d.addEventListener('click', e => { e.stopPropagation(); const el = d.closest('.lw-pc'), p = S.players.find(x => x.ci === +el.dataset.ci); if (p && p.id === myId()) roll(); }));
   tk.addEventListener('click', e => { const t = e.target.closest('.lw-t'); if (t && +t.dataset.p === S.turn) pick(+t.dataset.i); });
   $('lw-x').addEventListener('click', () => closeGame(false));
   $('lw-snd').addEventListener('click', () => { S.snd = !S.snd; try { localStorage.setItem('ln_lw_snd', S.snd ? '1' : '0'); } catch (e) {} renderFoot(); if (S.snd) SFX.pop(); });
@@ -431,15 +459,15 @@
     const to = S.target || ''; send({ k: 'emo', gid: S.gid, e: b.dataset.e, to }); showEmo(myId(), b.dataset.e, to);
   });
   // ketuk kartu lawan = pilih target emote (ketuk lagi / tombol target = kirim ke semua)
-  ui.querySelectorAll('.lw-pc').forEach(el => el.addEventListener('click', () => {
-    if (!inGame()) return; const p = S.players.find(x => x.ci === +el.dataset.ci); if (!p || p.id === myId() || p.left) return;
+  ui.querySelectorAll('.lw-pc .lw-nm').forEach(nm => nm.addEventListener('click', () => {
+    const el = nm.closest('.lw-pc'); if (!inGame()) return; const p = S.players.find(x => x.ci === +el.dataset.ci); if (!p || p.id === myId() || p.left) return;
     S.target = S.target === p.id ? '' : p.id; renderPanels(); SFX.pop();
   }));
   $('lw-tg').addEventListener('click', () => { S.target = ''; renderPanels(); });
-  // emote muncul di atas dadu pengirim (dadu besar kalau dari kita, dadu mini di kartu kalau dari lawan)
+  // emote muncul tepat di atas dadu pengirim (dadu kita sendiri atau dadu lawan)
   function showEmo(id, emo, to) {
     const p = S.players.find(x => x.id === id); if (!p) return;
-    const host = id === myId() ? $('lw-dw') : document.querySelector('#lw-p' + p.ci + ' .lw-pd'); if (!host) return;
+    const host = document.querySelector('#lw-p' + p.ci + ' .lw-dp'); if (!host) return;
     const tp = to && S.players.find(x => x.id === to), forMe = to === myId(), s = document.createElement('div');
     s.className = 'lw-em' + (id === myId() ? ' me' : '') + (forMe ? ' to' : '');
     s.innerHTML = '<span>' + emo + '</span>' + (tp ? '<small>→ ' + (forMe ? 'kamu' : esc(tp.n)) + '</small>' : '');
@@ -451,9 +479,9 @@
   window.lnLudowRecv = function (d) {
     if (!d || d.from === myId()) return; const now = performance.now();
     if (d.k === 'lob') {
-      if (S.phase === 'lobby' && d.gid === S.gid) { S.lastLob = now; if (Array.isArray(d.pl) && S.host !== myId()) { S.players = d.pl.map(p => ({ id: String(p.id), n: String(p.n || '').slice(0, 14) })); if (S.open) render(); } }
+      if (S.phase === 'lobby' && d.gid === S.gid) { S.lastLob = now; if (Array.isArray(d.pl) && S.host !== myId()) { S.players = d.pl.map(p => ({ id: String(p.id), n: String(p.n || '').slice(0, 14), ci: okCi(p.ci) })); if (S.open) render(); } }
       else if (S.phase === 'idle' || S.phase === 'end') {
-        const pl = (d.pl || []).slice(0, MAXP).map(p => ({ id: String(p.id), n: String(p.n || 'Teman').slice(0, 14) }));
+        const pl = (d.pl || []).slice(0, MAXP).map(p => ({ id: String(p.id), n: String(p.n || 'Teman').slice(0, 14), ci: okCi(p.ci) }));
         const first = !S.invite || S.invite.gid !== d.gid;
         S.invite = { gid: d.gid, host: d.from, name: String(d.n || 'Teman').slice(0, 14), pl, at: now };
         if (first) toast('🎲 ' + S.invite.name + ' mengajak main LUDOW. Buka card di room'); if (S.open) render(); refreshCard();
@@ -463,9 +491,10 @@
     if (d.k === 'cx') { if (S.invite && S.invite.gid === d.gid) { S.invite = null; if (S.open) render(); refreshCard(); } if (S.phase === 'lobby' && S.gid === d.gid && S.host === d.from) { S.phase = 'idle'; resetGame(); toast('Host membatalkan permainan'); render(); } return; }
     if (d.k === 'hb') { if (S.phase === 'play' && d.gid === S.gid) S.seen[d.from] = now; else if (d.gid !== S.gid) S.other = now; return; }
     if (d.gid !== S.gid) return;
-    if (d.k === 'join') { if (S.phase === 'lobby' && S.host === myId() && S.players.length < MAXP && !S.players.some(p => p.id === d.from)) { S.players.push({ id: d.from, n: String(d.n || 'Teman').slice(0, 14) }); sendLob(); SFX.pop(); render(); } return; }
+    if (d.k === 'join') { if (S.phase === 'lobby' && S.host === myId() && S.players.length < MAXP && !S.players.some(p => p.id === d.from)) { S.players.push({ id: d.from, n: String(d.n || 'Teman').slice(0, 14), ci: freeColor() }); sendLob(); SFX.pop(); render(); } return; }
+    if (d.k === 'col') { if (S.phase === 'lobby' && S.host === myId()) { const q = S.players.find(x => x.id === d.from), c = okCi(d.ci | 0); if (q && c != null && !S.players.some(x => x.ci === c && x !== q)) q.ci = c; sendLob(); render(); } return; }
     if (d.k === 'lv') { if (S.phase === 'lobby' && S.host === myId()) { S.players = S.players.filter(p => p.id !== d.from); sendLob(); render(); } return; }
-    if (d.k === 'start') { if (S.phase === 'lobby' && d.from === S.host && Array.isArray(d.pl) && d.pl.some(p => p.id === myId())) begin(d.pl.slice(0, MAXP).map(p => ({ id: String(p.id), n: p.n })), d.first); return; }
+    if (d.k === 'start') { if (S.phase === 'lobby' && d.from === S.host && Array.isArray(d.pl) && d.pl.some(p => p.id === myId())) begin(d.pl.slice(0, MAXP).map(p => ({ id: String(p.id), n: p.n, ci: p.ci })), d.first); return; }
     if (!inGame()) return;
     S.seen[d.from] = now;
     if (d.k === 'roll') { const v = d.v | 0; if (v >= 1 && v <= 6 && d.rid) enq({ t: 'roll', v, id: d.from, rid: String(d.rid) }); }
