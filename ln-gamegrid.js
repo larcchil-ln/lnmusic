@@ -1,5 +1,5 @@
 /* LNMusic — Grid "Semua game" di dalam room Bareng.
-   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey) ke satu grid kartu bercover,
+   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey, Block Buster) ke satu grid kartu bercover,
    bukan lagi baris panjang bertumpuk. Logika tiap game tidak diubah: card aslinya hanya dipindah & ditata ulang.
    Status ajakan ("X mengajak main", "sedang berjalan") otomatis muncul sebagai lencana di cover. */
 (function () {
@@ -15,11 +15,26 @@
     { id: 'td-card', meta: '10 menit · Suara nyala', col: '255,138,92', badge: 'BARU' },
     { id: 'ut-card', meta: '10 menit · Suara nyala', col: '143,124,255', badge: 'BARU' },
     { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' },
-    { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' }
+    { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' },
+    { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' }
   ];
 
   // ---------- cover (SVG orisinal) ----------
   const T = (x, y, s, ch, rot) => '<text x="' + x + '" y="' + y + '" font-size="' + s + '" text-anchor="middle"' + (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '>' + ch + '</text>';
+  // cover Block Buster: papan mini 8x8 dengan blok bevel dan garis pelangi
+  const BBCOVER = (() => {
+    const P = { C: ['#2bb8e6', '#8be3fb', '#0b6c91'], P: ['#8a5ae0', '#b48cf5', '#482788'], G: ['#f3b83a', '#ffd778', '#a36d08'] };
+    const rows = ['........', '........', '........', '..CCCC..', 'PPPCCC..', 'PPPCCC..', 'GGGGGGGG', 'GGGGGGGG'];
+    const s = 17, x0 = 92, y0 = 28; let o = '';
+    rows.forEach((row, r) => { for (let c = 0; c < 8; c++) {
+      const k = row[c], x = x0 + c * s, y = y0 + r * s;
+      if (k === '.') o += '<rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="' + (s - 2) + '" height="' + (s - 2) + '" rx="3" fill="#212959"/>';
+      else o += '<rect x="' + (x + .6) + '" y="' + (y + .6) + '" width="' + (s - 1.2) + '" height="' + (s - 1.2) + '" fill="' + P[k][2] + '"/><rect x="' + (x + .6) + '" y="' + (y + .6) + '" width="' + (s - 3) + '" height="' + (s - 3) + '" fill="' + P[k][1] + '"/><rect x="' + (x + 2.6) + '" y="' + (y + 2.6) + '" width="' + (s - 5.2) + '" height="' + (s - 5.2) + '" fill="' + P[k][0] + '"/>';
+    } });
+    o += '<rect x="' + x0 + '" y="' + (y0 + 6 * s) + '" width="' + (8 * s) + '" height="' + (2 * s) + '" fill="url(#gg8r)" opacity=".28"/>';
+    o += T(40, 112, 26, '🧱', -12) + T(280, 46, 22, '✨') + T(272, 170, 26, '💥', 10) + T(46, 160, 20, '⭐');
+    return o;
+  })();
   const ART = {
     'ld-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d3b22"/><stop offset="1" stop-color="#25c968"/></linearGradient></defs>' +
@@ -78,6 +93,10 @@
       '<circle cx="176" cy="58" r="15" fill="url(#gg7b)" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/><circle cx="142" cy="146" r="15" fill="url(#gg7p)" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/>' +
       '<circle cx="152" cy="98" r="8" fill="#cfdcff" stroke="#fff" stroke-width="2"/><path d="M146 116 L134 138" stroke="#cfdcff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/></g>' +
       T(48, 52, 26, '🏒', -12) + T(276, 168, 24, '⚡', 10) + T(282, 46, 18, '✨') + '</svg>',
+    'bb-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a82"/><stop offset="1" stop-color="#4f6fd0"/></linearGradient><linearGradient id="gg8r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5d8f"/><stop offset=".25" stop-color="#ffd45c"/><stop offset=".5" stop-color="#5dff9e"/><stop offset=".75" stop-color="#5dc8ff"/><stop offset="1" stop-color="#b07cff"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg8)"/><g opacity=".14" fill="#fff"><circle cx="34" cy="28" r="44"/><circle cx="296" cy="184" r="56"/></g>' +
+      '<rect x="86" y="22" width="148" height="156" rx="12" fill="#161b44" stroke="#3a4690" stroke-width="2"/>' + BBCOVER + '</svg>',
     'pb-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset="1" stop-color="#ffc3df"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg4)"/>' +
