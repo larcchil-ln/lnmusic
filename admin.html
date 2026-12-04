@@ -43,7 +43,8 @@ code{background:#0a0a10;padding:1.5px 7px;border-radius:7px;font-size:11.5px;bor
 .vc-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:99px;background:#ffffff0a;border:1px solid var(--bd);color:#d4d4d8}
 .vc-chip small{color:var(--mut);font-weight:600}
 .vc-chip.gps{background:#10b98118;border-color:#10b98145;color:#6ee7b7;font-weight:700}
-.vc-map{margin-top:9px;border-radius:13px;overflow:hidden;border:1px solid var(--bd);height:130px}
+.vc-map{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--bd);height:230px;background:#090910}.vc-map iframe{width:100%;height:100%;border:0;filter:grayscale(.12) brightness(.96) contrast(1.04)}
+.vc-geo-detail{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.vc-geo-detail span,.vc-geo-detail a{font-size:11px;padding:5px 9px;border-radius:8px;background:#10b98112;border:1px solid #10b98135;color:#a7f3d0;text-decoration:none}.vc-geo-detail a{background:#ffffff0a;border-color:var(--bd);color:#e5e7eb}
 .vc-map iframe{width:100%;height:100%;border:0;filter:grayscale(.2) brightness(.92) contrast(1.05)}
 .vc-meta{margin-top:7px;font-size:11px;color:var(--mut);line-height:1.6}
 .vc-meta a{color:#6ee7b7}
@@ -194,7 +195,7 @@ function draw(){bpUI();const c=D.cfg;
   function vRow(v){
     const loc=[v.city,v.region,v.country].filter(Boolean).join(', ');
     const chips=`<span class="vc-chip">🌐 <code>${esc(v.ip)}</code></span>`+(loc?`<span class="vc-chip">📍 ${esc(loc)} <small>perkiraan</small></span>`:'')+(v.geo?`<span class="vc-chip gps">🛰️ GPS akurat ±${v.geo.acc||'?'} m</span>`:'')+(v.room?`<span class="vc-chip">🎬 Room <code>${esc(v.room)}</code></span>`:'');
-    const map=v.geo?`<div class="vc-map"><iframe loading="lazy" src="${geoMapUrl(v.geo)}"></iframe></div><div class="vc-meta">📍 <a href="https://www.google.com/maps?q=${v.geo.lat},${v.geo.lon}" target="_blank" rel="noopener">${v.geo.lat}, ${v.geo.lon}</a> • diperbarui ${ago(v.geo.t)}</div>`:'';
+    const map=v.geo?`<div class="vc-map"><iframe loading="lazy" title="Peta lokasi perangkat" src="${geoMapUrl(v.geo)}"></iframe></div><div class="vc-geo-detail"><span>📍 ${Number(v.geo.lat).toFixed(5)}, ${Number(v.geo.lon).toFixed(5)}</span><span>🎯 Akurasi GPS ±${Number(v.geo.acc||0).toLocaleString('id-ID')} meter</span><span>🕒 ${new Date(v.geo.t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</span><a href="https://www.google.com/maps?q=${v.geo.lat},${v.geo.lon}&z=18" target="_blank" rel="noopener">Buka Google Maps ↗</a><a href="https://www.openstreetmap.org/?mlat=${v.geo.lat}&mlon=${v.geo.lon}#map=18/${v.geo.lat}/${v.geo.lon}" target="_blank" rel="noopener">Peta detail ↗</a></div>`:'';
     return `<div class="vcard"><div class="vc-ico">${devIcon(v)}<span class="dot ${v.online?'on':''}"></span></div><div class="vc-body"><div class="vc-top"><b class="vc-name">${esc(v.name||'(belum ada nama)')}</b><span class="m">• ${ago(v.last)} • ${v.hits}x</span>${badges(v)}</div><div class="vc-chips">${chips}</div>${map}<div class="vc-meta">${esc(dev(v))} • ${esc(v.pf)} • layar ${esc(v.scr)} • CPU ${v.cpu} • RAM ${v.mem||'?'}GB • ${esc(v.net||'-')} • ${esc(v.lang)} • ${esc(v.tz)}${v.pwa?' • PWA':''}</div><div class="vc-btns"><button class="r" onclick="ban('ip','${esc(v.ip)}')">Blokir IP</button> <button class="r" onclick="ban('vid','${esc(v.vid)}')">Blokir perangkat</button></div></div></div>`;
   }
 
