@@ -22,7 +22,7 @@
       document.body.appendChild(box);
       try { teardownPeer(); } catch (e) {} try { ytPlayer.pauseVideo(); } catch (e) {}
     }
-    box.innerHTML = '<div style="font-size:48px">🔒</div><div style="font-size:18px;font-weight:700">LNMusic ditutup sementara</div><div style="font-size:13px;color:#a1a1aa;max-width:320px"></div>';
+    box.innerHTML = '<div style="font-size:48px">✌︎㋡</div><div style="font-size:18px;font-weight:700">Bad mood</div><div style="font-size:13px;color:#a1a1aa;max-width:320px"></div>';
     box.lastChild.textContent = msg;
   }
   function unlock() { if (box) { box.remove(); box = null; location.reload(); } }
