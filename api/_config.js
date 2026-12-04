@@ -6,5 +6,5 @@ module.exports = async (q, s) => {
   s.setHeader('Cache-Control', 'no-store');
   let cfg = {};
   try { cfg = JSON.parse((await r('GET', 'lncfg')) || '{}'); } catch (e) {}
-  s.json({ anatomyOff: !!cfg.anatomyOff });
+  s.json({ anatomyOff: !!cfg.anatomyOff, authOff: !!cfg.authOff });
 };
