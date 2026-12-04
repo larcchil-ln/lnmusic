@@ -51,7 +51,7 @@
     open: false, phase: 'idle', gid: '', host: '', players: [], turn: 0, stage: 'roll', v: 1, legal: [], q: [], busy: false, done: {},
     invite: null, target: '', seen: {}, other: 0, winner: null, msg: '', snd: true, ov: null, tok: 0, lastLob: 0, startAt: 0, idleAt: 0
   };
-  try { S.snd = localStorage.getItem('ln_lw_snd') !== '0'; } catch (e) {}
+  S.mus = true; try { S.snd = localStorage.getItem('ln_lw_snd') !== '0'; S.mus = localStorage.getItem('ln_lw_mus') !== '0'; } catch (e) {}
   const inGame = () => S.phase === 'play';
   const cur = () => S.players[S.turn];
   const myTurn = () => inGame() && cur() && cur().id === myId();
@@ -61,7 +61,8 @@
 
   // ---------- suara ----------
   let AC = null;
-  function ac() { if (!S.snd) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
+  function ctx() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
+  function ac() { return S.snd ? ctx() : null; }
   function tone(f, d, type, v, to, at) {
     const a = ac(); if (!a) return; const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
@@ -77,6 +78,54 @@
     turn() { tone(880, .12, 'sine', .08); tone(1175, .14, 'sine', .07, null, .1); },
     pop() { tone(700, .08, 'sine', .08, 1000); }
   };
+
+
+  // ---------- musik latar: lagu ceria ala Ludo, disintesis lewat WebAudio (looping tanpa henti, tanpa file) ----------
+  const MUS = (() => {
+    const BPM = 112, E8 = 60 / BPM / 2, LOOK = .45, VOL = .55;
+    const MEL = [[76, 0, 79, 76, 72, 0, 74, 76], [81, 0, 79, 76, 72, 0, 76, 0], [77, 0, 81, 77, 72, 0, 74, 77], [79, 0, 83, 79, 74, 0, 71, 74],
+      [76, 0, 79, 84, 79, 0, 76, 72], [81, 0, 84, 81, 76, 0, 72, 76], [77, 0, 81, 77, 74, 0, 77, 81], [79, 0, 83, 0, 79, 74, 71, 0]];
+    const BASS = [48, 45, 41, 43, 48, 45, 50, 43];                                              // C  Am F  G  C  Am Dm G
+    const CH = [[60, 64, 67], [57, 60, 64], [57, 60, 65], [59, 62, 67], [60, 64, 67], [57, 60, 64], [57, 62, 65], [59, 62, 67]];
+    let g = null, nb = null, timer = 0, next = 0, step = 0, on = false;
+    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    function note(t, m, d, type, v, dec) {
+      const o = AC.createOscillator(), e = AC.createGain(), end = t + (dec || d); o.type = type; o.frequency.value = hz(m);
+      e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(v, t + .006); e.gain.exponentialRampToValueAtTime(.0001, end);
+      o.connect(e); e.connect(g); o.start(t); o.stop(end + .05);
+    }
+    function noise(t, d, v, f, type) {
+      const s = AC.createBufferSource(), e = AC.createGain(), fl = AC.createBiquadFilter(); s.buffer = nb; fl.type = type; fl.frequency.value = f;
+      e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fl); fl.connect(e); e.connect(g); s.start(t); s.stop(t + d + .02);
+    }
+    function kick(t) {
+      const o = AC.createOscillator(), e = AC.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+      e.gain.setValueAtTime(.2, t); e.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(e); e.connect(g); o.start(t); o.stop(t + .2);
+    }
+    function sched(t, st) {
+      const bar = (st >> 3) & 7, i = st & 7, ch = CH[bar], w = i & 1 ? t + E8 * .1 : t, m = MEL[bar][i];   // sedikit swing biar lincah
+      if (m) { note(w, m, E8 * .9, 'triangle', .07, .32); note(w, m + 12, E8 * .5, 'sine', .018, .18); }
+      note(w, ch[i % 3] + (i & 1 ? 12 : 0), E8 * .8, 'triangle', .028, .16);
+      if (!(i & 1)) note(t, BASS[bar] + (i === 2 || i === 6 ? 7 : 0), E8 * 1.6, 'sine', .11, .4);
+      if (i === 0 || i === 4) kick(t); if (i === 2 || i === 6) noise(t, .12, .05, 1800, 'bandpass'); noise(w, .04, .018, 7000, 'highpass');
+    }
+    function tick() { if (!AC) return; while (next < AC.currentTime + LOOK) { sched(next, step); next += E8; step = (step + 1) & 63; } }
+    return {
+      get on() { return on; },
+      start() {
+        if (on) return; const a = ctx(); if (!a) return; on = true;
+        if (!g) { g = a.createGain(); g.connect(a.destination); nb = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+        g.gain.cancelScheduledValues(a.currentTime); g.gain.setValueAtTime(.0001, a.currentTime); g.gain.linearRampToValueAtTime(VOL, a.currentTime + 1.2);
+        next = a.currentTime + .1; step = 0; clearInterval(timer); timer = setInterval(tick, 120); tick();
+      },
+      stop() {
+        if (!on) return; on = false; clearInterval(timer);
+        if (g && AC) { g.gain.cancelScheduledValues(AC.currentTime); g.gain.setTargetAtTime(.0001, AC.currentTime, .15); }
+      }
+    };
+  })();
+  function musicSync() { (S.open && S.mus && !document.hidden) ? MUS.start() : MUS.stop(); }
+  document.addEventListener('visibilitychange', musicSync);
 
   // ---------- papan (SVG) ----------
   function boardSVG() {
@@ -118,12 +167,15 @@
   #lw.on{display:flex}#lw button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .lw-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}.lw-glow.a{width:300px;height:300px;left:-90px;top:8%;background:#2f7bff}.lw-glow.b{width:320px;height:320px;right:-110px;bottom:6%;background:#e5469a}
   .lw-top,.lw-main,.lw-foot{position:relative;z-index:2}
+  .lw-top{z-index:30}
   .lw-top{width:min(100%,560px);display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 2px}
   .lw-ib{flex:none;height:38px;min-width:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);backdrop-filter:blur(10px);color:#fff;font-weight:700;font-size:.78rem;transition:transform .15s}
+  #lw .lw-ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;height:38px;min-width:38px;padding:0 14px;white-space:nowrap;line-height:1;box-sizing:border-box}
+  #lw #lw-snd,#lw #lw-mus{width:40px;padding:0}.lw-ig{display:flex;gap:6px;flex:none}.lw-ib svg{display:block;flex:none}
   .lw-ib:active{transform:scale(.92)}
   .lw-logo{flex:1;text-align:center;line-height:1}.lw-logo b{display:block;font-size:1.5rem;font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,#8ec5ff,#ff8fd0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}
   .lw-logo small{font-size:.58rem;letter-spacing:.28em;font-weight:700;color:#b8c3f5}
-  .lw-main{flex:1;min-height:0;width:min(100%,560px);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:0 10px}
+  .lw-main{flex:1;min-height:0;width:min(100%,560px);display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 10px}
   .lw-row{display:flex;justify-content:space-between;gap:8px}
   .lw-av{flex:none;width:42px;height:42px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:800;color:#fff;border:2.5px solid #fff;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.3)}.lw-av img{width:100%;height:100%;object-fit:cover}
   .lw-bar{height:6px;border-radius:9px;background:rgba(0,0,0,.3);margin:4px 0 2px;overflow:hidden}.lw-bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--l),var(--c));transition:width .45s}
@@ -131,7 +183,8 @@
   #lw-p0,#lw-p1{flex-direction:column}#lw-p3,#lw-p2{flex-direction:column-reverse}
   #lw-p1,#lw-p2{align-items:flex-end}#lw-p0,#lw-p3{align-items:flex-start}
   .lw-pc.off{visibility:hidden}.lw-pc.gone{opacity:.4}
-  .lw-nm{display:flex;align-items:center;gap:7px;padding:4px 11px 4px 4px;border-radius:999px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);transition:border-color .25s,box-shadow .25s,background .25s}
+  .lw-ord{position:absolute;left:-3px;top:-7px;min-width:17px;height:17px;padding:0 3px;border-radius:99px;background:#fff;color:#1b2250;font:900 .62rem/17px inherit;font-style:normal;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.4);z-index:2}
+  .lw-nm{position:relative;display:flex;align-items:center;gap:7px;padding:4px 11px 4px 4px;border-radius:999px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);transition:border-color .25s,box-shadow .25s,background .25s}
   .lw-pc:not(.me) .lw-nm{cursor:pointer}
   .lw-pc.cur .lw-nm{border-color:var(--c);background:rgba(255,255,255,.18);box-shadow:0 0 0 1px var(--c),0 6px 20px -6px var(--c)}
   .lw-pc.tg .lw-nm{border-color:#ff8fd0;box-shadow:0 0 0 2px #ff8fd0,0 0 16px -2px #ff5aa8}
@@ -150,9 +203,11 @@
   .lw-cp{margin:0 0 6px}.lw-cp small{display:block;margin-bottom:9px;font-size:.74rem;font-weight:800;color:#cfd8ff}.lw-cp div{display:flex;justify-content:center;gap:12px}
   .lw-cs{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 28%,var(--l),var(--c) 60%,var(--d));color:#fff;font-weight:900;font-size:1.1rem;box-shadow:0 5px 0 var(--d),0 8px 16px rgba(0,0,0,.4);transition:transform .15s}
   .lw-cs.me{transform:scale(1.14);box-shadow:0 0 0 4px rgba(255,255,255,.5),0 5px 0 var(--d)}.lw-cs.tk{opacity:.4}.lw-cs:active:not(:disabled){transform:scale(.92)}
-  .lw-bw{position:relative;width:min(100%,max(240px,calc(100dvh - 410px)));aspect-ratio:1;margin:0 auto;border-radius:12px;padding:0;box-shadow:0 0 0 3px #f2c25b,0 0 0 8px #0c2a7a,0 24px 50px -10px rgba(0,0,0,.75);overflow:hidden;background:#fff}
+  .lw-bwp{flex:1 1 0;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;container-type:size}
+  .lw-bw{flex:none;position:relative;width:min(100%,max(230px,calc(100dvh - 450px)));aspect-ratio:1/1;border-radius:12px;padding:0;box-shadow:0 0 0 3px #f2c25b,0 0 0 8px #0c2a7a,0 24px 50px -10px rgba(0,0,0,.75);overflow:hidden;background:#fff}
+  @supports (width:1cqw){.lw-bw{width:min(100cqw,100cqh) !important;height:min(100cqw,100cqh) !important;aspect-ratio:auto}}
   .lw-bw>svg{position:absolute;inset:0;width:100%;height:100%;display:block}#lw-tk{position:absolute;inset:0}
-  .lw-t{position:absolute;width:7.8%;aspect-ratio:40/54;transform:translate(-50%,-83%) scale(var(--k,1));transform-origin:50% 83%;transition:left .17s linear,top .17s linear,transform .2s;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+  .lw-t{position:absolute;width:7.2%;aspect-ratio:40/54;transform:translate(-50%,-83%) scale(var(--k,1));transform-origin:50% 83%;transition:left .17s linear,top .17s linear,transform .2s;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
   .lw-t svg{display:block;width:100%;height:100%;overflow:visible}
   .lw-t::before{content:"";position:absolute;inset:-8% -30%}
   .lw-t.mv{cursor:pointer;animation:lwb .55s ease-in-out infinite}
@@ -189,18 +244,20 @@
   // ---------- kerangka UI ----------
   const ui = document.createElement('div');
   ui.id = 'lw';
-  const pc = ci => '<div class="lw-pc off" id="lw-p' + ci + '" data-ci="' + ci + '" style="--c:' + CL[ci].c + ';--l:' + CL[ci].l + ';--d:' + CL[ci].d + '"><div class="lw-nm"><span class="lw-av"></span><div class="t"><b></b><div class="lw-bar"><i></i></div></div><small>0%</small></div>' +
+  const pc = ci => '<div class="lw-pc off" id="lw-p' + ci + '" data-ci="' + ci + '" style="--c:' + CL[ci].c + ';--l:' + CL[ci].l + ';--d:' + CL[ci].d + '"><div class="lw-nm"><i class="lw-ord"></i><span class="lw-av"></span><div class="t"><b></b><div class="lw-bar"><i></i></div></div><small>0%</small></div>' +
     '<div class="lw-dp"><span class="lw-pn">' + tokSVG(ci) + '</span><span class="lw-dt"><span class="lw-md">' + faceHTML(1) + '</span></span></div></div>';
   ui.innerHTML =
     '<div class="lw-glow a"></div><div class="lw-glow b"></div>' +
-    '<div class="lw-top"><button class="lw-ib" id="lw-x" type="button">⟵ Keluar</button><div class="lw-logo"><b>LUDOW</b><small>CLASSIC MODE</small></div><button class="lw-ib" id="lw-snd" type="button" aria-label="Suara">🔊</button></div>' +
+    '<div class="lw-top"><button class="lw-ib" id="lw-x" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Keluar</span></button><div class="lw-logo"><b>LUDOW</b><small>CLASSIC MODE</small></div><div class="lw-ig"><button class="lw-ib" id="lw-mus" type="button" aria-label="Musik"></button><button class="lw-ib" id="lw-snd" type="button" aria-label="Efek suara"></button></div></div>' +
     '<div class="lw-main"><div class="lw-row">' + pc(0) + pc(1) + '</div>' +
-    '<div class="lw-bw">' + boardSVG() + '<div id="lw-tk"></div></div>' +
+    '<div class="lw-bwp"><div class="lw-bw">' + boardSVG() + '<div id="lw-tk"></div></div></div>' +
     '<div class="lw-row">' + pc(3) + pc(2) + '</div></div>' +
     '<div class="lw-foot"><div class="lw-cap" id="lw-cap"></div>' +
     '<div class="lw-er"><button id="lw-tg" type="button">Emote: Semua</button><div class="lw-rx" id="lw-rx">' + EMOS.map(e => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div></div></div>' +
     '<div class="lw-ov" id="lw-ov"></div>';
   document.body.appendChild(ui);
+  const MUS_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>', MUS_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/><path d="M3 3l18 18" stroke="#ff6b8a"/></svg>';
+  const SPK_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-linecap="round"/></svg>', SPK_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6" fill="none" stroke-linecap="round"/></svg>';
   const tk = $('lw-tk'), ov = $('lw-ov');
   const setFace = v => { S.v = v; document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(v); }); };
   // dadu tiap pemain: mini di kartunya; dadu besar di bawah milik kita sendiri
@@ -224,6 +281,7 @@
       el.classList.toggle('cur', inGame() && cur() === p); el.classList.toggle('gone', !!p.left);
       el.classList.toggle('me', p.id === myId()); el.classList.toggle('tg', !!S.target && S.target === p.id);
       el.querySelector('.lw-av').outerHTML = avOf(p.id, p.n, CL[ci].c);
+      el.querySelector('.lw-ord').textContent = S.players.indexOf(p) + 1;
       el.querySelector('b').textContent = p.n + (p.left ? ' (keluar)' : ''); const v = pct(p);
       el.querySelector('.lw-bar i').style.width = v + '%'; el.querySelector('small').textContent = v + '%';
     }
@@ -245,7 +303,7 @@
     }
     if (p && p.ci != null) $('lw-cap').style.setProperty('--c', CL[p.ci].c);
     if ($('lw-cap').textContent !== t) $('lw-cap').textContent = t;
-    $('lw-snd').textContent = S.snd ? '🔊' : '🔇';
+    $('lw-snd').innerHTML = S.snd ? SPK_ON : SPK_OFF; $('lw-mus').innerHTML = S.mus ? MUS_ON : MUS_OFF;
   }
   const btn = (a, label, alt, dis) => '<button type="button" class="lw-btn' + (alt ? ' alt' : '') + '" data-a="' + a + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
   function slotsHTML(pl) {
@@ -401,32 +459,33 @@
   function joinGame() {
     const iv = S.invite; if (!iv) return;
     resetGame(); S.phase = 'lobby'; S.gid = iv.gid; S.host = iv.host; S.players = iv.pl.map(p => ({ id: p.id, n: p.n, ci: p.ci })); S.lastLob = performance.now(); S.invite = null;
-    send({ k: 'join', gid: S.gid, n: myName() }); S.open = true; ui.classList.add('on'); render();
+    send({ k: 'join', gid: S.gid, n: myName() }); S.open = true; ui.classList.add('on'); render(); musicSync();
   }
   function startGame() {
     if (S.phase !== 'lobby' || S.host !== myId() || S.players.length < 2) return;
-    const first = rint(S.players.length);
-    const pl = S.players.map(p => ({ id: p.id, n: p.n, ci: p.ci }));
-    send({ k: 'start', gid: S.gid, first, pl }); begin(pl, first);
+    const pl = S.players.map(p => ({ id: p.id, n: p.n, ci: p.ci })), order = pl.map(p => p.id);
+    for (let i = order.length - 1; i > 0; i--) { const j = rint(i + 1), t = order[i]; order[i] = order[j]; order[j] = t; }   // kocok urutan giliran
+    send({ k: 'start', gid: S.gid, order, pl }); begin(pl, order);
   }
   function begin(pl, first) {
     S.tok++; S.q = []; S.busy = false; S.done = {};
     const used = new Set(), arr = pl.map(p => { const c = okCi(p.ci); if (c != null && !used.has(c)) { used.add(c); return { id: p.id, n: p.n, ci: c }; } return { id: p.id, n: p.n, ci: null }; });
     const free = [0, 2, 1, 3].filter(c => !used.has(c)); arr.forEach(p => { if (p.ci == null) p.ci = free.shift(); });
-    const fid = (pl[first | 0] || pl[0]).id; arr.sort((a, b) => a.ci - b.ci);   // urutan giliran = searah jarum jam
+    const ord = Array.isArray(first) ? first.map(String) : [], oi = id => { const i = ord.indexOf(id); return i < 0 ? 99 : i; };
+    arr.sort((a, b) => oi(a.id) - oi(b.id) || a.ci - b.ci);   // urutan giliran = hasil kocokan host
     S.players = arr.map(p => ({ id: p.id, n: String(p.n).slice(0, 14), ci: p.ci, tk: [-1, -1, -1, -1], vis: [-1, -1, -1, -1], six: 0, left: false }));
-    S.turn = Math.max(0, S.players.findIndex(p => p.id === fid)); S.phase = 'play'; S.winner = null; S.msg = ''; S.stage = 'roll'; S.legal = []; S.startAt = performance.now(); S.idleAt = S.startAt; S.seen = {};
+    S.turn = 0; S.phase = 'play'; S.winner = null; S.msg = 'Urutan main acak: ' + S.players.map(p => p.n).join(' → '); S.stage = 'roll'; S.legal = []; S.startAt = performance.now(); S.idleAt = S.startAt; S.seen = {};
     setFace(1); document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(1); }); buildTokens(); render(); if (myTurn()) SFX.turn(); else SFX.pop();
   }
 
   // ---------- buka / tutup ----------
-  function openGame() { S.open = true; ui.classList.add('on'); if (S.phase === 'end' && !S.winner) S.phase = 'idle'; render(); }
+  function openGame() { S.open = true; ui.classList.add('on'); if (S.phase === 'end' && !S.winner) S.phase = 'idle'; render(); musicSync(); }
   function closeGame(force) {
     if (!S.open) return;
     if (!force && inGame() && S.ov !== 'confirm') { S.ov = 'confirm'; render(); return; }
     if (inGame()) send({ k: 'bye', gid: S.gid });
     else if (S.phase === 'lobby') send({ k: S.host === myId() ? 'cx' : 'lv', gid: S.gid });
-    S.tok++; S.open = false; S.phase = 'idle'; S.ov = null; resetGame(); ui.classList.remove('on'); refreshCard();
+    S.tok++; S.open = false; S.phase = 'idle'; S.ov = null; resetGame(); ui.classList.remove('on'); refreshCard(); musicSync();
   }
   window.lnLudowBack = () => {
     if (!S.open) return false;
@@ -451,6 +510,7 @@
   ui.querySelectorAll('.lw-dp').forEach(d => d.addEventListener('click', e => { e.stopPropagation(); const el = d.closest('.lw-pc'), p = S.players.find(x => x.ci === +el.dataset.ci); if (p && p.id === myId()) roll(); }));
   tk.addEventListener('click', e => { const t = e.target.closest('.lw-t'); if (t && +t.dataset.p === S.turn) pick(+t.dataset.i); });
   $('lw-x').addEventListener('click', () => closeGame(false));
+  $('lw-mus').addEventListener('click', () => { S.mus = !S.mus; try { localStorage.setItem('ln_lw_mus', S.mus ? '1' : '0'); } catch (e) {} renderFoot(); musicSync(); });
   $('lw-snd').addEventListener('click', () => { S.snd = !S.snd; try { localStorage.setItem('ln_lw_snd', S.snd ? '1' : '0'); } catch (e) {} renderFoot(); if (S.snd) SFX.pop(); });
   let lastEmo = 0;
   $('lw-rx').addEventListener('click', e => {
@@ -494,7 +554,7 @@
     if (d.k === 'join') { if (S.phase === 'lobby' && S.host === myId() && S.players.length < MAXP && !S.players.some(p => p.id === d.from)) { S.players.push({ id: d.from, n: String(d.n || 'Teman').slice(0, 14), ci: freeColor() }); sendLob(); SFX.pop(); render(); } return; }
     if (d.k === 'col') { if (S.phase === 'lobby' && S.host === myId()) { const q = S.players.find(x => x.id === d.from), c = okCi(d.ci | 0); if (q && c != null && !S.players.some(x => x.ci === c && x !== q)) q.ci = c; sendLob(); render(); } return; }
     if (d.k === 'lv') { if (S.phase === 'lobby' && S.host === myId()) { S.players = S.players.filter(p => p.id !== d.from); sendLob(); render(); } return; }
-    if (d.k === 'start') { if (S.phase === 'lobby' && d.from === S.host && Array.isArray(d.pl) && d.pl.some(p => p.id === myId())) begin(d.pl.slice(0, MAXP).map(p => ({ id: String(p.id), n: p.n, ci: p.ci })), d.first); return; }
+    if (d.k === 'start') { if (S.phase === 'lobby' && d.from === S.host && Array.isArray(d.pl) && d.pl.some(p => p.id === myId())) begin(d.pl.slice(0, MAXP).map(p => ({ id: String(p.id), n: p.n, ci: p.ci })), d.order); return; }
     if (!inGame()) return;
     S.seen[d.from] = now;
     if (d.k === 'roll') { const v = d.v | 0; if (v >= 1 && v <= 6 && d.rid) enq({ t: 'roll', v, id: d.from, rid: String(d.rid) }); }
@@ -506,7 +566,7 @@
   window.addEventListener('pagehide', () => { if (inGame()) send({ k: 'bye', gid: S.gid }); });
 
   setInterval(() => {
-    const now = performance.now();
+    const now = performance.now(); musicSync();
     if (S.phase === 'lobby') {
       if (S.host === myId()) { if (now - S.lastLob > 2500) { S.lastLob = now; sendLob(); } }
       else if (now - S.lastLob > 9000) { S.phase = 'idle'; resetGame(); toast('Host tidak merespons'); if (S.open) render(); }
