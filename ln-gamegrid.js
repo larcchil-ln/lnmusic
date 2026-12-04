@@ -19,7 +19,7 @@
     { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' },
     { id: 'pw-card', meta: 'Solo · 10 map & bos', col: '255,170,60', badge: 'BARU' },
     { id: 'jy-card', meta: 'Solo · Mic nyala', col: '255,122,190', badge: 'BARU' },
-    { id: 'lw-card', meta: '2–4 pemain · Suara nyala', col: '47,123,255', badge: 'BARU' }
+    { id: 'lw-card', meta: '2–4 pemain · Bisa lawan bot', col: '47,123,255', badge: 'BARU' }
   ];
 
   // ---------- cover (SVG orisinal) ----------

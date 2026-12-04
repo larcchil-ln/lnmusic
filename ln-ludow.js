@@ -14,7 +14,7 @@
   const myName = () => { try { return String(myDisplayName || 'Pemain').slice(0, 14); } catch (e) { return 'Pemain'; } };
   const toast = t => { try { showToast(t); } catch (e) {} };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const send = m => { m.type = 'LUDOW'; m.from = myId(); peerOpen().forEach(c => { try { c.send(m); } catch (e) {} }); };
+  const send = m => { if (S.solo) return; m.type = 'LUDOW'; m.from = myId(); peerOpen().forEach(c => { try { c.send(m); } catch (e) {} }); };
   const rint = n => Math.floor(Math.random() * n);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -49,14 +49,14 @@
 
   const S = {
     open: false, phase: 'idle', gid: '', host: '', players: [], turn: 0, stage: 'roll', v: 1, legal: [], q: [], busy: false, done: {},
-    invite: null, target: '', seen: {}, other: 0, winner: null, msg: '', snd: true, ov: null, tok: 0, lastLob: 0, startAt: 0, idleAt: 0
+    invite: null, solo: false, nb: 1, diff: 'hard', myci: 0, botDue: 0, lastIdle: 0, target: '', seen: {}, other: 0, winner: null, msg: '', snd: true, ov: null, tok: 0, lastLob: 0, startAt: 0, idleAt: 0
   };
   S.mus = true; try { S.snd = localStorage.getItem('ln_lw_snd') !== '0'; S.mus = localStorage.getItem('ln_lw_mus') !== '0'; } catch (e) {}
   const inGame = () => S.phase === 'play';
   const cur = () => S.players[S.turn];
   const myTurn = () => inGame() && cur() && cur().id === myId();
   const alive = () => S.players.filter(p => !p.left);
-  const auth = () => { const a = alive()[0]; return a ? a.id : ''; };
+  const auth = () => { if (S.solo) return myId(); const a = alive()[0]; return a ? a.id : ''; };
   const pct = p => Math.round(p.tk.reduce((s, r) => s + r + 1, 0) / (4 * (DONE + 1)) * 100);
 
   // ---------- suara ----------
@@ -200,6 +200,9 @@
   .lw-dp.can::after{content:"GO";position:absolute;top:-10px;right:-6px;padding:1px 11px;border-radius:99px;background:linear-gradient(#ff8fd0,#e5469a);font-size:.68rem;font-weight:900;letter-spacing:.08em;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35);pointer-events:none}
   .lw-pc .lw-em{animation-name:lwem2}.lw-pc .lw-em::after{left:22px;right:auto;transform:rotate(45deg)}
   #lw-p0 .lw-em,#lw-p3 .lw-em{left:0;right:auto}#lw-p1 .lw-em,#lw-p2 .lw-em{left:auto;right:0}#lw-p1 .lw-em::after,#lw-p2 .lw-em::after{left:auto;right:22px}
+  .lw-box{max-height:94%;overflow-y:auto}.lw-sg{display:flex;justify-content:center;gap:8px}
+  .lw-sg button{min-width:58px;height:38px;padding:0 16px;border-radius:99px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:.85rem}
+  .lw-sg button.on{background:linear-gradient(90deg,#2f7bff,#a24dff);border-color:transparent;box-shadow:0 6px 16px -6px rgba(110,90,255,.9)}
   .lw-cp{margin:0 0 6px}.lw-cp small{display:block;margin-bottom:9px;font-size:.74rem;font-weight:800;color:#cfd8ff}.lw-cp div{display:flex;justify-content:center;gap:12px}
   .lw-cs{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 28%,var(--l),var(--c) 60%,var(--d));color:#fff;font-weight:900;font-size:1.1rem;box-shadow:0 5px 0 var(--d),0 8px 16px rgba(0,0,0,.4);transition:transform .15s}
   .lw-cs.me{transform:scale(1.14);box-shadow:0 0 0 4px rgba(255,255,255,.5),0 5px 0 var(--d)}.lw-cs.tk{opacity:.4}.lw-cs:active:not(:disabled){transform:scale(.92)}
@@ -268,6 +271,7 @@
 
   // ---------- avatar ----------
   function avOf(id, name, col) {
+    if (String(id).indexOf('bot:') === 0) return '<span class="lw-av" style="--c:' + col + '">🤖</span>';
     let src = '';
     try { src = id === myId() ? (myProfile && myProfile.avatar) : (profiles[id] && profiles[id].avatar); } catch (e) {}
     return '<span class="lw-av" style="--c:' + col + '">' + (src ? '<img src="' + src + '" alt="">' : esc((name || '?').charAt(0).toUpperCase())) + '</span>';
@@ -306,16 +310,16 @@
     $('lw-snd').innerHTML = S.snd ? SPK_ON : SPK_OFF; $('lw-mus').innerHTML = S.mus ? MUS_ON : MUS_OFF;
   }
   const btn = (a, label, alt, dis) => '<button type="button" class="lw-btn' + (alt ? ' alt' : '') + '" data-a="' + a + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
-  function slotsHTML(pl) {
+  function slotsHTML(pl, solo) {
     const cs = SEATS[Math.max(2, pl.length)] || SEATS[2]; let h = '<div class="lw-sl">';
-    for (let i = 0; i < MAXP; i++) { const p = pl[i]; h += p ? '<div class="lw-s">' + avOf(p.id, p.n, p.ci != null && CL[p.ci] ? CL[p.ci].c : '#5b8cff') + '<span>' + esc(p.n) + (p.id === S.host ? ' 👑' : '') + '</span></div>' : '<div class="lw-s e">Menunggu pemain…</div>'; }
+    for (let i = 0; i < (solo ? pl.length : MAXP); i++) { const p = pl[i]; h += p ? '<div class="lw-s">' + avOf(p.id, p.n, p.ci != null && CL[p.ci] ? CL[p.ci].c : '#5b8cff') + '<span>' + esc(p.n) + (p.bot ? ' 🤖' : p.id === S.host && !S.solo ? ' 👑' : '') + '</span></div>' : '<div class="lw-s e">Menunggu pemain…</div>'; }
     return h + '</div>';
   }
   function colorsHTML() {
     let h = '<div class="lw-cp"><small>Pilih warnamu</small><div>';
     for (let c = 0; c < 4; c++) {
-      const t = S.players.find(x => x.ci === c), mine = !!t && t.id === myId(), k = CL[c];
-      h += '<button type="button" class="lw-cs' + (mine ? ' me' : t ? ' tk' : '') + '" data-c="' + c + '" aria-label="' + k.n + '" style="--c:' + k.c + ';--l:' + k.l + ';--d:' + k.d + '"' + (t && !mine ? ' disabled' : '') + '>' + (mine ? '✓' : t ? esc(t.n.charAt(0).toUpperCase()) : '') + '</button>';
+      const t = S.players.find(x => x.ci === c), mine = !!t && t.id === myId(), k = CL[c], blk = !!t && !mine && !t.bot;
+      h += '<button type="button" class="lw-cs' + (mine ? ' me' : blk ? ' tk' : '') + '" data-c="' + c + '" aria-label="' + k.n + '" style="--c:' + k.c + ';--l:' + k.l + ';--d:' + k.d + '"' + (blk ? ' disabled' : '') + '>' + (mine ? '✓' : t ? (t.bot ? '🤖' : esc(t.n.charAt(0).toUpperCase())) : '') + '</button>';
     }
     return h + '</div></div>';
   }
@@ -325,7 +329,12 @@
     else if (S.phase === 'idle') {
       if (S.invite) h = '<div class="lw-box"><h3>🎲 LUDOW</h3><p><b>' + esc(S.invite.name) + '</b> mengajak main Ludo!</p>' + slotsHTML(S.invite.pl) + btn('join', 'Gabung') + btn('close', 'Nanti dulu', 1) + '</div>';
       else h = '<div class="lw-box"><h3>🎲 LUDOW</h3><p>Ludo klasik 2–4 pemain. Keluarkan 4 bidak ke finis duluan, makan bidak lawan, dan jangan lupa angka 6!</p>' +
-        (n ? '' : '<p>Belum ada teman lain di room ini.</p>') + btn('mk', 'Buat game', 0, !n) + btn('close', 'Tutup', 1) + '</div>';
+        (n ? '' : '<p>Belum ada teman lain di room ini.</p>') + btn('mk', 'Buat game online', 0, !n) + btn('solo', '🤖 Lawan Bot', 1) + btn('close', 'Tutup', 1) + '</div>';
+    } else if (S.phase === 'lobby' && S.solo) {
+      const seg = (a, it, cu) => '<div class="lw-sg">' + it.map(x => '<button type="button" class="' + (x[0] === cu ? 'on' : '') + '" data-' + a + '="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+      h = '<div class="lw-box"><h3>Lawan Bot 🤖</h3><p>Main sendiri melawan komputer. Pilih jumlah bot, tingkat, dan warnamu.</p>' + slotsHTML(S.players, 1) +
+        '<div class="lw-cp"><small>Jumlah bot</small>' + seg('nb', [[1, '1'], [2, '2'], [3, '3']], S.nb) + '</div>' +
+        '<div class="lw-cp"><small>Tingkat bot</small>' + seg('df', [['easy', 'Mudah'], ['hard', 'Sulit']], S.diff) + '</div>' + colorsHTML() + btn('go', 'Mulai') + btn('cancel', 'Kembali', 1) + '</div>';
     } else if (S.phase === 'lobby') {
       const host = S.host === myId();
       h = '<div class="lw-box"><h3>Lobi LUDOW</h3><p>' + (host ? 'Mulai kalau teman sudah masuk (min. 2 pemain).' : 'Menunggu host memulai…') + '</p>' + slotsHTML(S.players) + colorsHTML() +
@@ -334,7 +343,7 @@
       const rk = S.players.slice().sort((a, b) => (b === S.winner) - (a === S.winner) || pct(b) - pct(a));
       h = '<div class="lw-box"><h3>' + (S.winner ? (S.winner.id === myId() ? '🏆 Kamu menang!' : '🏆 ' + esc(S.winner.n) + ' menang!') : 'Game selesai') + '</h3><p>' + esc(S.msg || '') + '</p><div class="lw-rk">' +
         rk.map((p, i) => '<div>' + (i + 1) + '. ' + esc(p.n) + '<em>' + pct(p) + '%</em></div>').join('') + '</div>' +
-        (S.host === myId() ? btn('mk', 'Main lagi') : '') + btn('close', 'Keluar', 1) + '</div>';
+        (S.solo ? btn('rs', 'Main lagi') : S.host === myId() ? btn('mk', 'Main lagi') : '') + btn('close', 'Keluar', 1) + '</div>';
     }
     ov.classList.toggle('on', !!h); if (ov.innerHTML !== h) ov.innerHTML = h;
   }
@@ -400,6 +409,7 @@
       const abs = (START[p.ci] + dest) % 52;
       if (!SAFE.has(abs)) S.players.forEach(o => { if (o !== p) o.tk.forEach((r, j) => { if (r >= 0 && r <= 50 && (START[o.ci] + r) % 52 === abs) { o.tk[j] = -1; hit.push([o, j]); } }); });
     }
+    if (S.solo && hit.length) { const vv = hit[0][0]; if (p.bot && vv.id === myId()) botSay(p, ['😎', '😂', '🤡', '🔥']); else if (!p.bot && vv.bot) botSay(vv, ['😭', '😡', '💀']); }
     if (hit.length) { SFX.cap(); S.msg = p.n + ' makan bidak ' + hit[0][0].n + '! 💥'; hit.forEach(h => { h[0].vis[h[1]] = -1; }); layout(); renderPanels(); renderFoot(); await sleep(650); if (S.tok !== tok) return; }
     if (dest === DONE) { SFX.home(); S.msg = p.n + ' memasukkan bidak ke finis! 🏁'; }
     renderPanels();
@@ -442,8 +452,36 @@
     for (let i = 0; i < 60; i++) { const d = document.createElement('i'); d.className = 'lw-cf'; d.style.left = rint(100) + '%'; d.style.background = cols[rint(6)]; d.style.setProperty('--dx', (rint(200) - 100) + 'px'); d.style.setProperty('--r', rint(900) + 'deg'); d.style.animationDelay = (Math.random() * .8) + 's'; document.body.appendChild(d); setTimeout(() => d.remove(), 3800); }
   }
 
+  // ---------- bot ----------
+  const threat = (p, abs) => S.players.some(o => o !== p && !o.left && o.tk.some(x => { if (x < 0 || x > 50) return false; const d = (abs - (START[o.ci] + x) + 52) % 52; return d >= 1 && d <= 6; }));
+  function botPick(p) {
+    const lg = S.legal; if (lg.length === 1 || S.diff === 'easy') return lg[rint(lg.length)];
+    const v = S.v; let best = lg[0], bs = -1e9;
+    lg.forEach(i => {
+      const r = p.tk[i], d = r < 0 ? 0 : r + v; let sc = r < 0 ? 55 : d / 4;
+      if (d === DONE) sc += 120; else if (d >= 51) sc += 35;
+      if (d <= 50) {
+        const abs = (START[p.ci] + d) % 52;
+        if (SAFE.has(abs)) sc += 22;
+        else { if (S.players.some(o => o !== p && !o.left && o.tk.some(x => x >= 0 && x <= 50 && (START[o.ci] + x) % 52 === abs))) sc += 90; if (threat(p, abs)) sc -= 45; }
+      }
+      if (r >= 0 && r <= 50) { const ca = (START[p.ci] + r) % 52; if (!SAFE.has(ca) && threat(p, ca)) sc += 30; }   // kabur dari ancaman
+      sc += Math.random() * 3; if (sc > bs) { bs = sc; best = i; }
+    });
+    return best;
+  }
+  function botSay(b, list, to) { setTimeout(() => { if (inGame() && !b.left) showEmo(b.id, list[rint(list.length)], to || myId()); }, 350); }
+  function botTick() {
+    if (!S.solo || !inGame() || S.busy || S.q.length) return; const p = cur(); if (!p || !p.bot || p.left) return;
+    const now = performance.now(); if (S.lastIdle !== S.idleAt) { S.lastIdle = S.idleAt; S.botDue = S.idleAt + 650 + rint(550); }
+    if (now < S.botDue) return;
+    if (S.stage === 'roll') enq({ t: 'roll', v: 1 + rint(6), id: p.id, rid: uid() });
+    else if (S.stage === 'pick') enq({ t: 'mv', i: botPick(p), id: p.id, rid: uid() });
+  }
+  setInterval(botTick, 250);
+
   // ---------- lobi ----------
-  function resetGame() { S.tok++; S.q = []; S.busy = false; S.done = {}; S.players = []; S.turn = 0; S.winner = null; S.msg = ''; S.gid = ''; S.host = ''; S.ov = null; S.target = ''; S.stage = 'roll'; S.legal = []; clearTokens(); setFace(1); }
+  function resetGame() { S.tok++; S.q = []; S.busy = false; S.done = {}; S.players = []; S.turn = 0; S.winner = null; S.msg = ''; S.gid = ''; S.host = ''; S.ov = null; S.solo = false; S.target = ''; S.stage = 'roll'; S.legal = []; clearTokens(); setFace(1); }
   function makeLobby() {
     resetGame(); S.phase = 'lobby'; S.gid = uid(); S.host = myId(); S.players = [{ id: myId(), n: myName(), ci: 0 }]; S.invite = null; S.lastLob = performance.now();
     sendLob(); render();
@@ -451,8 +489,18 @@
   function sendLob() { send({ k: 'lob', gid: S.gid, n: myName(), pl: S.players.map(p => ({ id: p.id, n: p.n, ci: p.ci })) }); }
   const freeColor = () => [0, 2, 1, 3].find(c => !S.players.some(p => p.ci === c));
   const okCi = c => Number.isInteger(c) && c >= 0 && c < 4 ? c : null;
+  const BOTN = ['Robi', 'Mira', 'Bima'];
+  function syncBots() {
+    const me = S.players.find(x => x.id === myId()), bots = S.players.filter(x => x.bot).slice(0, S.nb); S.players = [me].concat(bots);
+    while (S.players.length - 1 < S.nb) { const k = S.players.length - 1; S.players.push({ id: 'bot:' + (k + 1), n: BOTN[k], ci: freeColor(), bot: true }); }
+  }
+  function makeSolo() {
+    resetGame(); S.solo = true; S.phase = 'lobby'; S.gid = uid(); S.host = myId(); S.invite = null;
+    S.players = [{ id: myId(), n: myName(), ci: S.myci }]; syncBots(); render();
+  }
   function pickColor(c) {
     if (S.phase !== 'lobby') return; const me = S.players.find(x => x.id === myId()); if (!me || me.ci === c) return;
+    if (S.solo) { const t = S.players.find(x => x.ci === c && x !== me); if (t) t.ci = me.ci; me.ci = c; S.myci = c; SFX.pop(); render(); return; }   // lawan bot: tukar warna
     if (S.players.some(x => x.ci === c && x !== me)) { toast('Warna itu sudah dipakai'); return; }
     me.ci = c; if (S.host === myId()) sendLob(); else send({ k: 'col', gid: S.gid, ci: c }); SFX.pop(); render();
   }
@@ -463,17 +511,18 @@
   }
   function startGame() {
     if (S.phase !== 'lobby' || S.host !== myId() || S.players.length < 2) return;
+    if (S.solo) { const pl = S.players.map(p => ({ id: p.id, n: p.n, ci: p.ci, bot: !!p.bot })), order = pl.map(p => p.id); for (let i = order.length - 1; i > 0; i--) { const j = rint(i + 1), t = order[i]; order[i] = order[j]; order[j] = t; } begin(pl, order); return; }
     const pl = S.players.map(p => ({ id: p.id, n: p.n, ci: p.ci })), order = pl.map(p => p.id);
     for (let i = order.length - 1; i > 0; i--) { const j = rint(i + 1), t = order[i]; order[i] = order[j]; order[j] = t; }   // kocok urutan giliran
     send({ k: 'start', gid: S.gid, order, pl }); begin(pl, order);
   }
   function begin(pl, first) {
     S.tok++; S.q = []; S.busy = false; S.done = {};
-    const used = new Set(), arr = pl.map(p => { const c = okCi(p.ci); if (c != null && !used.has(c)) { used.add(c); return { id: p.id, n: p.n, ci: c }; } return { id: p.id, n: p.n, ci: null }; });
+    const used = new Set(), arr = pl.map(p => { const c = okCi(p.ci); if (c != null && !used.has(c)) { used.add(c); return { id: p.id, n: p.n, ci: c, bot: !!p.bot }; } return { id: p.id, n: p.n, ci: null, bot: !!p.bot }; });
     const free = [0, 2, 1, 3].filter(c => !used.has(c)); arr.forEach(p => { if (p.ci == null) p.ci = free.shift(); });
     const ord = Array.isArray(first) ? first.map(String) : [], oi = id => { const i = ord.indexOf(id); return i < 0 ? 99 : i; };
     arr.sort((a, b) => oi(a.id) - oi(b.id) || a.ci - b.ci);   // urutan giliran = hasil kocokan host
-    S.players = arr.map(p => ({ id: p.id, n: String(p.n).slice(0, 14), ci: p.ci, tk: [-1, -1, -1, -1], vis: [-1, -1, -1, -1], six: 0, left: false }));
+    S.players = arr.map(p => ({ id: p.id, n: String(p.n).slice(0, 14), ci: p.ci, bot: !!p.bot, tk: [-1, -1, -1, -1], vis: [-1, -1, -1, -1], six: 0, left: false }));
     S.turn = 0; S.phase = 'play'; S.winner = null; S.msg = 'Urutan main acak: ' + S.players.map(p => p.n).join(' → '); S.stage = 'roll'; S.legal = []; S.startAt = performance.now(); S.idleAt = S.startAt; S.seen = {};
     setFace(1); document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(1); }); buildTokens(); render(); if (myTurn()) SFX.turn(); else SFX.pop();
   }
@@ -500,9 +549,11 @@
 
   // ---------- interaksi ----------
   ov.addEventListener('click', e => {
+    const nbb = e.target.closest('[data-nb]'); if (nbb) { S.nb = +nbb.dataset.nb; syncBots(); SFX.pop(); render(); return; }
+    const dfb = e.target.closest('[data-df]'); if (dfb) { S.diff = dfb.dataset.df; SFX.pop(); render(); return; }
     const cb = e.target.closest('[data-c]'); if (cb) { if (!cb.disabled) pickColor(+cb.dataset.c); return; }
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
-    if (a === 'mk') makeLobby(); else if (a === 'go') startGame(); else if (a === 'join') joinGame();
+    if (a === 'solo' || a === 'rs') makeSolo(); else if (a === 'mk') makeLobby(); else if (a === 'go') startGame(); else if (a === 'join') joinGame();
     else if (a === 'cancel' || a === 'quit') { if (inGame()) closeGame(true); else { send({ k: S.host === myId() ? 'cx' : 'lv', gid: S.gid }); S.phase = 'idle'; resetGame(); render(); } }
     else if (a === 'stay') { S.ov = null; render(); }
     else if (a === 'close') { S.invite = null; closeGame(true); }
@@ -517,6 +568,7 @@
     const b = e.target.closest('[data-e]'); if (!b || !inGame()) return;
     const now = performance.now(); if (now - lastEmo < 900) return; lastEmo = now;
     const to = S.target || ''; send({ k: 'emo', gid: S.gid, e: b.dataset.e, to }); showEmo(myId(), b.dataset.e, to);
+    if (S.solo && Math.random() < .5) { const bs = S.players.filter(x => x.bot && !x.left); if (bs.length) botSay(to && bs.find(x => x.id === to) || bs[rint(bs.length)], ['😂', '😎', '🙏', '👏', '🔥']); }
   });
   // ketuk kartu lawan = pilih target emote (ketuk lagi / tombol target = kirim ke semua)
   ui.querySelectorAll('.lw-pc .lw-nm').forEach(nm => nm.addEventListener('click', () => {
@@ -537,7 +589,7 @@
 
   // ---------- jaringan ----------
   window.lnLudowRecv = function (d) {
-    if (!d || d.from === myId()) return; const now = performance.now();
+    if (!d || d.from === myId() || S.solo) return; const now = performance.now();
     if (d.k === 'lob') {
       if (S.phase === 'lobby' && d.gid === S.gid) { S.lastLob = now; if (Array.isArray(d.pl) && S.host !== myId()) { S.players = d.pl.map(p => ({ id: String(p.id), n: String(p.n || '').slice(0, 14), ci: okCi(p.ci) })); if (S.open) render(); } }
       else if (S.phase === 'idle' || S.phase === 'end') {
@@ -573,7 +625,7 @@
     }
     if (inGame()) {
       send({ k: 'hb', gid: S.gid });
-      if (auth() === myId()) S.players.forEach(p => { if (!p.left && p.id !== myId() && now - (S.seen[p.id] || S.startAt) > 16000) { send({ k: 'drop', gid: S.gid, id: p.id }); p.left = true; toast(p.n + ' terputus'); checkAlive(); render(); } });
+      if (auth() === myId()) S.players.forEach(p => { if (!p.left && !p.bot && p.id !== myId() && now - (S.seen[p.id] || S.startAt) > 16000) { send({ k: 'drop', gid: S.gid, id: p.id }); p.left = true; toast(p.n + ' terputus'); checkAlive(); render(); } });
       fixTurn();
       // pemain diam > 20 dtk: layar miliknya jalan otomatis supaya game tidak macet
       if (myTurn() && !S.busy && !S.q.length && now - S.idleAt > 20000) {
@@ -594,7 +646,7 @@
     if (on) { a = 'Game sedang berjalan.'; b = 'Lanjut'; }
     else if (S.invite) { a = S.invite.name + ' mengajak main LUDOW'; b = 'Gabung'; }
     else if (busyOther()) { a = 'Temanmu lagi main. Tunggu selesai ya.'; b = 'Ajak'; }
-    else { a = 'Ludo klasik realtime 2–4 pemain. Makan bidak lawan, finis duluan!'; b = 'Main'; }
+    else { a = 'Ludo klasik 2–4 pemain. Main online bareng teman atau lawan bot.'; b = 'Main'; }
     if (tx.textContent !== a) tx.textContent = a; if (bt.textContent !== b) bt.textContent = b;
     c.classList.toggle('pulse', !on && !!S.invite);
   }
