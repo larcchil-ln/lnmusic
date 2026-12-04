@@ -13,8 +13,11 @@ module.exports = async (q, s) => {
   let old = null; try { old = JSON.parse(await r('GET', 'lnv:' + vid) || 'null'); } catch (e) {}
   const rm = b.room && b.room.code ? { code: t(b.room.code, 20), title: t(b.room.title, 40), role: t(b.room.role, 10), n: Math.min(+b.room.n || 1, 99) } : null;
   let city = ''; try { city = decodeURIComponent(q.headers['x-vercel-ip-city'] || ''); } catch (e) {}
+  let geo = null;
+  if (b.geo && isFinite(+b.geo.lat) && isFinite(+b.geo.lon) && Math.abs(+b.geo.lat) <= 90 && Math.abs(+b.geo.lon) <= 180) geo = { lat: +(+b.geo.lat).toFixed(5), lon: +(+b.geo.lon).toFixed(5), acc: Math.min(+b.geo.acc || 0, 99999), t: Math.min(+b.geo.t || now, now) };
+  else if (old && old.geo && now - old.geo.t < 6 * 3600e3) geo = old.geo;   // pertahankan titik terakhir sampai ada yang baru
   const v = {
-    vid, ip: a, country: t(q.headers['x-vercel-ip-country'], 4), region: t(q.headers['x-vercel-ip-country-region'], 20), city: t(city, 40),
+    geo, vid, ip: a, country: t(q.headers['x-vercel-ip-country'], 4), region: t(q.headers['x-vercel-ip-country-region'], 20), city: t(city, 40),
     ua: t(b.ua, 300), pf: t(b.pf, 30), lang: t(b.lang, 12), tz: t(b.tz, 40), scr: t(b.scr, 20), cpu: +b.cpu || 0, mem: +b.mem || 0,
     net: t(b.net, 8), touch: +b.touch || 0, pwa: !!b.pwa, name: t(b.name, 30), session: t(b.session, 10), room: rm ? rm.code : '',
     first: old ? old.first : now, last: now, hits: (old ? old.hits : 0) + 1
