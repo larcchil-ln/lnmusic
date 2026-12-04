@@ -1,6 +1,7 @@
 /* LNMusic — Elang Tempur: arcade tembak-tembakan pesawat gaya jadul (solo) di dalam room Bareng.
    Geser untuk terbang, tembakan otomatis, tombol BOM. 4 senjata (Meriam, Laser, Rudal, Petir) sampai level 5,
-   Mega Laser, perisai, combo, kejadian kejutan, drone pendamping, 5 stage dengan 5 bos, lalu berulang makin sulit. Rekor tersimpan di perangkat.
+   Mega Laser, perisai, combo, kejadian kejutan, drone pendamping, 10 map dengan 10 bos (bisa dipilih),
+   lalu berulang makin sulit. Rekor tersimpan di perangkat.
    Semua grafis digambar sendiri (canvas) dan suara dibuat dengan WebAudio, tanpa aset luar. */
 (function () {
   'use strict';
@@ -25,8 +26,15 @@
     { name: 'Laut Karang', boss: 'HIU SAMUDRA', theme: 'sea' },
     { name: 'Rimba Hijau', boss: 'KUMBANG RAKSASA', theme: 'jungle' },
     { name: 'Puncak Salju', boss: 'BERUANG KUTUB', theme: 'snow' },
-    { name: 'Kota Malam', boss: 'NAGA HITAM', theme: 'night' }
+    { name: 'Kota Malam', boss: 'NAGA HITAM', theme: 'night' },
+    { name: 'Gunung Api', boss: 'RAJA MAGMA', theme: 'volcano' },
+    { name: 'Sawah Nusantara', boss: 'KEPITING BAJA', theme: 'sawah' },
+    { name: 'Di Atas Awan', boss: 'PARI LANGIT', theme: 'sky' },
+    { name: 'Pabrik Baja', boss: 'GERGAJI MAUT', theme: 'factory' },
+    { name: 'Luar Angkasa', boss: 'INDUK ALIEN', theme: 'space' }
   ];
+  const NS = STAGES.length;
+  const NO_GROUND = { sea: 1, sky: 1, space: 1 };           // map tanpa daratan: tank diganti ranjau
   const WEAPON = { v: { name: 'MERIAM', col: '#ffb020' }, l: { name: 'LASER', col: '#35d6ff' }, m: { name: 'RUDAL', col: '#5ee06a' }, z: { name: 'PETIR', col: '#b98cff' } };
 
   // ---------- suara & getar ----------
@@ -213,6 +221,50 @@
       both(g, '#ffe14a', '#ffe14a', [-14, 62, -6, 68, -14, 70]);
       disc(g, 0, 30, 13, '#e0364a'); disc(g, -4, 26, 4.5, '#ff9aa0');
     });
+    SP.boss5 = sprite(230, 180, g => {                      // Raja Magma: benteng batu lava
+      both(g, '#5a3a34', '#3b2421', [-28, -40, -76, -62, -112, -20, -100, 30, -62, 46, -30, 24]);
+      both(g, '#ff7a1f', '#d4480f', [-50, -36, -74, -20, -62, -10, -84, 18, -58, 2, -66, -8, -40, -24]);
+      both(g, '#734a40', '#4c2d28', [0, 80, -28, 62, -44, 24, -38, -38, -18, -70, 0, -60]);
+      both(g, '#3b2421', '#2a1816', [-18, -70, -40, -86, -34, -50]);
+      poly(g, '#ff9a1f', [0, -52, -10, -20, 4, -2, -8, 28, 2, 62, 10, 24, -2, 4, 12, -22]);
+      disc(g, 0, 4, 17, '#ffb52e'); disc(g, 0, 4, 9, '#fff2a8');
+      both(g, '#ffe14a', '#ffe14a', [-24, 46, -9, 50, -20, 57]);
+    });
+    SP.boss6 = sprite(230, 180, g => {                      // Kepiting Baja
+      for (let i = 0; i < 3; i++) both(g, '#9c2f2a', '#701d1a', [-40, -26 + i * 22, -88, -44 + i * 30, -104, -24 + i * 34, -84, -32 + i * 30, -40, -12 + i * 22]);
+      both(g, '#e2503c', '#a93224', [-30, 20, -62, 34, -86, 58, -80, 80, -64, 62, -52, 84, -40, 54, -28, 40]);
+      both(g, '#f06a48', '#bd4129', [0, 44, -36, 34, -62, 4, -52, -32, -22, -50, 0, -52]);
+      both(g, '#ff9a6b', '#d9603c', [-8, 24, -36, 14, -42, -14, -20, -34, -8, -36]);
+      [-14, 14].forEach(x => { disc(g, x, 40, 8, '#f4f4f5'); disc(g, x, 42, 4, '#1c1c22'); });
+      disc(g, 0, -6, 14, '#f2b01e'); disc(g, -4, -10, 5, '#ffe59a');
+    });
+    SP.boss7 = sprite(240, 180, g => {                      // Pari Langit
+      both(g, '#6a5fd0', '#463d96', [0, -50, -36, -42, -118, -8, -104, 6, -60, 18, -26, 52, 0, 66]);
+      both(g, '#9a90f0', '#6c62c4', [0, -40, -30, -30, -84, -6, -40, 8, -14, 40, 0, 50]);
+      both(g, '#463d96', '#2f2970', [-6, -44, -4, -88, 0, -90, 0, -44]);
+      both(g, '#e8e6ff', '#c3bff0', [-10, 56, -26, 80, -18, 82, -4, 64]);
+      for (let i = 1; i < 4; i++) { disc(g, -22 * i - 8, 8 - i * 4, 4, '#5ff5e6'); disc(g, 22 * i + 8, 8 - i * 4, 4, '#5ff5e6'); }
+      disc(g, 0, 4, 15, '#e23b8a'); disc(g, -4, 0, 5, '#ffb0d4');
+    });
+    SP.boss8 = sprite(240, 190, g => {                      // Gergaji Maut
+      both(g, '#6b7280', '#474d59', [-24, -24, -86, -14, -86, 14, -24, 24]);
+      [-80, 80].forEach(x => {
+        for (let i = 0; i < 12; i++) { g.save(); g.translate(x, 26); g.rotate(i * TAU / 12); poly(g, '#d7dbe3', [-7, -25, 6, -36, 7, -25]); g.restore(); }
+        disc(g, x, 26, 27, '#aeb4bf'); disc(g, x, 26, 16, '#6b7280'); disc(g, x, 26, 6, '#2b2f38');
+      });
+      both(g, '#f2b01e', '#b98408', [0, 78, -26, 66, -40, 30, -40, -52, -22, -72, 0, -72]);
+      for (let y = -60; y < -20; y += 18) both(g, '#2b2f38', '#2b2f38', [-40, y, -40, y + 8, 0, y + 20, 0, y + 12]);
+      both(g, '#474d59', '#30343d', [-18, 70, -30, 88, -14, 86, -6, 74]);
+      disc(g, 0, 16, 18, '#2b2f38'); disc(g, 0, 16, 11, '#ff3b4d'); disc(g, -3, 13, 4, '#ffb0b8');
+    });
+    SP.boss9 = sprite(240, 190, g => {                      // Induk Alien: piring raksasa
+      const ring = (r, col) => { const pts = []; for (let i = 0; i < 14; i++) pts.push(Math.cos(i * TAU / 14) * r, Math.sin(i * TAU / 14) * r * 0.72); poly(g, col, pts); };
+      ring(112, '#3d4a63'); ring(98, '#7d8cab'); ring(70, '#566480');
+      for (let i = 0; i < 12; i++) disc(g, Math.cos(i * TAU / 12) * 84, Math.sin(i * TAU / 12) * 60, 5, i % 2 ? '#5ff56a' : '#ffe14a');
+      ring(48, '#2f8f5a'); ring(36, '#46c97c');
+      both(g, '#12352a', '#12352a', [-6, 2, -26, -12, -22, 8]);
+      disc(g, -14, -16, 7, 'rgba(255,255,255,.55)'); disc(g, 0, 40, 10, '#e23b8a');
+    });
   }
 
   // ---------- latar bergulir per tema (satu ubin yang disambung) ----------
@@ -220,6 +272,7 @@
   const BG = {};
   function buildBg(theme) {
     if (BG[theme]) return BG[theme];
+    const kept = Object.keys(BG); if (kept.length > 1) delete BG[kept[0]];
     let seed = 7 + theme.length * 131;
     const r = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
     const c = document.createElement('canvas'); c.width = VW * 2; c.height = TILE * 2;
@@ -229,7 +282,12 @@
       sea:    ['#1f7fb0', ['#2b90c1', '#18719f', '#2788b8'], ['#d9b97c', '#4f9a4a', '#6bb55a', '#c9a465']],
       jungle: ['#3f7a38', ['#4a8a40', '#356a30', '#468339'], ['#1f5427', '#2f7433', '#17421f', '#48913f']],
       snow:   ['#dbe9f4', ['#e9f3fb', '#c8dbea', '#d4e4f0'], ['#8fabc4', '#ffffff', '#6f8ca8', '#c4d8ea']],
-      night:  ['#141a2e', ['#192038', '#101526', '#171d33'], ['#252e4d', '#303b61', '#1d2540', '#3a4672']]
+      night:  ['#141a2e', ['#192038', '#101526', '#171d33'], ['#252e4d', '#303b61', '#1d2540', '#3a4672']],
+      volcano:['#2b1c1c', ['#372322', '#201414', '#31201f'], ['#4a302c', '#63403a', '#35221f', '#7a5247']],
+      sawah:  ['#5f9c3c', ['#6aa944', '#569036', '#649f40'], ['#2f7a34', '#4a9a3e', '#8b5a32', '#d0653f']],
+      sky:    ['#6fb7ee', ['#7dc1f2', '#62abe6', '#76bbf0'], ['#cfe6fa', '#ffffff', '#b4d6f4', '#e8f4ff']],
+      factory:['#4a505c', ['#505763', '#434954', '#4d535f'], ['#69717f', '#868f9e', '#333843', '#b98a3a']],
+      space:  ['#070a1c', ['#0c1030', '#05071a', '#120d2e'], ['#6b4a9c', '#8f6ac4', '#4a3272', '#b896e4']]
     }[theme];
     g.fillStyle = T[0]; g.fillRect(0, 0, VW, TILE);
     const wrap = (y, fn) => { fn(y); fn(y - TILE); fn(y + TILE); };          // supaya sambungan ubin mulus
@@ -266,6 +324,53 @@
         const side = i % 5, x = side < 2 ? r(0, 75) : side < 4 ? r(VW - 75, VW) : r(0, VW), y = r(0, TILE), s = side < 4 ? r(10, 19) : r(5, 9);
         blob(x + 5, y + 6, s, 7, 'rgba(0,0,0,.22)'); blob(x, y, s, 7, T[2][i % 3]); blob(x - s * 0.25, y - s * 0.3, s * 0.45, 5, T[2][3]);
       }
+    } else if (theme === 'volcano') {
+      const river = (w, col, bx, amp) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(bx, 0); g.bezierCurveTo(bx + amp, TILE * 0.25, bx - amp, TILE * 0.7, bx, TILE); g.stroke(); };
+      [[105, 80], [265, -60]].forEach(([x, a]) => { river(34, 'rgba(255,90,20,.35)', x, a); river(20, '#e8480f', x, a); river(9, '#ffb52e', x, a); });
+      for (let i = 0; i < 6; i++) { const x = r(30, VW - 30), y = i * 160 + r(0, 60), s = r(22, 38); blob(x, y, s, 9, T[2][0]); blob(x, y, s * 0.6, 8, T[2][2]); blob(x, y, s * 0.42, 8, '#ff6a1f'); blob(x, y, s * 0.2, 6, '#ffd23b'); }
+      for (let y = 0; y < TILE; y += 56) { rock(r(-8, 14), y, r(24, 38)); rock(VW - r(-8, 14), y + r(0, 20), r(24, 38)); }
+      for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? '#ff8a2e' : '#ffd23b'; g.fillRect(r(0, VW), r(0, TILE), 2, 2); }
+    } else if (theme === 'sawah') {
+      for (let row = 0; row < 8; row++) for (let col = 0; col < 3; col++) {          // petak sawah berpematang
+        const y = row * 120, x = col * 120, water = (row * 5 + col * 3) % 4 === 0;
+        g.fillStyle = water ? '#5aa9b8' : ['#7cbc46', '#93c84e', '#b9c653', '#6bae40'][(row + col * 2) % 4];
+        g.beginPath(); g.moveTo(x + 6, y + 8); g.quadraticCurveTo(x + 60, y - 2 + r(0, 18), x + 114, y + 8); g.lineTo(x + 112, y + 110); g.quadraticCurveTo(x + 60, y + 100 + r(0, 16), x + 8, y + 112); g.closePath(); g.fill();
+        g.strokeStyle = '#8b6a3a'; g.lineWidth = 3; g.stroke();
+        g.fillStyle = water ? 'rgba(255,255,255,.35)' : 'rgba(40,90,20,.4)';
+        for (let a = 16; a < 108; a += 12) for (let b = 20; b < 102; b += 14) g.fillRect(x + a, y + b, water ? 6 : 2, water ? 1 : 5);
+      }
+      const palm = (x, y) => wrap(y, yy => { disc(g, x + 9, yy + 11, 13, 'rgba(0,0,0,.2)'); for (let k = 0; k < 7; k++) { const a = k * TAU / 7; poly(g, k % 2 ? T[2][0] : T[2][1], [x, yy, x + Math.cos(a - 0.35) * 14, yy + Math.sin(a - 0.35) * 14, x + Math.cos(a) * 23, yy + Math.sin(a) * 23, x + Math.cos(a + 0.2) * 11, yy + Math.sin(a + 0.2) * 11]); } disc(g, x, yy, 4, '#8b5a32'); });
+      for (let y = 20; y < TILE; y += 64) { palm(r(4, 28), y); palm(VW - r(4, 28), y + 30); }
+      for (let i = 0; i < 5; i++) { const x = i % 2 ? 108 : 228, y = i * 192 + 108; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 10, y - 8, 36, 28); poly(g, '#d0653f', [x - 16, y - 12, x + 16, y - 12, x + 16, y, x - 16, y]); poly(g, '#a34a2c', [x - 16, y, x + 16, y, x + 16, y + 12, x - 16, y + 12]); }
+    } else if (theme === 'sky') {
+      for (let i = 0; i < 26; i++) {
+        const x = r(-10, VW + 10), y = r(0, TILE), s = r(18, 40);
+        g.globalAlpha = i % 3 ? 0.92 : 0.55;
+        [[0, 0, 1], [-0.9, 0.2, 0.68], [0.95, 0.15, 0.72], [0.25, -0.45, 0.7]].forEach(([dx, dy, k]) => blob(x + dx * s, y + dy * s + 7, s * k, 11, T[2][2]));
+        [[0, 0, 1], [-0.9, 0.2, 0.68], [0.95, 0.15, 0.72], [0.25, -0.45, 0.7]].forEach(([dx, dy, k]) => blob(x + dx * s, y + dy * s, s * k, 11, T[2][0]));
+        blob(x - s * 0.15, y - s * 0.3, s * 0.55, 9, T[2][1]);
+        g.globalAlpha = 1;
+      }
+    } else if (theme === 'factory') {
+      g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2;
+      for (let y = 0; y < TILE; y += 80) for (let x = 0; x < VW; x += 90) { g.strokeRect(x, y, 90, 80); [[6, 6], [82, 6], [6, 72], [82, 72]].forEach(([a, b]) => disc(g, x + a, y + b, 1.6, '#2b2f38')); }
+      [64, 296].forEach(x => { g.fillStyle = '#333843'; g.fillRect(x - 9, 0, 18, TILE); g.fillStyle = '#868f9e'; g.fillRect(x - 6, 0, 5, TILE); for (let y = 30; y < TILE; y += 120) { g.fillStyle = '#b98a3a'; g.fillRect(x - 12, y, 24, 10); } });
+      for (let i = 0; i < 8; i++) { const x = i % 2 ? 28 : 332, y = i * 120 + 50; disc(g, x + 8, y + 10, 25, 'rgba(0,0,0,.3)'); disc(g, x, y, 25, T[2][0]); disc(g, x - 4, y - 4, 17, T[2][1]); disc(g, x, y, 7, T[2][2]); }
+      for (let i = 0; i < 5; i++) {
+        const y = i * 192 + 90, x = i % 2 ? 95 : 185;
+        g.fillStyle = '#e0b32e'; g.fillRect(x, y, 80, 56);
+        g.save(); g.beginPath(); g.rect(x, y, 80, 56); g.clip(); g.strokeStyle = '#23262e'; g.lineWidth = 8; for (let k = -56; k < 90; k += 20) { g.beginPath(); g.moveTo(x + k, y + 56); g.lineTo(x + k + 56, y); g.stroke(); } g.restore();
+        g.fillStyle = '#2b2f38'; g.fillRect(x + 8, y + 8, 64, 40); g.fillStyle = '#ff8a2e'; for (let k = 0; k < 4; k++) g.fillRect(x + 14 + k * 15, y + 14, 8, 28);
+      }
+    } else if (theme === 'space') {
+      for (let i = 0; i < 14; i++) { g.globalAlpha = 0.09; blob(r(0, VW), r(0, TILE), r(50, 100), 10, i % 2 ? '#8a4ae0' : '#2f8fe8'); g.globalAlpha = 1; }
+      for (let i = 0; i < 260; i++) { g.fillStyle = ['#ffffff', '#9fd8ff', '#ffe9a8', '#8a93c4'][i % 4]; const z = i % 17 ? 1.3 : 2.6; g.fillRect(r(0, VW), r(0, TILE), z, z); }
+      [[60, 150, 38, 0], [300, 520, 56, 1], [90, 780, 22, 2]].forEach(([x, y, s, k]) => {
+        const c = [['#c9603c', '#e8885a'], ['#4a3272', '#8f6ac4'], ['#2f7a8f', '#57b6c4']][k];
+        blob(x, y, s, 16, c[0]); blob(x - s * 0.18, y - s * 0.2, s * 0.68, 12, c[1]);
+        if (k === 1) { g.strokeStyle = 'rgba(230,200,140,.7)'; g.lineWidth = 6; g.beginPath(); g.ellipse(x, y, s * 1.6, s * 0.42, -0.3, 0, TAU); g.stroke(); }
+      });
+      for (let i = 0; i < 16; i++) rock(i % 2 ? r(0, 60) : r(VW - 60, VW), r(0, TILE), r(5, 11));
     } else {
       g.fillStyle = '#2b3350';
       [90, 270].forEach(x => g.fillRect(x - 11, 0, 22, TILE));
@@ -283,12 +388,12 @@
   // ---------- state ----------
   const S = {
     open: false, mode: 'menu', t: 0, scroll: 0, level: 0, stageT: 0, wave: 0, nextWave: 0, phase: 'wave', phaseT: 0,
-    score: 0, shownScore: -1, continues: 2, shake: 0, flash: 0, bombT: 0, banner: null, startBest: 0,
+    start: 0, pick: 0, score: 0, shownScore: -1, continues: 2, shake: 0, flash: 0, bombT: 0, banner: null, startBest: 0,
     p: { x: VW / 2, y: 540, weapon: 'v', lv: 1, lives: 3, bombs: 3, inv: 0, dead: 0, fire: 0, mis: 0, dfire: 0, shield: false, energy: 0 },
-    arcs: [], mega: 0, combo: 0, comboT: 0, event: null,
+    lastP: -99, arcs: [], mega: 0, combo: 0, comboT: 0, event: null,
     pb: [], eb: [], en: [], items: [], parts: [], floats: [], boss: null
   };
-  const diff = () => S.level;                               // makin tinggi makin sulit (0 = stage 1)
+  const diff = () => Math.floor(S.level - S.start * 0.65);  // mulai dari map jauh tidak langsung brutal
   const bspeed = () => 1 + Math.min(0.7, diff() * 0.09);
 
   // ---------- efek ----------
@@ -316,7 +421,7 @@
   let uid = 1;
   function spawn(type, x, y, extra) {
     const d = ETYPE[type];
-    const e = Object.assign({ id: uid++, type, x, y, vx: 0, vy: 90, hp: d.hp * (1 + diff() * 0.22), r: d.r, t: 0, cd: rnd(0.5, d.fire), hit: 0, pat: 'lurus', drop: false, a: 0 }, extra || {});
+    const e = Object.assign({ id: uid++, type, x, y, vx: 0, vy: 90, hp: d.hp * (1 + diff() * 0.22) * 1.3, r: d.r, t: 0, cd: rnd(0.5, d.fire), hit: 0, pat: 'lurus', drop: false, a: 0 }, extra || {});
     S.en.push(e); return e;
   }
   const WAVES = [
@@ -361,8 +466,8 @@
     e.x += e.vx * dt; e.y += e.vy * dt;
     e.cd -= dt;
     if (e.cd <= 0 && e.y > 10 && e.y < VH * 0.62 && p.dead <= 0) {
-      e.cd = Math.max(0.7, def.fire - diff() * 0.12) * rnd(0.85, 1.3);
-      if (e.type === 'kecil') { if (Math.random() < 0.35 + diff() * 0.08) shoot(e.x, e.y + 14, aim(e.x, e.y), 140); }
+      e.cd = Math.max(0.7, def.fire - diff() * 0.12) * rnd(0.85, 1.3) * 0.85;
+      if (e.type === 'kecil') { if (Math.random() < 0.5 + diff() * 0.08) shoot(e.x, e.y + 14, aim(e.x, e.y), 140); }
       else if (e.type === 'merah') fan(e.x, e.y + 14, diff() > 1 ? 3 : 1, 0.22, 155);
       else if (e.type === 'tank') { fan(e.x, e.y, 2, 0.12, 135); }
       else if (e.type === 'berat') { fan(e.x, e.y + 24, 5 + Math.min(4, diff()), 0.26, 125, Math.PI / 2); shoot(e.x - 30, e.y, aim(e.x - 30, e.y), 165); shoot(e.x + 30, e.y, aim(e.x + 30, e.y), 165); }
@@ -445,11 +550,20 @@
   }
 
   // ---------- item ----------
+  // Isi item acak mengikuti keadaan pemain: senjata lemah = lebih sering P, senjata kuat = lebih sering poin.
+  // P acak dijeda minimal 9 detik supaya level tidak langsung penuh lagi setelah mati.
+  function pickItem() {
+    const lv = S.p.lv;
+    const table = lv <= 2 ? { P: 46, z: 4, l: 4, m: 4, B: 8, T: 8, H: 3, S: 23 }
+      : lv <= 3 ? { P: 28, v: 7, z: 8, l: 8, m: 8, B: 8, T: 8, H: 3, S: 22 }
+      : { P: 10, v: 8, z: 9, l: 9, m: 9, B: 7, T: 7, H: 3, S: 38 };
+    let q = Math.random() * Object.values(table).reduce((a, b) => a + b, 0), k = 'S';
+    for (const key in table) { q -= table[key]; if (q <= 0) { k = key; break; } }
+    if (k === 'P') { if (S.t - S.lastP < 9) return 'S'; S.lastP = S.t; }
+    return k;
+  }
   function dropItem(x, y, kind) {
-    if (!kind) {
-      const q = Math.random();
-      kind = q < 0.3 ? 'P' : q < 0.39 ? 'v' : q < 0.48 ? 'l' : q < 0.57 ? 'm' : q < 0.69 ? 'z' : q < 0.77 ? 'B' : q < 0.81 ? 'H' : q < 0.91 ? 'T' : 'S';
-    }
+    if (!kind) kind = pickItem();
     S.items.push({ x: clamp(x, 20, VW - 20), y, vx: Math.random() < 0.5 ? -42 : 42, vy: 52, kind, t: 0 });
   }
   function takeItem(it) {
@@ -517,11 +631,16 @@
     ['cincin', 'panggil', 'kipas', 'hujan'],
     ['spiral', 'hujan', 'rentet', 'cincin'],
     ['sinar', 'cincin', 'kipas', 'sinar', 'hujan'],
-    ['spiral', 'sinar', 'panggil', 'cincin', 'rentet', 'hujan']
+    ['spiral', 'sinar', 'panggil', 'cincin', 'rentet', 'hujan'],
+    ['hujan', 'kipas', 'cincin', 'sinar'],
+    ['rentet', 'panggil', 'cincin', 'kipas', 'spiral'],
+    ['kipas', 'spiral', 'rentet', 'hujan'],
+    ['cincin', 'sinar', 'spiral', 'rentet', 'kipas'],
+    ['spiral', 'cincin', 'sinar', 'panggil', 'hujan', 'rentet', 'kipas']
   ];
   function spawnBoss() {
-    const i = S.level % 5, hp = (650 + i * 190) * (1 + Math.floor(S.level / 5) * 0.6);
-    const podHp = 110 + S.level * 28;
+    const i = S.level % NS, hp = (650 + Math.min(6, diff()) * 170) * (1 + Math.floor(S.level / NS) * 0.6) * 1.2;
+    const podHp = 110 + Math.min(8, diff()) * 28;
     S.boss = { i, x: VW / 2, y: -110, hp, max: hp, t: 0, ready: false, dying: 0, hit: 0, atk: -1, at: 0, n: 0, cd: 1.2, spin: 0, beams: [], rage: false,
       pods: [-1, 1].map(s => ({ ox: s * 78, oy: 6, x: 0, y: 0, hp: podHp, hit: 0, cd: rnd(1, 2) })) };
   }
@@ -538,10 +657,10 @@
       if (Math.random() < 0.5) { burst(b.x + rnd(-80, 80), b.y + rnd(-60, 60), 8, 11); sfx.boom(false); }
       if (b.dying <= 0) {
         burst(b.x, b.y, 90, 16); sfx.boom(true); S.shake = 16; S.flash = 0.5; buzz([60, 40, 120]);
-        const sc = 8000 + S.level * 3000; addScore(sc); float(b.x, b.y, '+' + sc, '#ffe27a');
+        const sc = 8000 + diff() * 3000; addScore(sc); float(b.x, b.y, '+' + sc, '#ffe27a');
         dropItem(b.x - 40, b.y, 'P'); dropItem(b.x, b.y, 'B'); dropItem(b.x + 40, b.y, S.level % 2 ? 'H' : 'P');
         S.boss = null; S.phase = 'clear'; S.phaseT = 0; sfx.clear();
-        banner('STAGE ' + (S.level + 1) + ' SELESAI!', 'Ambil hadiahnya', 3.4);
+        banner('MAP ' + (S.level + 1) + ' SELESAI!', 'Ambil hadiahnya', 3.4);
       }
       return;
     }
@@ -554,16 +673,16 @@
     b.pods.forEach(p => {
       if (p.hp <= 0) return;
       p.cd -= dt;
-      if (p.cd <= 0) { p.cd = (b.rage ? 1.5 : 2.1) * rnd(0.85, 1.2); fan(p.x, p.y + 18, S.level > 1 ? 3 : 2, 0.18, 150); }
+      if (p.cd <= 0) { p.cd = (b.rage ? 1.5 : 2.1) * rnd(0.85, 1.2); fan(p.x, p.y + 18, diff() > 1 ? 3 : 2, 0.18, 150); }
     });
     // sinar vertikal: ada garis peringatan dulu, baru menyala
     b.beams = b.beams.filter(z => { z.t += dt; return z.t < 1.7; });
     // pola serangan utama bergantian
     const list = ATTACKS[b.i], k = b.rage ? 0.72 : 1;
-    b.at -= dt; b.cd -= dt;
+    b.at -= dt; b.cd -= dt * 1.12;
     if (b.at <= 0) { b.atk = (b.atk + 1) % list.length; b.at = 3.6; b.n = 0; b.cd = 0.7; return; }
     if (b.cd > 0 || b.at < 0.5) return;
-    const a = list[b.atk], y = b.y + 40, more = Math.min(5, S.level) + (b.rage ? 2 : 0);
+    const a = list[b.atk], y = b.y + 40, more = Math.min(5, diff()) + (b.rage ? 2 : 0);
     b.n++;
     if (a === 'kipas') { fan(b.x, y, 5 + more, 0.19, 135, null, b.n % 2 ? 'orb' : 'big'); b.cd = 0.8 * k; }
     else if (a === 'rentet') { shoot(b.x - 22, y, aim(b.x - 22, y), 215, 'dart'); shoot(b.x + 22, y, aim(b.x + 22, y), 215, 'dart'); b.cd = (b.n % 6 ? 0.11 : 0.7) * k; }
@@ -597,27 +716,32 @@
   }
 
   // ---------- nyawa ----------
+  // mati: kembali ke Meriam level 1, drone hilang, meter MEGA kosong
+  function resetWeapon() {
+    const p = S.p; p.weapon = 'v'; p.lv = 1; p.energy = 0; p.bombs = 2; S.lastP = S.t;
+    S.pb.length = 0; S.arcs.length = 0;
+  }
   function hurt() {
     const p = S.p;
     if (p.inv > 0 || p.dead > 0) return;
     if (p.shield) { p.shield = false; p.inv = 1.6; S.shake = 8; burst(p.x, p.y, 24, 8, '#8ff7ff'); sfx.boom(false); float(p.x, p.y - 30, 'PERISAI PECAH', '#8ff7ff'); buzz(60); return; }
     S.combo = 0; S.mega = 0;
-    p.lives--; p.dead = 1.1; S.shake = 14; S.flash = 0.35; burst(p.x, p.y, 45, 12); sfx.die(); buzz([80, 50, 120]);
-    if (p.lv > 1) { p.lv--; if (p.lives > 0) dropItem(p.x, p.y - 60, 'P'); }
+    p.lives--;
+    resetWeapon(); p.dead = 1.1; S.shake = 14; S.flash = 0.35; burst(p.x, p.y, 45, 12); sfx.die(); buzz([80, 50, 120]);
     S.eb.length = 0; if (S.boss) S.boss.beams.length = 0;
     hudButtons();
   }
-  function revive() { const p = S.p; p.x = VW / 2; p.y = VH - 90; p.inv = 2.8; p.bombs = Math.max(p.bombs, 2); drag = null; hudButtons(); }
+  function revive() { const p = S.p; p.x = VW / 2; p.y = VH - 90; p.inv = 2.8; drag = null; hudButtons(); }
 
   // ---------- alur stage ----------
   function startStage(level) {
     S.level = level; S.stageT = 0; S.wave = 0; S.nextWave = 2.2; S.phase = 'wave'; S.phaseT = 0; S.boss = null; S.eb.length = 0; S.en.length = 0; S.event = null; S.eventDone = -1;
-    const st = STAGES[level % 5];
+    const st = STAGES[level % NS];
     buildBg(st.theme);
-    banner('STAGE ' + (level + 1), st.name, 2.2);
+    banner('MAP ' + (level + 1), st.name, 2.2);
     if (level + 1 > bestStage) { bestStage = level + 1; lsSet(LS.stage, String(bestStage)); }
   }
-  const WAVES_PER_STAGE = () => 14 + Math.min(4, S.level);
+  const WAVES_PER_STAGE = () => 14 + Math.min(4, diff());
   function director(dt) {
     S.phaseT += dt;
     if (S.event) return runEvent(dt);
@@ -635,11 +759,11 @@
       if (S.wave < WAVES_PER_STAGE()) {
         if (S.nextWave <= 0 || (S.nextWave < 1.2 && !S.en.length && S.wave > 0)) {
           const w = WAVE_ORDER[(S.wave + S.level * 3) % WAVE_ORDER.length];
-          WAVES[S.wave === 0 ? 0 : w]();
+          WAVES[S.wave === 0 ? 0 : w === 5 && NO_GROUND[STAGES[S.level % NS].theme] ? 7 : w]();
           if (S.wave === 3 || S.wave === 8 || S.wave === 13) spawn('kecil', rnd(70, VW - 70), -90, { vy: 70, pat: 'goyang', drop: true, hp: 4, supply: true, gift: S.wave === 3 ? (S.level % 2 ? 'l' : 'z') : S.wave === 8 ? 'T' : null });
-          S.wave++; S.nextWave = Math.max(1.5, 3.1 - S.level * 0.18);
+          S.wave++; S.nextWave = Math.max(1.5, 3.1 - diff() * 0.18);
         }
-      } else if (!S.en.length) { S.phase = 'warn'; S.phaseT = 0; sfx.warn(); banner('⚠ AWAS BOS ⚠', STAGES[S.level % 5].boss, 2.6, '#ff6b5e'); }
+      } else if (!S.en.length) { S.phase = 'warn'; S.phaseT = 0; sfx.warn(); banner('⚠ AWAS BOS ⚠', STAGES[S.level % NS].boss, 2.6, '#ff6b5e'); }
     } else if (S.phase === 'warn') { if (S.phaseT > 2.6) { S.phase = 'boss'; spawnBoss(); } }
     else if (S.phase === 'clear' && S.phaseT > 3.8) startStage(S.level + 1);
   }
@@ -647,7 +771,7 @@
   function runEvent(dt) {
     const v = S.event; v.t -= dt; v.cd -= dt;
     if (v.t > 0 && v.cd <= 0) {
-      if (v.type === 'meteor') { v.cd = Math.max(0.28, 0.48 - S.level * 0.03); spawn('meteor', rnd(20, VW - 20), -30, { vx: rnd(-45, 45), vy: rnd(130, 230), pat: 'jatuh', spin: rnd(-3, 3) }); }
+      if (v.type === 'meteor') { v.cd = Math.max(0.28, 0.48 - diff() * 0.03); spawn('meteor', rnd(20, VW - 20), -30, { vx: rnd(-45, 45), vy: rnd(130, 230), pat: 'jatuh', spin: rnd(-3, 3) }); }
       else { v.cd = 0.14; const x = VW / 2 + Math.sin(v.t * 2.6) * 130; S.items.push({ x, y: -14, vx: 0, vy: 190, kind: 'C', t: 0 }); }
     }
     if (v.t <= 0 && (v.type !== 'meteor' || !S.en.length)) { S.event = null; S.nextWave = 0.8; }
@@ -772,6 +896,10 @@
   #pw-ov{position:absolute;inset:0;z-index:5;display:none;overflow:auto;padding:20px;background:rgba(8,10,30,.7)}
   #pw-ov.on{display:flex}
   .pw-pn{margin:auto;width:min(340px,100%);padding:20px 18px;border-radius:22px;text-align:center;background:linear-gradient(165deg,#27396f,#151d42);border:2px solid #ffb02e;box-shadow:0 24px 60px -16px rgba(0,0,0,.75)}
+  #pw-ov.menu{background:rgba(8,10,30,.28)}
+  .pw-map{display:flex;align-items:center;gap:8px;padding:6px;border-radius:14px;background:rgba(0,0,0,.32)}
+  .pw-map button{flex:none;width:44px;height:44px;border:0;border-radius:11px;background:#46589c;color:#fff;font:900 1.7rem/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+  .pw-map span{flex:1;min-width:0}.pw-map small{display:block;font-size:.65rem;font-weight:800;letter-spacing:.08em;color:#9fe8ff}.pw-map b{display:block;font-size:.98rem}
   .pw-pn h3{margin:0 0 4px;font-size:1.7rem;font-weight:900;font-style:italic;color:#ffd34d;text-shadow:0 3px 0 #a8430c}
   .pw-sub{margin:0 0 10px;font-size:.85rem;font-weight:700;color:#aab8ee}
   .pw-big{font-size:2.8rem;font-weight:900;line-height:1.1}
@@ -838,7 +966,7 @@
   }
 
   function drawWorld() {
-    const st = STAGES[S.level % 5], tile = buildBg(st.theme);
+    const st = STAGES[S.level % NS], tile = buildBg(st.theme);
     const off = S.scroll % TILE;
     for (let y = off - TILE; y < VH; y += TILE) g.drawImage(tile, 0, y, VW, TILE + 0.8);
 
@@ -849,7 +977,7 @@
       if (e.hit > 0) flashAt(e.x, e.y, 15);
     }
     g.fillStyle = 'rgba(0,0,0,.2)';
-    const shadow = (x, y, w, h) => { g.beginPath(); g.ellipse(x + 20, y + 32, w, h, 0, 0, TAU); g.fill(); };
+    const shadow = (x, y, w, h) => { if (st.theme === 'space' || st.theme === 'sky') return; g.beginPath(); g.ellipse(x + 20, y + 32, w, h, 0, 0, TAU); g.fill(); };
     for (const e of S.en) if (e.type !== 'tank') shadow(e.x, e.y, e.r * 0.85, e.r * 0.55);
     if (S.boss) shadow(S.boss.x, S.boss.y, 70, 50);
     if (S.p.dead <= 0) shadow(S.p.x, S.p.y, 19, 12);
@@ -966,6 +1094,10 @@
       g.save(); g.translate(b.x, b.y - 4); g.rotate(S.t * 13);
       g.fillStyle = 'rgba(30,35,40,.6)'; g.fillRect(-92, -4, 184, 8); g.fillRect(-4, -92, 8, 184);
       g.restore(); disc(g, b.x, b.y - 4, 8, '#f2b01e');
+    } else if (b.i === 8) {                                 // gigi gergaji berputar
+      [-80, 80].forEach(ox => { g.save(); g.translate(b.x + ox, b.y + 26); g.rotate(S.t * (b.rage ? 11 : 6) * Math.sign(ox)); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-26, -2, 52, 4); g.fillRect(-2, -26, 4, 52); g.restore(); });
+    } else if (b.i === 9) {
+      for (let i = 0; i < 6; i++) { const a = S.t * 2 + i * TAU / 6; disc(g, b.x + Math.cos(a) * 62, b.y + Math.sin(a) * 44, 3.5, '#fff'); }
     } else if (b.i === 0 || b.i === 3) [-48, 48].forEach(ox => prop(b.x + ox, b.y - 36, 20));
     for (const q of b.pods) {
       if (q.hp > 0) { blit(SP.pod, q.x, q.y); if (q.hit > 0) flashAt(q.x, q.y, 14, 0.25); }
@@ -981,7 +1113,7 @@
     g.fillStyle = gr; g.fillRect(0, 0, VW, 58);
     text(String(S.score).padStart(7, '0'), 10, 17, 19, '#fff', 'left');
     text('HI ' + Math.max(best, S.score), VW / 2, 16, 11, '#ffd34d');
-    text('STAGE ' + (S.level + 1), VW - 10, 17, 13, '#9fe8ff', 'right');
+    text('MAP ' + (S.level + 1), VW - 10, 17, 13, '#9fe8ff', 'right');
     for (let i = 0; i < p.lives; i++) blit(SP.player, 17 + i * 22, 40, 0.3);
     // senjata & level
     const w = WEAPON[p.weapon], y = VH - 22;
@@ -1045,30 +1177,39 @@
     ui.classList.toggle('play', mode === 'play');
     let h = '';
     if (mode === 'menu') {
-      h = '<h3>ELANG TEMPUR</h3><p class="pw-sub">Rekor ' + best + ' · Stage terjauh ' + bestStage + '</p>' +
+      h = '<h3>ELANG TEMPUR</h3><p class="pw-sub">Rekor ' + best + ' · Map terjauh ' + bestStage + '</p>' +
+        '<div class="pw-map"><button type="button" data-a="prev" aria-label="Map sebelumnya">‹</button><span><small id="pw-mn"></small><b id="pw-mm"></b></span><button type="button" data-a="next" aria-label="Map berikutnya">›</button></div>' +
         '<div class="pw-how">Geser jari di layar untuk terbang, tembakan otomatis.<br>Titik merah di pesawat = bagian yang bisa kena.<br>' +
         '<i style="background:#ffb020">M</i>Meriam menyebar<br><i style="background:#35d6ff">L</i>Laser tembus<br><i style="background:#5ee06a">R</i>Rudal pengejar<br><i style="background:#b98cff">⚡</i>Petir menyengat &amp; merambat<br>' +
-        '<i style="background:#ff5a4a">P</i>Naik level &nbsp;<i style="background:#c77dff">B</i>Bom &nbsp;<i style="background:#ff6fae">♥</i>Nyawa &nbsp;<i style="background:#27c9c0">◈</i>Perisai<br>Isi meter dengan menjatuhkan musuh, lalu tekan <b>MEGA</b>.</div>' +
+        '<i style="background:#ff5a4a">P</i>Naik level &nbsp;<i style="background:#c77dff">B</i>Bom &nbsp;<i style="background:#ff6fae">♥</i>Nyawa &nbsp;<i style="background:#27c9c0">◈</i>Perisai<br>Isi meter dengan menjatuhkan musuh, lalu tekan <b>MEGA</b>.<br><b style="color:#ff9c8a">Kalau mati, senjata kembali ke Meriam level 1.</b></div>' +
         toggles() + '<button type="button" class="pw-b" data-a="start">MULAI</button><button type="button" class="pw-b dim" data-a="exit">Keluar ke room</button>';
     } else if (mode === 'pause') {
       h = '<h3>JEDA</h3>' + toggles() + '<button type="button" class="pw-b" data-a="resume">Lanjut main</button>' +
         '<button type="button" class="pw-b dim" data-a="start">Mulai ulang</button><button type="button" class="pw-b dim" data-a="exit">Keluar ke room</button>';
     } else if (mode === 'over') {
       const nb = S.score > S.startBest && S.score > 0;
-      h = '<h3>GAME OVER</h3><p class="pw-sub">Sampai stage ' + (S.level + 1) + '</p><div class="pw-big">' + S.score + '</div>' +
+      h = '<h3>GAME OVER</h3><p class="pw-sub">Sampai map ' + (S.level + 1) + ' · ' + STAGES[S.level % NS].name + '</p><div class="pw-big">' + S.score + '</div>' +
         '<p class="pw-sub">' + (nb ? '🏆 Rekor baru!' : 'Rekor kamu: ' + best) + '</p>' +
         (S.continues > 0 ? '<button type="button" class="pw-b" data-a="continue">Lanjutkan (sisa ' + S.continues + ')</button>' : '') +
         '<button type="button" class="pw-b' + (S.continues > 0 ? ' dim' : '') + '" data-a="start">Main lagi dari awal</button><button type="button" class="pw-b dim" data-a="exit">Keluar ke room</button>';
     }
     ov.innerHTML = h ? '<div class="pw-pn">' + h + '</div>' : '';
     ov.classList.toggle('on', !!h);
+    ov.classList.toggle('menu', mode === 'menu');
+    if (mode === 'menu') showMap();
     if (S.open) draw();
   }
+  // latar menu langsung menampilkan map yang sedang dipilih
+  function showMap() {
+    const a = $('pw-mn'); if (!a) return;
+    S.level = S.pick; a.textContent = 'MAP ' + (S.pick + 1) + ' / ' + NS; $('pw-mm').textContent = STAGES[S.pick].name;
+  }
   function resetRun() {
-    S.score = 0; S.continues = 2; S.t = 0; S.shake = S.flash = S.bombT = 0; S.startBest = best;
-    S.pb.length = S.eb.length = S.en.length = S.items.length = S.parts.length = S.floats.length = S.arcs.length = 0; S.boss = null; S.mega = S.combo = S.comboT = 0;
+    S.score = 0; S.continues = 2; S.start = S.level = S.pick; S.t = 0; S.shake = S.flash = S.bombT = 0; S.startBest = best;
+    S.pb.length = S.eb.length = S.en.length = S.items.length = S.parts.length = S.floats.length = S.arcs.length = 0; S.boss = null; S.mega = S.combo = S.comboT = 0; S.lastP = -99;
     Object.assign(S.p, { x: VW / 2, y: VH - 90, weapon: 'v', lv: 1, lives: 3, bombs: 3, inv: 2, dead: 0, fire: 0, mis: 0, dfire: 0, shield: false, energy: 40 });
-    startStage(0); hudButtons();
+    startStage(S.pick); hudButtons();
+    if (S.pick >= 3) { S.p.lv = 2; S.p.bombs = 4; }          // bekal tambahan untuk map jauh
   }
   function gameOver() { setMode('over'); sfx.over(); }
   ov.addEventListener('click', e => {
@@ -1076,11 +1217,12 @@
     const a = b.dataset.a; ac();
     if (a === 'snd') { SND = !SND; lsSet(LS.snd, SND ? '1' : '0'); b.classList.toggle('on', SND); if (SND) sfx.item(); }
     else if (a === 'vib') { VIB = !VIB; lsSet(LS.vib, VIB ? '1' : '0'); b.classList.toggle('on', VIB); if (VIB) buzz(30); }
+    else if (a === 'prev' || a === 'next') { S.pick = (S.pick + (a === 'next' ? 1 : NS - 1)) % NS; showMap(); draw(); sfx.item(); }
     else if (a === 'start') { resetRun(); setMode('play'); }
     else if (a === 'resume') setMode('play');
     else if (a === 'continue' && S.continues > 0) {
       // lanjut dari posisi terakhir (bos tetap dengan sisa darahnya), skor dipertahankan
-      S.continues--; S.p.lives = 3; S.p.bombs = 3; S.p.lv = Math.max(2, S.p.lv); S.p.dead = 0; S.eb.length = 0; revive(); setMode('play');
+      S.continues--; S.p.lives = 3; resetWeapon(); S.p.dead = 0; S.eb.length = 0; revive(); setMode('play');
     }
     else if (a === 'exit') closeGame();
   });
@@ -1143,8 +1285,8 @@
   function refreshCard() {
     const c = $('pw-card'); if (!c) return;
     const tx = c.querySelector('small'), m = c.querySelector('.gg-meta');
-    tx.textContent = best > 0 ? 'Rekor kamu ' + best + '. Tembak jatuh armada musuh dan bosnya!' : 'Arcade pesawat jadul: 4 senjata, Mega Laser, bom, dan 5 bos raksasa. Main sendiri.';
-    if (m) { const t = best > 0 ? 'Solo · Rekor ' + best : 'Solo · 5 stage & bos'; if (m.textContent !== t) m.textContent = t; }
+    tx.textContent = best > 0 ? 'Rekor kamu ' + best + '. Tembak jatuh armada musuh dan bosnya!' : 'Arcade pesawat jadul: 10 map, 10 bos, 4 senjata, dan Mega Laser. Main sendiri.';
+    if (m) { const t = best > 0 ? 'Solo · Rekor ' + best : 'Solo · 10 map & bos'; if (m.textContent !== t) m.textContent = t; }
   }
   function ensureCard() {
     if ($('pw-card')) { refreshCard(); return; }

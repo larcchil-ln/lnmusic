@@ -17,7 +17,7 @@
     { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' },
     { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' },
     { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' },
-    { id: 'pw-card', meta: 'Solo · 5 stage & bos', col: '255,170,60', badge: 'BARU' }
+    { id: 'pw-card', meta: 'Solo · 10 map & bos', col: '255,170,60', badge: 'BARU' }
   ];
 
   // ---------- cover (SVG orisinal) ----------
