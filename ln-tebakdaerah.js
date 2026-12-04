@@ -155,11 +155,11 @@
     const has = !!geo;
     frame('<div class="card"><h2>Tebak ini di mana?</h2><p>Gambar tempat terkenal ditutup kotak-kotak. Tebak kota atau daerahnya, minta petunjuk kalau perlu. Makin sedikit petunjuk, makin besar poinnya.</p>' +
       '<div class="note">📍 <b>Mode Daerahku (opsional).</b> Kalau lokasi diizinkan, setiap jawaban menampilkan jarak tempat itu dari kamu. Boleh dilewati, game tetap bisa dimainkan.</div>' +
-      '<button class="b p" id="td2-geo">' + (has ? '📍 Lokasi aktif · Mulai main' : '📍 Izinkan lokasi & main') + '</button>' +
+      '<button class="b p" id="td2-geo">' + (has ? '📍 Perbarui lokasi & main' : '📍 Izinkan lokasi & main') + '</button>' +
       '<button class="b g" id="td2-nogeo">Main tanpa lokasi</button><div id="td2-m" class="note" style="display:none;margin-top:12px"></div></div>');
     $('td2-geo').onclick = async function () {
-      if (geo) return start();
-      this.disabled = true; this.textContent = 'Meminta izin…';
+      // Selalu ambil posisi terbaru saat pemain menekan tombol izin; jangan melewati permintaan hanya karena ada cache lama.
+      this.disabled = true; this.textContent = 'Meminta izin lokasi…';
       const r = await askGeo();
       if (r === 'ok') return start();
       const m = $('td2-m'); m.style.display = 'block';
