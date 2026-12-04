@@ -1,6 +1,6 @@
 /* LNMusic — Elang Tempur: arcade tembak-tembakan pesawat gaya jadul (solo) di dalam room Bareng.
-   Geser untuk terbang, tembakan otomatis, tombol BOM. 3 senjata (Meriam, Laser, Rudal) sampai level 5,
-   drone pendamping, 5 stage dengan 5 bos, lalu berulang makin sulit. Rekor tersimpan di perangkat.
+   Geser untuk terbang, tembakan otomatis, tombol BOM. 4 senjata (Meriam, Laser, Rudal, Petir) sampai level 5,
+   Mega Laser, perisai, combo, kejadian kejutan, drone pendamping, 5 stage dengan 5 bos, lalu berulang makin sulit. Rekor tersimpan di perangkat.
    Semua grafis digambar sendiri (canvas) dan suara dibuat dengan WebAudio, tanpa aset luar. */
 (function () {
   'use strict';
@@ -27,7 +27,7 @@
     { name: 'Puncak Salju', boss: 'BERUANG KUTUB', theme: 'snow' },
     { name: 'Kota Malam', boss: 'NAGA HITAM', theme: 'night' }
   ];
-  const WEAPON = { v: { name: 'MERIAM', col: '#ffb020' }, l: { name: 'LASER', col: '#35d6ff' }, m: { name: 'RUDAL', col: '#5ee06a' } };
+  const WEAPON = { v: { name: 'MERIAM', col: '#ffb020' }, l: { name: 'LASER', col: '#35d6ff' }, m: { name: 'RUDAL', col: '#5ee06a' }, z: { name: 'PETIR', col: '#b98cff' } };
 
   // ---------- suara & getar ----------
   let AC = null, noiseBuf = null;
@@ -60,6 +60,8 @@
     shot: () => { if (every('s', 110)) beep(S.p.weapon === 'l' ? 1250 : 720, 0.05, 'square', 0.012, 260); },
     hit: () => { if (every('h', 70)) beep(190, 0.04, 'square', 0.022, 90); },
     boom: big => { if (big || every('b', 60)) noise(big ? 0.8 : 0.22, big ? 0.3 : 0.11, big ? 1800 : 1100); },
+    zap: () => { if (every('z', 130)) { beep(rnd(1500, 2400), 0.07, 'sawtooth', 0.018, rnd(90, 240)); noise(0.06, 0.035, 5000); } },
+    mega: () => { beep(90, 0.5, 'sawtooth', 0.09, 880); noise(2.4, 0.2, 2600); beep(220, 2.4, 'square', 0.03, 180, 0.4); },
     item: () => { beep(660, 0.08, 'square', 0.04); beep(990, 0.12, 'square', 0.04, 0, 0.07); },
     bomb: () => { noise(1.1, 0.35, 3000); beep(120, 0.7, 'sawtooth', 0.08, 30); },
     die: () => { noise(0.6, 0.28, 1500); beep(440, 0.5, 'sawtooth', 0.07, 60); },
@@ -124,6 +126,23 @@
       poly(g, '#2b3a55', [0, -28, -7, -18, 7, -18]);
       disc(g, 0, 6, 6, '#d94b36'); disc(g, -1.5, 4.5, 2.4, '#ff9a80');
     }));
+    SP.ranjau = sprite(40, 40, g => {
+      for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * TAU / 8); poly(g, '#c9ccd6', [-3, -11, 0, -19, 3, -11]); g.restore(); }
+      disc(g, 0, 0, 13, '#3b4052'); disc(g, -3, -3, 8, '#585f76'); disc(g, 0, 0, 4.5, '#ff3b4d');
+    });
+    SP.tawon = sprite(46, 52, turn(g => {
+      both(g, '#ffd23b', '#c99510', [-3, -6, -22, 12, -20, 17, -3, 9]);
+      both(g, '#2b2b33', '#17171d', [-11, 3, -16, 7, -14, 13, -9, 11]);
+      both(g, '#ffd23b', '#c99510', [0, -25, -6, -8, -6, 12, 0, 22]);
+      poly(g, '#2b2b33', [-6, 0, 6, 0, 6, 5, -6, 5]); poly(g, '#2b2b33', [-5, 10, 5, 10, 3, 15, -3, 15]);
+      disc(g, 0, -10, 3, '#e23b45');
+    }));
+    SP.meteor = sprite(48, 48, g => {
+      poly(g, '#6d4a3a', [-20, -6, -10, -20, 8, -19, 21, -5, 17, 13, 2, 21, -15, 15]);
+      poly(g, '#94664d', [-20, -6, -10, -20, 8, -19, 2, -2, -8, 6]);
+      poly(g, '#b98566', [-13, -9, -8, -16, 2, -14, -4, -6]);
+      disc(g, 7, 6, 4, '#4c3228'); disc(g, -7, 9, 2.5, '#4c3228');
+    });
     SP.tank = sprite(44, 44, g => {
       poly(g, '#3c3a2c', [-18, -17, -9, -17, -9, 17, -18, 17]); poly(g, '#3c3a2c', [18, -17, 9, -17, 9, 17, 18, 17]);
       for (let y = -14; y < 16; y += 6) { g.fillStyle = '#6a6750'; g.fillRect(-18, y, 9, 2); g.fillRect(9, y, 9, 2); }
@@ -265,7 +284,8 @@
   const S = {
     open: false, mode: 'menu', t: 0, scroll: 0, level: 0, stageT: 0, wave: 0, nextWave: 0, phase: 'wave', phaseT: 0,
     score: 0, shownScore: -1, continues: 2, shake: 0, flash: 0, bombT: 0, banner: null, startBest: 0,
-    p: { x: VW / 2, y: 540, weapon: 'v', lv: 1, lives: 3, bombs: 3, inv: 0, dead: 0, fire: 0, mis: 0, dfire: 0 },
+    p: { x: VW / 2, y: 540, weapon: 'v', lv: 1, lives: 3, bombs: 3, inv: 0, dead: 0, fire: 0, mis: 0, dfire: 0, shield: false, energy: 0 },
+    arcs: [], mega: 0, combo: 0, comboT: 0, event: null,
     pb: [], eb: [], en: [], items: [], parts: [], floats: [], boss: null
   };
   const diff = () => S.level;                               // makin tinggi makin sulit (0 = stage 1)
@@ -287,6 +307,9 @@
     kecil:    { hp: 2,  r: 17, score: 100,  fire: 2.6 },
     merah:    { hp: 5,  r: 18, score: 200,  fire: 1.9 },
     kamikaze: { hp: 3,  r: 13, score: 150,  fire: 99 },
+    ranjau:   { hp: 7,  r: 16, score: 250,  fire: 99 },
+    tawon:    { hp: 6,  r: 16, score: 350,  fire: 99 },
+    meteor:   { hp: 9,  r: 20, score: 120,  fire: 99 },
     tank:     { hp: 12, r: 17, score: 400,  fire: 2.1, ground: true },
     berat:    { hp: 55, r: 34, score: 1200, fire: 1.7 }
   };
@@ -303,9 +326,11 @@
     () => { [70, 180, 290].forEach((x, i) => spawn('merah', x, -40 - (i === 1 ? 40 : 0), { vy: 110, pat: 'berhenti', stop: rnd(90, 170) })); },
     () => { for (let i = 0; i < 3 + Math.min(4, diff()); i++) spawn('kamikaze', rnd(30, VW - 30), -30 - i * 70, { vy: 130, pat: 'seruduk' }); },
     () => { [rnd(60, 130), rnd(230, 300)].forEach((x, i) => spawn('tank', x, -30 - i * 80, { vy: 46 })); },
-    () => { spawn('berat', rnd(90, VW - 90), -60, { vy: 70, pat: 'berhenti', stop: 130, drop: true }); }
+    () => { spawn('berat', rnd(90, VW - 90), -60, { vy: 70, pat: 'berhenti', stop: 130, drop: true }); },
+    () => { [50, 135, 225, 310].forEach((x, i) => spawn('ranjau', x + rnd(-15, 15), -30 - (i % 2) * 70, { vy: 52, pat: 'goyang', a: i })); },
+    () => { const n = 2 + Math.min(2, diff()); for (let i = 0; i < n; i++) { const left = i % 2 === 0; spawn('tawon', left ? -26 : VW + 26, 80 + i * 48, { vy: 0, pat: 'sengat', tx: left ? 55 + i * 25 : VW - 55 - i * 25, wait: -i * 0.35 }); } }
   ];
-  const WAVE_ORDER = [0, 1, 3, 2, 5, 0, 6, 4, 1, 3, 5, 2, 6, 4, 3, 0, 5, 6];
+  const WAVE_ORDER = [0, 1, 8, 3, 7, 2, 5, 8, 6, 4, 7, 1, 3, 8, 5, 2, 6, 7];
 
   function shoot(x, y, ang, spd, kind) {
     if (S.eb.length > 220) return;
@@ -318,6 +343,14 @@
   function updateEnemy(e, dt) {
     const p = S.p, def = ETYPE[e.type];
     e.t += dt; if (e.hit > 0) e.hit -= dt;
+    if (e.stun > 0) { e.stun -= dt; return; }                 // tersengat petir: diam sesaat
+    if (e.pat === 'sengat') {                                 // masuk dari samping, membidik, lalu menukik
+      if (!e.dash) {
+        e.x += (e.tx - e.x) * Math.min(1, dt * 3); e.wait += dt;
+        if (e.wait > 1.3 && p.dead <= 0) { const a = aim(e.x, e.y); e.dash = true; e.vx = Math.cos(a) * 430; e.vy = Math.sin(a) * 430; }
+        return;
+      }
+    }
     if (e.pat === 'goyang') e.x += Math.cos(e.t * 2.4 + e.a) * 85 * dt;
     else if (e.pat === 'sisi') e.vy += 22 * dt;
     else if (e.pat === 'berhenti' && e.y >= e.stop && !e.left) { e.vy = 0; e.wait = (e.wait || 0) + dt; e.x += Math.sin(e.t * 1.5) * 30 * dt; if (e.wait > (e.type === 'berat' ? 7 : 3)) { e.left = true; e.vy = 80; } }
@@ -336,12 +369,78 @@
     }
   }
 
+  const mult = () => Math.min(5, 1 + Math.floor(S.combo / 8));
+  function charge(n) {
+    const p = S.p;
+    if (S.mega > 0 || p.energy >= 100) return;
+    p.energy = Math.min(100, p.energy + n);
+    if (p.energy >= 100) { sfx.item(); float(p.x, p.y - 40, 'MEGA LASER SIAP!', '#8ff7ff'); }
+    hudButtons();
+  }
+
+  // ---------- petir: sambaran yang merambat ke musuh terdekat ----------
+  function zapTargets() {
+    const t = [];
+    S.en.forEach(e => { if (!e.dead && e.y > 0 && e.y < VH) t.push({ x: e.x, y: e.y, e }); });
+    const b = S.boss; if (b && b.ready && !b.dying) bossTargets(b).forEach(q => t.push({ x: q.x, y: q.y, boss: q }));
+    return t;
+  }
+  function jag(x1, y1, x2, y2) {
+    const pts = [x1, y1], n = Math.max(3, Math.round(Math.hypot(x2 - x1, y2 - y1) / 22));
+    for (let i = 1; i < n; i++) { const k = i / n; pts.push(x1 + (x2 - x1) * k + rnd(-9, 9), y1 + (y2 - y1) * k + rnd(-9, 9)); }
+    pts.push(x2, y2); return pts;
+  }
+  function zap() {
+    const p = S.p, pool = zapTargets(), jumps = 1 + Math.ceil(p.lv * 0.8);
+    let x = p.x, y = p.y - 24, dmg = 2.2 + p.lv * 0.45, range = Math.max(440, VH * 0.72);
+    for (let j = 0; j < jumps; j++) {
+      let bi = -1, bd = range * range;
+      pool.forEach((t, i) => { if (j === 0 && t.y > p.y) return; const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < bd) { bd = d; bi = i; } });
+      if (bi < 0) break;
+      const t = pool.splice(bi, 1)[0];
+      S.arcs.push({ pts: jag(x, y, t.x, t.y), t: 0 });
+      if (S.parts.length < 220) burst(t.x, t.y, 3, 5, '#e6d4ff');
+      if (t.e) { if (t.e.type !== 'berat') t.e.stun = 0.22; t.e.hp -= dmg; t.e.hit = 0.07; if (t.e.hp <= 0 && !t.e.dead) killEnemy(t.e); }
+      else if (S.boss && !S.boss.dying) { damageBoss(S.boss, t.boss, dmg * 1.3); charge(0.2); }
+      x = t.x; y = t.y; dmg *= 0.75; range = 150;
+    }
+    if (y === p.y - 24) S.arcs.push({ pts: jag(x, y, x + rnd(-50, 50), y - rnd(60, 120)), t: 0 });
+    sfx.zap();
+  }
+
+  // ---------- Mega Laser ----------
+  const MEGA_W = 74;
+  function useMega() {
+    const p = S.p;
+    if (S.mode !== 'play' || p.dead > 0 || p.energy < 100 || S.mega > 0) return;
+    p.energy = 0; S.mega = 3; p.inv = Math.max(p.inv, 3.6); S.shake = 10; S.flash = 0.4; sfx.mega(); buzz([30, 30, 200]);
+    hudButtons();
+  }
+  function updateMega(dt) {
+    if (S.mega <= 0) return;
+    const p = S.p; S.mega -= dt; S.shake = Math.max(S.shake, 4);
+    const inBeam = (o, r) => o.y < p.y && Math.abs(o.x - p.x) < MEGA_W / 2 + r;
+    S.en.forEach(e => { if (!e.dead && e.y > -20 && inBeam(e, e.r)) { e.hp -= 70 * dt; e.hit = 0.05; if (e.hp <= 0) killEnemy(e); } });
+    S.eb.forEach(q => { if (inBeam(q, q.r)) q.dead = true; });
+    const b = S.boss;
+    if (b && b.ready && !b.dying) {
+      b.pods.forEach(q => { if (q.hp > 0 && inBeam(q, 20)) damageBoss(b, q, 45 * dt); });
+      if (inBeam(b, 48)) damageBoss(b, null, 55 * dt);
+    }
+    if (S.parts.length < 220) burst(p.x + rnd(-30, 30), p.y - rnd(20, VH * 0.7), 1, 5, '#bff8ff');
+  }
+
   function killEnemy(e) {
     e.dead = true;
-    const big = e.type === 'berat', sc = ETYPE[e.type].score;
-    burst(e.x, e.y, big ? 36 : 12, big ? 11 : 7); sfx.boom(big); addScore(sc); float(e.x, e.y, '+' + sc);
+    const big = e.type === 'berat';
+    S.combo++; S.comboT = 2.4;
+    const sc = ETYPE[e.type].score * mult();
+    burst(e.x, e.y, big ? 36 : 12, big ? 11 : 7, e.type === 'meteor' ? ['#b98566', '#94664d', '#6d4a3a', '#ffb52e'][e.id % 4] : null); sfx.boom(big); addScore(sc); float(e.x, e.y, '+' + sc);
+    charge(big ? 18 : e.type === 'meteor' ? 2 : 4);
+    if (e.type === 'ranjau') for (let i = 0; i < 8; i++) shoot(e.x, e.y, i * TAU / 8 + e.t, 95);
+    if (S.combo % 10 === 0) float(VW / 2, VH * 0.5, 'COMBO ' + S.combo + '!', '#ffe27a');
     if (big) { S.shake = 8; buzz(40); }
-    if (e.drop) dropItem(e.x, e.y);
+    if (e.drop) dropItem(e.x, e.y, e.gift);
     else if (Math.random() < 0.055) dropItem(e.x, e.y);
   }
 
@@ -349,15 +448,17 @@
   function dropItem(x, y, kind) {
     if (!kind) {
       const q = Math.random();
-      kind = q < 0.38 ? 'P' : q < 0.5 ? 'v' : q < 0.62 ? 'l' : q < 0.74 ? 'm' : q < 0.84 ? 'B' : q < 0.88 ? 'H' : 'S';
+      kind = q < 0.3 ? 'P' : q < 0.39 ? 'v' : q < 0.48 ? 'l' : q < 0.57 ? 'm' : q < 0.69 ? 'z' : q < 0.77 ? 'B' : q < 0.81 ? 'H' : q < 0.91 ? 'T' : 'S';
     }
     S.items.push({ x: clamp(x, 20, VW - 20), y, vx: Math.random() < 0.5 ? -42 : 42, vy: 52, kind, t: 0 });
   }
   function takeItem(it) {
     const p = S.p, k = it.kind;
+    if (k === 'C') { addScore(200); charge(2); if (every('c', 60)) beep(1200, 0.08, 'square', 0.03, 1700); return; }
     sfx.item(); buzz(15);
     let msg = '';
-    if (k === 'P') { if (p.lv < MAXLV) { p.lv++; msg = 'POWER ' + p.lv; } else { addScore(2000); msg = '+2000'; } }
+    if (k === 'T') { p.shield = true; msg = 'PERISAI AKTIF'; }
+    else if (k === 'P') { if (p.lv < MAXLV) { p.lv++; msg = 'POWER ' + p.lv; } else { addScore(2000); msg = '+2000'; } }
     else if (WEAPON[k]) {
       if (p.weapon === k) { if (p.lv < MAXLV) { p.lv++; msg = 'POWER ' + p.lv; } else { addScore(2000); msg = '+2000'; } }
       else { p.weapon = k; msg = WEAPON[k].name; }
@@ -374,8 +475,11 @@
     const p = S.p;
     p.fire -= dt; p.mis -= dt; p.dfire -= dt;
     if (p.fire <= 0) {
-      sfx.shot();
-      if (p.weapon === 'v') {
+      if (p.weapon !== 'z') sfx.shot();
+      if (p.weapon === 'z') {
+        p.fire = 0.18; zap();
+        [-8, 8].forEach(ox => bullet({ x: p.x + ox, y: p.y - 22, vx: 0, vy: -600, dmg: 0.8, r: 4, k: 'd' }));
+      } else if (p.weapon === 'v') {
         p.fire = 0.12;
         const set = [[[-7, 0], [7, 0]], [[0, 0], [-10, -0.07], [10, 0.07]], [[-6, 0], [6, 0], [-12, -0.14], [12, 0.14]], [[0, 0], [-8, -0.07], [8, 0.07], [-14, -0.19], [14, 0.19]], [[-6, 0], [6, 0], [-10, -0.09], [10, 0.09], [-14, -0.2], [14, 0.2], [0, 0]]][p.lv - 1];
         set.forEach(([ox, a], i) => bullet({ x: p.x + ox, y: p.y - 24 - (i === 6 ? 8 : 0), vx: Math.sin(a) * 620, vy: -Math.cos(a) * 620, dmg: 1, r: 4, k: 'v' }));
@@ -496,6 +600,8 @@
   function hurt() {
     const p = S.p;
     if (p.inv > 0 || p.dead > 0) return;
+    if (p.shield) { p.shield = false; p.inv = 1.6; S.shake = 8; burst(p.x, p.y, 24, 8, '#8ff7ff'); sfx.boom(false); float(p.x, p.y - 30, 'PERISAI PECAH', '#8ff7ff'); buzz(60); return; }
+    S.combo = 0; S.mega = 0;
     p.lives--; p.dead = 1.1; S.shake = 14; S.flash = 0.35; burst(p.x, p.y, 45, 12); sfx.die(); buzz([80, 50, 120]);
     if (p.lv > 1) { p.lv--; if (p.lives > 0) dropItem(p.x, p.y - 60, 'P'); }
     S.eb.length = 0; if (S.boss) S.boss.beams.length = 0;
@@ -505,7 +611,7 @@
 
   // ---------- alur stage ----------
   function startStage(level) {
-    S.level = level; S.stageT = 0; S.wave = 0; S.nextWave = 2.2; S.phase = 'wave'; S.phaseT = 0; S.boss = null; S.eb.length = 0; S.en.length = 0;
+    S.level = level; S.stageT = 0; S.wave = 0; S.nextWave = 2.2; S.phase = 'wave'; S.phaseT = 0; S.boss = null; S.eb.length = 0; S.en.length = 0; S.event = null; S.eventDone = -1;
     const st = STAGES[level % 5];
     buildBg(st.theme);
     banner('STAGE ' + (level + 1), st.name, 2.2);
@@ -514,18 +620,37 @@
   const WAVES_PER_STAGE = () => 14 + Math.min(4, S.level);
   function director(dt) {
     S.phaseT += dt;
+    if (S.event) return runEvent(dt);
     if (S.phase === 'wave') {
+      if ((S.wave === 5 || S.wave === 10) && S.eventDone !== S.wave) {
+        if (S.en.length) return;                              // tunggu layar bersih dulu
+        S.eventDone = S.wave;
+        const meteor = (S.wave === 5) === (S.level % 2 === 0);
+        S.event = { type: meteor ? 'meteor' : 'bintang', t: meteor ? 8 : 6, cd: 1.2 };
+        if (meteor) { banner('HUJAN METEOR!', 'Hindari atau hancurkan', 2, '#ffb26b'); sfx.warn(); }
+        else { banner('HUJAN BINTANG!', 'Raup bonusnya', 2, '#8ff7ff'); sfx.clear(); }
+        return;
+      }
       S.nextWave -= dt;
       if (S.wave < WAVES_PER_STAGE()) {
         if (S.nextWave <= 0 || (S.nextWave < 1.2 && !S.en.length && S.wave > 0)) {
           const w = WAVE_ORDER[(S.wave + S.level * 3) % WAVE_ORDER.length];
           WAVES[S.wave === 0 ? 0 : w]();
-          if (S.wave === 3 || S.wave === 9) spawn('kecil', rnd(70, VW - 70), -90, { vy: 70, pat: 'goyang', drop: true, hp: 4, supply: true });
+          if (S.wave === 3 || S.wave === 8 || S.wave === 13) spawn('kecil', rnd(70, VW - 70), -90, { vy: 70, pat: 'goyang', drop: true, hp: 4, supply: true, gift: S.wave === 3 ? (S.level % 2 ? 'l' : 'z') : S.wave === 8 ? 'T' : null });
           S.wave++; S.nextWave = Math.max(1.5, 3.1 - S.level * 0.18);
         }
       } else if (!S.en.length) { S.phase = 'warn'; S.phaseT = 0; sfx.warn(); banner('⚠ AWAS BOS ⚠', STAGES[S.level % 5].boss, 2.6, '#ff6b5e'); }
     } else if (S.phase === 'warn') { if (S.phaseT > 2.6) { S.phase = 'boss'; spawnBoss(); } }
     else if (S.phase === 'clear' && S.phaseT > 3.8) startStage(S.level + 1);
+  }
+
+  function runEvent(dt) {
+    const v = S.event; v.t -= dt; v.cd -= dt;
+    if (v.t > 0 && v.cd <= 0) {
+      if (v.type === 'meteor') { v.cd = Math.max(0.28, 0.48 - S.level * 0.03); spawn('meteor', rnd(20, VW - 20), -30, { vx: rnd(-45, 45), vy: rnd(130, 230), pat: 'jatuh', spin: rnd(-3, 3) }); }
+      else { v.cd = 0.14; const x = VW / 2 + Math.sin(v.t * 2.6) * 130; S.items.push({ x, y: -14, vx: 0, vy: 190, kind: 'C', t: 0 }); }
+    }
+    if (v.t <= 0 && (v.type !== 'meteor' || !S.en.length)) { S.event = null; S.nextWave = 0.8; }
   }
 
   // ---------- update ----------
@@ -549,6 +674,10 @@
     }
     director(dt);
 
+    if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) S.combo = 0; }
+    updateMega(dt);
+    for (const a of S.arcs) a.t += dt;
+    S.arcs = S.arcs.filter(a => a.t < 0.12);
     // peluru pemain
     for (const b of S.pb) {
       if (b.k === 'm') {
@@ -634,6 +763,12 @@
   #pw-bomb b{display:block;font-size:1.35rem}
   #pw-bomb:active{transform:scale(.92)}
   #pw-bomb.empty{filter:grayscale(1);opacity:.5}
+  #pw-mega{width:68px;height:68px;border-radius:50%;background:conic-gradient(#5ff0ff calc(var(--e,0)*1%),rgba(255,255,255,.2) 0)}
+  #pw-mega span{display:grid;place-content:center;width:56px;height:56px;border-radius:50%;background:#14214a;font-size:.68rem;font-weight:900;line-height:1.15}
+  #pw-mega b{display:block;font-size:1.25rem}
+  #pw-mega.ready{box-shadow:0 0 18px 4px #46e6ff;animation:pwp .7s ease-in-out infinite alternate}
+  #pw-mega.ready span{background:radial-gradient(circle at 35% 30%,#8ff7ff,#1667d9 70%)}
+  @keyframes pwp{to{transform:scale(1.09)}}
   #pw-ov{position:absolute;inset:0;z-index:5;display:none;overflow:auto;padding:20px;background:rgba(8,10,30,.7)}
   #pw-ov.on{display:flex}
   .pw-pn{margin:auto;width:min(340px,100%);padding:20px 18px;border-radius:22px;text-align:center;background:linear-gradient(165deg,#27396f,#151d42);border:2px solid #ffb02e;box-shadow:0 24px 60px -16px rgba(0,0,0,.75)}
@@ -660,9 +795,10 @@
   ui.innerHTML = '<div id="pw-stage"><canvas id="pw-cv"></canvas>' +
     '<button type="button" class="pw-hb" id="pw-pause" aria-label="Jeda">II</button>' +
     '<button type="button" class="pw-hb" id="pw-bomb" aria-label="Bom"><span><b id="pw-bn">3</b>BOM</span></button>' +
+    '<button type="button" class="pw-hb" id="pw-mega" aria-label="Mega Laser"><span><b>⚡</b>MEGA</span></button>' +
     '<div id="pw-ov"></div></div>';
   document.body.appendChild(ui);
-  const cv = $('pw-cv'), g = cv.getContext('2d'), ov = $('pw-ov'), btnBomb = $('pw-bomb'), btnPause = $('pw-pause');
+  const cv = $('pw-cv'), g = cv.getContext('2d'), ov = $('pw-ov'), btnBomb = $('pw-bomb'), btnPause = $('pw-pause'), btnMega = $('pw-mega');
   ui.addEventListener('contextmenu', e => e.preventDefault());
 
   // ---------- layout: lebar dunia tetap 360, tinggi mengikuti layar ----------
@@ -679,11 +815,13 @@
     S.p.x = clamp(S.p.x, 16, VW - 16); S.p.y = clamp(S.p.y, 60, VH - 28);
     btnPause.style.right = (OX + 8) + 'px'; btnPause.style.top = (OY + 36) + 'px';
     btnBomb.style.right = (OX + 10) + 'px'; btnBomb.style.bottom = (OY + 14) + 'px';
+    btnMega.style.right = (OX + 10) + 'px'; btnMega.style.bottom = (OY + 94) + 'px';
   }
   window.addEventListener('resize', () => { if (S.open) { fit(); draw(); } });
   window.addEventListener('orientationchange', () => setTimeout(() => { if (S.open) { fit(); draw(); } }, 250));
 
-  function hudButtons() { $('pw-bn').textContent = String(S.p.bombs); btnBomb.classList.toggle('empty', S.p.bombs <= 0); }
+  function hudButtons() { $('pw-bn').textContent = String(S.p.bombs); btnBomb.classList.toggle('empty', S.p.bombs <= 0);
+    btnMega.style.setProperty('--e', Math.round(S.p.energy)); btnMega.classList.toggle('ready', S.p.energy >= 100); }
 
   // ---------- gambar ----------
   const blit = (s, x, y, scale) => { const k = scale || 1; g.drawImage(s.c, x - s.w * k / 2, y - s.h * k / 2, s.w * k, s.h * k); };
@@ -718,7 +856,11 @@
 
     for (const e of S.en) {
       if (e.type === 'tank') continue;
-      blit(SP[e.type], e.x, e.y);
+      if (e.pat === 'sengat' && !e.dash && e.wait > 0.6 && Math.floor(e.t * 14) % 2) { g.strokeStyle = 'rgba(255,50,60,.75)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(S.p.x, S.p.y); g.stroke(); }
+      if (e.type === 'meteor' || e.type === 'ranjau') { g.save(); g.translate(e.x, e.y); g.rotate(e.t * (e.spin || 1.4)); blit(SP[e.type], 0, 0); g.restore(); }
+      else if (e.type === 'tawon') { g.save(); g.translate(e.x, e.y); g.rotate((e.dash ? Math.atan2(e.vy, e.vx) : aim(e.x, e.y)) - Math.PI / 2); blit(SP.tawon, 0, 0); g.restore(); }
+      else blit(SP[e.type], e.x, e.y);
+      if (e.stun > 0) { g.strokeStyle = '#d9c2ff'; g.lineWidth = 1.6; const q = jag(e.x - e.r, e.y + rnd(-8, 8), e.x + e.r, e.y + rnd(-8, 8)); g.beginPath(); g.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.stroke(); }
       if (e.type === 'kecil' || e.type === 'merah') prop(e.x, e.y + 23, 10);
       else if (e.type === 'berat') { prop(e.x - 30, e.y + 16, 13); prop(e.x + 30, e.y + 16, 13); }
       if (e.supply) text('★', e.x, e.y - 2, 15, '#ffe14a');
@@ -728,12 +870,14 @@
 
     // item
     for (const it of S.items) {
-      const k = it.kind, col = WEAPON[k] ? WEAPON[k].col : k === 'P' ? '#ff5a4a' : k === 'B' ? '#c77dff' : k === 'H' ? '#ff6fae' : '#ffe14a';
+      const k = it.kind;
+      if (k === 'C') { g.save(); g.translate(it.x, it.y); g.scale(0.35 + 0.65 * Math.abs(Math.cos(it.t * 6)), 1); text('★', 0, 0, 20, '#ffe14a'); g.restore(); continue; }
+      const col = WEAPON[k] ? WEAPON[k].col : k === 'T' ? '#27c9c0' : k === 'P' ? '#ff5a4a' : k === 'B' ? '#c77dff' : k === 'H' ? '#ff6fae' : '#ffe14a';
       const s = 1 + Math.sin(it.t * 7) * 0.08;
       g.save(); g.translate(it.x, it.y); g.scale(s, s);
       poly(g, '#fff', [0, -16, 14, -8, 14, 8, 0, 16, -14, 8, -14, -8]);
       poly(g, col, [0, -13, 11.5, -6.5, 11.5, 6.5, 0, 13, -11.5, 6.5, -11.5, -6.5]);
-      text(k === 'v' ? 'M' : k === 'l' ? 'L' : k === 'm' ? 'R' : k === 'H' ? '♥' : k === 'S' ? '★' : k, 0, 1, 14, '#fff');
+      text(k === 'v' ? 'M' : k === 'l' ? 'L' : k === 'm' ? 'R' : k === 'z' ? '⚡' : k === 'T' ? '◈' : k === 'H' ? '♥' : k === 'S' ? '★' : k, 0, 1, 14, '#fff');
       g.restore();
     }
 
@@ -752,8 +896,24 @@
       }
     }
 
+    // petir: pendar ungu + inti putih
+    if (S.arcs.length) {
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      [[9, 'rgba(150,90,255,.35)'], [4, '#b98cff'], [1.6, '#fff']].forEach(([w, col]) => {
+        g.lineWidth = w; g.strokeStyle = col; g.beginPath();
+        S.arcs.forEach(a => { g.moveTo(a.pts[0], a.pts[1]); for (let i = 2; i < a.pts.length; i += 2) g.lineTo(a.pts[i], a.pts[i + 1]); });
+        g.stroke();
+      });
+    }
+
     // pemain + drone
     const p = S.p;
+    if (S.mega > 0 && p.dead <= 0) {
+      const w = MEGA_W * Math.min(1, S.mega * 4, (3 - S.mega) * 6 + 0.15) * (1 + Math.sin(S.t * 40) * 0.06), top = p.y - 22;
+      [[1.25, 'rgba(60,150,255,.35)'], [0.9, 'rgba(70,220,255,.75)'], [0.45, '#fff']].forEach(([k, col]) => { g.fillStyle = col; g.fillRect(p.x - w * k / 2, 0, w * k, top); disc(g, p.x, top, w * k / 2, col); });
+      g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+      [-1, 1].forEach(side => { const q = jag(p.x + side * w * 0.55, top, p.x + side * w * 0.55, 0); g.beginPath(); g.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.stroke(); });
+    }
     if (p.dead <= 0 && (p.inv <= 0 || Math.floor(S.t * 12) % 2)) {
       if (p.lv >= 3) [-38, 38].forEach(ox => blit(SP.drone, p.x + ox, p.y + 6 + Math.sin(S.t * 5 + ox) * 2));
       const fl = 8 + Math.random() * 7;
@@ -761,6 +921,7 @@
       blit(SP.player, p.x, p.y);
       prop(p.x - 13, p.y - 12, 9); prop(p.x + 13, p.y - 12, 9);
       disc(g, p.x, p.y, 3.6, '#fff'); disc(g, p.x, p.y, 2, '#ff2d55');                 // titik kena
+      if (p.shield) { g.save(); g.translate(p.x, p.y); g.rotate(S.t * 1.5); g.beginPath(); for (let i = 0; i < 6; i++) g[i ? 'lineTo' : 'moveTo'](Math.cos(i * TAU / 6) * 40, Math.sin(i * TAU / 6) * 40); g.closePath(); g.fillStyle = 'rgba(40,220,210,.16)'; g.fill(); g.strokeStyle = '#5ff5e6'; g.lineWidth = 2; g.stroke(); g.restore(); }
       if (p.inv > 0) { g.strokeStyle = 'rgba(140,240,255,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 36, 0, TAU); g.stroke(); }
     }
 
@@ -826,6 +987,10 @@
     const w = WEAPON[p.weapon], y = VH - 22;
     text(w.name, 10, y - 13, 11, w.col, 'left');
     for (let i = 0; i < MAXLV; i++) { g.fillStyle = i < p.lv ? w.col : 'rgba(255,255,255,.28)'; g.fillRect(10 + i * 13, y, 10, 8); }
+    if (S.combo >= 3) {
+      text('COMBO ' + S.combo + (mult() > 1 ? '  ×' + mult() : ''), 10, 68, 13, mult() > 1 ? '#ffe27a' : '#fff', 'left');
+      g.fillStyle = '#ffb02e'; g.fillRect(10, 77, 70 * Math.max(0, S.comboT / 2.4), 3);
+    }
     const b = S.boss;
     if (b && b.ready) {
       g.fillStyle = 'rgba(10,8,25,.7)'; g.fillRect(70, 38, 220, 9);
@@ -882,8 +1047,8 @@
     if (mode === 'menu') {
       h = '<h3>ELANG TEMPUR</h3><p class="pw-sub">Rekor ' + best + ' · Stage terjauh ' + bestStage + '</p>' +
         '<div class="pw-how">Geser jari di layar untuk terbang, tembakan otomatis.<br>Titik merah di pesawat = bagian yang bisa kena.<br>' +
-        '<i style="background:#ffb020">M</i>Meriam menyebar<br><i style="background:#35d6ff">L</i>Laser tembus<br><i style="background:#5ee06a">R</i>Rudal pengejar<br>' +
-        '<i style="background:#ff5a4a">P</i>Naik level &nbsp;<i style="background:#c77dff">B</i>Bom &nbsp;<i style="background:#ff6fae">♥</i>Nyawa</div>' +
+        '<i style="background:#ffb020">M</i>Meriam menyebar<br><i style="background:#35d6ff">L</i>Laser tembus<br><i style="background:#5ee06a">R</i>Rudal pengejar<br><i style="background:#b98cff">⚡</i>Petir menyengat &amp; merambat<br>' +
+        '<i style="background:#ff5a4a">P</i>Naik level &nbsp;<i style="background:#c77dff">B</i>Bom &nbsp;<i style="background:#ff6fae">♥</i>Nyawa &nbsp;<i style="background:#27c9c0">◈</i>Perisai<br>Isi meter dengan menjatuhkan musuh, lalu tekan <b>MEGA</b>.</div>' +
         toggles() + '<button type="button" class="pw-b" data-a="start">MULAI</button><button type="button" class="pw-b dim" data-a="exit">Keluar ke room</button>';
     } else if (mode === 'pause') {
       h = '<h3>JEDA</h3>' + toggles() + '<button type="button" class="pw-b" data-a="resume">Lanjut main</button>' +
@@ -901,8 +1066,8 @@
   }
   function resetRun() {
     S.score = 0; S.continues = 2; S.t = 0; S.shake = S.flash = S.bombT = 0; S.startBest = best;
-    S.pb.length = S.eb.length = S.en.length = S.items.length = S.parts.length = S.floats.length = 0; S.boss = null;
-    Object.assign(S.p, { x: VW / 2, y: VH - 90, weapon: 'v', lv: 1, lives: 3, bombs: 3, inv: 2, dead: 0, fire: 0, mis: 0, dfire: 0 });
+    S.pb.length = S.eb.length = S.en.length = S.items.length = S.parts.length = S.floats.length = S.arcs.length = 0; S.boss = null; S.mega = S.combo = S.comboT = 0;
+    Object.assign(S.p, { x: VW / 2, y: VH - 90, weapon: 'v', lv: 1, lives: 3, bombs: 3, inv: 2, dead: 0, fire: 0, mis: 0, dfire: 0, shield: false, energy: 40 });
     startStage(0); hudButtons();
   }
   function gameOver() { setMode('over'); sfx.over(); }
@@ -919,6 +1084,7 @@
     }
     else if (a === 'exit') closeGame();
   });
+  btnMega.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useMega(); });
   const pause = () => { if (S.open && S.mode === 'play') setMode('pause'); };
   btnPause.addEventListener('click', pause);
   btnBomb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useBomb(); });
@@ -967,7 +1133,8 @@
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === 'Escape' || k === 'p') { e.preventDefault(); window.lnPesawatBack(); return; }
     if (S.mode !== 'play') return;
-    if (k === ' ' || k === 'b') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) useBomb(); }
+    if (k === 'x') { e.preventDefault(); e.stopPropagation(); useMega(); }
+    else if (k === ' ' || k === 'b') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) useBomb(); }
     else if (/^(Arrow(Up|Down|Left|Right)|[wasd])$/.test(k)) { e.preventDefault(); e.stopPropagation(); keys[k] = 1; }
   }, true);
   window.addEventListener('keyup', e => { delete keys[e.key.length === 1 ? e.key.toLowerCase() : e.key]; }, true);
@@ -976,7 +1143,7 @@
   function refreshCard() {
     const c = $('pw-card'); if (!c) return;
     const tx = c.querySelector('small'), m = c.querySelector('.gg-meta');
-    tx.textContent = best > 0 ? 'Rekor kamu ' + best + '. Tembak jatuh armada musuh dan bosnya!' : 'Arcade pesawat jadul: 3 senjata, bom, dan 5 bos raksasa. Main sendiri.';
+    tx.textContent = best > 0 ? 'Rekor kamu ' + best + '. Tembak jatuh armada musuh dan bosnya!' : 'Arcade pesawat jadul: 4 senjata, Mega Laser, bom, dan 5 bos raksasa. Main sendiri.';
     if (m) { const t = best > 0 ? 'Solo · Rekor ' + best : 'Solo · 5 stage & bos'; if (m.textContent !== t) m.textContent = t; }
   }
   function ensureCard() {
