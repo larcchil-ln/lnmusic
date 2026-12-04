@@ -69,17 +69,35 @@
   // ---------- gambar dari Wikipedia ----------
   async function imgOf(p) {
     if (cache[p.wp] !== undefined) return cache[p.wp];
+    const fetchJson = async (url, ms = 9000) => {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+      try {
+        const r = await fetch(url, { signal: ac.signal, mode: 'cors', cache: 'no-store' });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch (e) { return null; }
+      finally { clearTimeout(tm); }
+    };
     let u = '';
-    try {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 7000);
-      const r = await fetch('https://id.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(p.wp), { signal: ac.signal });
-      clearTimeout(tm);
-      if (r.ok) { const j = await r.json(); u = (j.thumbnail && j.thumbnail.source) || ''; if (u) u = u.replace(/\/\d+px-/, '/900px-'); }
-    } catch (e) {}
+    // Coba ringkasan Wikipedia Indonesia, lalu Wikipedia Inggris.
+    for (const host of ['id.wikipedia.org', 'en.wikipedia.org']) {
+      const j = await fetchJson('https://' + host + '/api/rest_v1/page/summary/' + encodeURIComponent(p.wp));
+      u = (j && j.thumbnail && j.thumbnail.source) || '';
+      if (u) break;
+    }
+    // Jika artikel tidak punya thumbnail, cari foto tempat melalui Wikimedia Commons.
+    if (!u) {
+      const q = encodeURIComponent(p.n + ' Indonesia');
+      const j = await fetchJson('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=' + q + '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=1000&format=json&origin=*');
+      const pages = j && j.query && j.query.pages ? Object.values(j.query.pages) : [];
+      const hit = pages.find(x => x.imageinfo && x.imageinfo[0] && (x.imageinfo[0].thumburl || x.imageinfo[0].url));
+      if (hit) u = hit.imageinfo[0].thumburl || hit.imageinfo[0].url || '';
+    }
     if (u) {
       u = await new Promise(function (ok) {
-        const im = new Image(), tm = setTimeout(() => ok(''), 9000);
-        im.onload = () => { clearTimeout(tm); ok(u); }; im.onerror = () => { clearTimeout(tm); ok(''); };
+        const im = new Image(), tm = setTimeout(() => ok(''), 10000);
+        im.onload = () => { clearTimeout(tm); ok(u); };
+        im.onerror = () => { clearTimeout(tm); ok(''); };
         im.src = u;
       });
     }
