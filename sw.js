@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v71-elang-tempur-musuhtetap';
+const VERSION = 'v72-ludow';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -40,6 +40,7 @@ const SHELL = [
   '/ln-blockbuster.js',
   '/ln-pesawat.js',
   '/ln-juleha.js',
+  '/ln-ludow.js',
   '/ln-artist.js',
   '/ln-roomtop.js',
   '/ln-media.js',

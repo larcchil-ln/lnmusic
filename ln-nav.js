@@ -168,6 +168,7 @@
     try { if (window.lnPesawatBack && window.lnPesawatBack()) return true; } catch (e) {}
     try { if (window.lnHockeyBack && window.lnHockeyBack()) return true; } catch (e) {}
     try { if (window.lnPhotoBack && window.lnPhotoBack()) return true; } catch (e) {}
+    try { if (window.lnLudowBack && window.lnLudowBack()) return true; } catch (e) {}
     try { if (window.lnUlarBack && window.lnUlarBack()) return true; } catch (e) {}
     try { if (window.lnArtistBack && window.lnArtistBack()) return true; } catch (e) {}
     try { if (window.lnTodBack && window.lnTodBack()) return true; } catch (e) {}

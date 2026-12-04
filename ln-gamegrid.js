@@ -1,5 +1,5 @@
 /* LNMusic — Grid "Semua game" di dalam room Bareng.
-   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey, Block Buster, Elang Tempur) ke satu grid kartu bercover,
+   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey, Block Buster, Elang Tempur, LUDOW) ke satu grid kartu bercover,
    bukan lagi baris panjang bertumpuk. Logika tiap game tidak diubah: card aslinya hanya dipindah & ditata ulang.
    Status ajakan ("X mengajak main", "sedang berjalan") otomatis muncul sebagai lencana di cover. */
 (function () {
@@ -18,7 +18,8 @@
     { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' },
     { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' },
     { id: 'pw-card', meta: 'Solo · 10 map & bos', col: '255,170,60', badge: 'BARU' },
-    { id: 'jy-card', meta: 'Solo · Mic nyala', col: '255,122,190', badge: 'BARU' }
+    { id: 'jy-card', meta: 'Solo · Mic nyala', col: '255,122,190', badge: 'BARU' },
+    { id: 'lw-card', meta: '2–4 pemain · Suara nyala', col: '47,123,255', badge: 'BARU' }
   ];
 
   // ---------- cover (SVG orisinal) ----------
@@ -106,6 +107,17 @@
       '<g fill="#fff" stroke="#35d6ff" stroke-width="3"><rect x="143" y="104" width="6" height="24" rx="3"/><rect x="171" y="104" width="6" height="24" rx="3"/></g>' +
       '<g transform="translate(160 160)"><path d="M0 -4 L-48 14 V24 L0 16Z" fill="#2f8fe8"/><path d="M0 -4 L48 14 V24 L0 16Z" fill="#1c62b4"/><path d="M0 -30 L-10 -8 L-8 28 H0Z" fill="#52b4ff"/><path d="M0 -30 L10 -8 L8 28 H0Z" fill="#2475cf"/><path d="M0 -16 L-5 -2 H5Z" fill="#10355f"/></g>' +
       T(82, 78, 26, '💥') + T(244, 112, 24, '💥') + T(78, 168, 20, '⭐') + '</svg>',
+    'lw-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#143a8c"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg10)"/><g opacity=".14" fill="#fff"><circle cx="34" cy="28" r="44"/><circle cx="296" cy="184" r="56"/></g>' +
+      '<g transform="rotate(-6 160 100)"><rect x="90" y="20" width="140" height="140" rx="12" fill="#fff"/>' +
+      '<rect x="90" y="20" width="56" height="56" rx="10" fill="#2f7bff"/><rect x="174" y="20" width="56" height="56" rx="10" fill="#ffb81c"/><rect x="174" y="104" width="56" height="56" rx="10" fill="#22b24c"/><rect x="90" y="104" width="56" height="56" rx="10" fill="#ef3b3b"/>' +
+      '<g fill="#fff"><rect x="100" y="30" width="36" height="36" rx="8"/><rect x="184" y="30" width="36" height="36" rx="8"/><rect x="184" y="114" width="36" height="36" rx="8"/><rect x="100" y="114" width="36" height="36" rx="8"/></g>' +
+      '<g opacity=".9"><circle cx="112" cy="42" r="6" fill="#0f3f9e"/><circle cx="124" cy="54" r="6" fill="#0f3f9e"/><circle cx="196" cy="42" r="6" fill="#a56a00"/><circle cx="208" cy="54" r="6" fill="#a56a00"/><circle cx="196" cy="126" r="6" fill="#0b6b2a"/><circle cx="208" cy="138" r="6" fill="#0b6b2a"/><circle cx="112" cy="126" r="6" fill="#9c1212"/><circle cx="124" cy="138" r="6" fill="#9c1212"/></g>' +
+      '<polygon points="146,76 174,76 160,90" fill="#ffb81c"/><polygon points="146,104 174,104 160,90" fill="#ef3b3b"/><polygon points="146,76 146,104 160,90" fill="#2f7bff"/><polygon points="174,76 174,104 160,90" fill="#22b24c"/>' +
+      '<g fill="#dfe4f2"><rect x="146" y="20" width="28" height="56"/><rect x="146" y="104" width="28" height="56"/></g></g>' +
+      '<g transform="translate(262 142) rotate(14)"><rect x="-24" y="-24" width="48" height="48" rx="12" fill="#fff"/><g fill="#1b2a63"><circle cx="-11" cy="-11" r="4.4"/><circle cx="11" cy="-11" r="4.4"/><circle cx="0" cy="0" r="4.4"/><circle cx="-11" cy="11" r="4.4"/><circle cx="11" cy="11" r="4.4"/></g></g>' +
+      T(48, 52, 26, '🎲', -12) + T(280, 44, 22, '✨') + T(50, 168, 22, '👑') + '</svg>',
     'pb-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset="1" stop-color="#ffc3df"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg4)"/>' +

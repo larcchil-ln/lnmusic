@@ -1,0 +1,510 @@
+/* LNMusic — LUDOW: Ludo realtime 2–4 pemain di dalam voice room Bareng.
+   Aturan klasik: butuh angka 6 untuk keluar kandang, angka 6 = lempar lagi (3x berturut-turut hangus),
+   makan bidak lawan = kirim pulang + lempar lagi, bintang & kotak start aman, finis harus pas.
+   Sinkron lewat koneksi room (PeerJS): pesan type "LUDOW" otomatis diteruskan host ke semua peserta.
+   Yang melempar mengirim angka dadu, yang memilih bidak mengirim nomor bidak; semua layar menjalankan aturan yang sama.
+   Suara voice room tetap menyala selama game terbuka. */
+(function () {
+  'use strict';
+  if (window.__lnLudow) return; window.__lnLudow = 1;
+
+  const $ = id => document.getElementById(id);
+  const peerOpen = () => { try { return connections.filter(c => c.open); } catch (e) { return []; } };
+  const myId = () => { try { return peer.id || ''; } catch (e) { return ''; } };
+  const myName = () => { try { return String(myDisplayName || 'Pemain').slice(0, 14); } catch (e) { return 'Pemain'; } };
+  const toast = t => { try { showToast(t); } catch (e) {} };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const send = m => { m.type = 'LUDOW'; m.from = myId(); peerOpen().forEach(c => { try { c.send(m); } catch (e) {} }); };
+  const rint = n => Math.floor(Math.random() * n);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // ---------- data papan 15x15 ----------
+  const PATH = (() => {
+    const a = [], add = (x, y) => a.push([x, y]);
+    for (let x = 1; x <= 5; x++) add(x, 6); for (let y = 5; y >= 0; y--) add(6, y); add(7, 0); add(8, 0);
+    for (let y = 1; y <= 5; y++) add(8, y); for (let x = 9; x <= 14; x++) add(x, 6); add(14, 7); add(14, 8);
+    for (let x = 13; x >= 9; x--) add(x, 8); for (let y = 9; y <= 14; y++) add(8, y); add(7, 14); add(6, 14);
+    for (let y = 13; y >= 9; y--) add(6, y); for (let x = 5; x >= 0; x--) add(x, 8); add(0, 7); add(0, 6);
+    return a;
+  })();                                                       // 52 kotak, searah jarum jam
+  const START = [0, 13, 26, 39];                              // indeks kotak start: biru, kuning, hijau, merah
+  const SAFE = new Set([0, 13, 26, 39, 8, 21, 34, 47]);
+  const HOME = [k => [1 + k, 7], k => [7, 1 + k], k => [13 - k, 7], k => [7, 13 - k]];
+  const BASE = [[0, 0], [9, 0], [9, 9], [0, 9]], SPOT = [[1.9, 1.9], [4.1, 1.9], [1.9, 4.1], [4.1, 4.1]];
+  const DIR = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+  const CL = [
+    { n: 'Biru', c: '#2f7bff', l: '#9cc4ff', d: '#0f3f9e' }, { n: 'Kuning', c: '#ffb81c', l: '#ffe08a', d: '#a56a00' },
+    { n: 'Hijau', c: '#22b24c', l: '#8df0a6', d: '#0b6b2a' }, { n: 'Merah', c: '#ef3b3b', l: '#ff9d9d', d: '#9c1212' }
+  ];
+  const SEATS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
+  const MAXP = 4, DONE = 56, EMOS = ['😂', '😭', '🔥', '❤️', '👏', '😎', '😡', '🤡', '💀', '🙏'];
+
+  function xyOf(ci, rel, i) {
+    if (rel < 0) return [BASE[ci][0] + SPOT[i][0], BASE[ci][1] + SPOT[i][1]];
+    if (rel <= 50) { const c = PATH[(START[ci] + rel) % 52]; return [c[0] + .5, c[1] + .5]; }
+    if (rel <= 55) { const h = HOME[ci](rel - 51); return [h[0] + .5, h[1] + .5]; }
+    const d = DIR[ci], o = (i - 1.5) * .26; return [7.5 + d[0] * .85 + (d[1] ? o : 0), 7.5 + d[1] * .85 + (d[0] ? o : 0)];
+  }
+
+  const S = {
+    open: false, phase: 'idle', gid: '', host: '', players: [], turn: 0, stage: 'roll', v: 1, legal: [], q: [], busy: false, done: {},
+    invite: null, target: '', seen: {}, other: 0, winner: null, msg: '', snd: true, ov: null, tok: 0, lastLob: 0, startAt: 0, idleAt: 0
+  };
+  try { S.snd = localStorage.getItem('ln_lw_snd') !== '0'; } catch (e) {}
+  const inGame = () => S.phase === 'play';
+  const cur = () => S.players[S.turn];
+  const myTurn = () => inGame() && cur() && cur().id === myId();
+  const alive = () => S.players.filter(p => !p.left);
+  const auth = () => { const a = alive()[0]; return a ? a.id : ''; };
+  const pct = p => Math.round(p.tk.reduce((s, r) => s + r + 1, 0) / (4 * (DONE + 1)) * 100);
+
+  // ---------- suara ----------
+  let AC = null;
+  function ac() { if (!S.snd) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
+  function tone(f, d, type, v, to, at) {
+    const a = ac(); if (!a) return; const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v || .12, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .03);
+  }
+  const SFX = {
+    roll() { for (let i = 0; i < 8; i++) tone(180 + Math.random() * 300, .05, 'square', .04, null, i * .09); },
+    hop() { tone(520, .08, 'triangle', .1, 800); },
+    cap() { tone(420, .3, 'sawtooth', .09, 90); tone(210, .3, 'square', .06, 60, .05); },
+    home() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'triangle', .12, null, i * .08)); },
+    win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .24, 'triangle', .14, null, i * .12)); },
+    turn() { tone(880, .12, 'sine', .08); tone(1175, .14, 'sine', .07, null, .1); },
+    pop() { tone(700, .08, 'sine', .08, 1000); }
+  };
+
+  // ---------- papan (SVG) ----------
+  function boardSVG() {
+    const C = 10;
+    let s = '<svg viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><defs>';
+    CL.forEach((k, i) => { s += '<linearGradient id="lwg' + i + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + k.l + '"/><stop offset="1" stop-color="' + k.c + '"/></linearGradient>'; });
+    s += '</defs><rect width="150" height="150" rx="10" fill="#eef1ff"/>';
+    CL.forEach((k, i) => {
+      const b = BASE[i];
+      s += '<rect x="' + (b[0] * C + 1.5) + '" y="' + (b[1] * C + 1.5) + '" width="57" height="57" rx="13" fill="url(#lwg' + i + ')"/>' +
+        '<rect x="' + (b[0] * C + 9) + '" y="' + (b[1] * C + 9) + '" width="42" height="42" rx="12" fill="#fff" opacity=".28"/>';
+      SPOT.forEach(q => { s += '<circle cx="' + (b[0] + q[0]) * C + '" cy="' + (b[1] + q[1]) * C + '" r="5.6" fill="#000" opacity=".16"/><circle cx="' + (b[0] + q[0]) * C + '" cy="' + (b[1] + q[1]) * C + '" r="4.6" fill="#fff" opacity=".55"/>'; });
+    });
+    const cell = (x, y, f, o) => '<rect x="' + (x * C + .7) + '" y="' + (y * C + .7) + '" width="8.6" height="8.6" rx="2.4" fill="' + f + '"' + (o ? ' opacity="' + o + '"' : '') + '/>';
+    PATH.forEach((c, i) => { const si = START.indexOf(i); s += cell(c[0], c[1], si >= 0 ? 'url(#lwg' + si + ')' : SAFE.has(i) ? '#dde3f7' : '#fff'); });
+    CL.forEach((k, i) => { for (let j = 0; j < 5; j++) { const h = HOME[i](j); s += cell(h[0], h[1], 'url(#lwg' + i + ')', .55 + j * .09); } });
+    const star = (cx, cy, f) => { let p = ''; for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.1 : 4.4, a = -Math.PI / 2 + i * Math.PI / 5; p += (cx + Math.cos(a) * r).toFixed(1) + ',' + (cy + Math.sin(a) * r).toFixed(1) + ' '; } return '<polygon points="' + p + '" fill="' + f + '" stroke-linejoin="round" stroke="' + f + '" stroke-width=".8"/>'; };
+    SAFE.forEach(i => { const c = PATH[i], si = START.indexOf(i); s += star(c[0] * C + 5, c[1] * C + 5, si >= 0 ? '#fff' : '#8b95bb'); });
+    s += '<polygon points="61,61 61,89 75,75" fill="url(#lwg0)"/><polygon points="61,61 89,61 75,75" fill="url(#lwg1)"/><polygon points="89,61 89,89 75,75" fill="url(#lwg2)"/><polygon points="61,89 89,89 75,75" fill="url(#lwg3)"/>' +
+      '<circle cx="75" cy="75" r="5.5" fill="#fff"/><text x="75" y="78.6" font-size="8.5" text-anchor="middle">👑</text>';
+    return s + '</svg>';
+  }
+  const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const faceHTML = v => { let h = ''; for (let i = 0; i < 9; i++) h += '<i' + (DOTS[v].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return h; };
+
+  // ---------- gaya ----------
+  const css = document.createElement('style');
+  css.textContent = `
+  #lw{position:fixed;inset:0;z-index:2147482000;display:none;flex-direction:column;align-items:center;color:#fff;font-family:inherit;overflow:hidden;-webkit-user-select:none;user-select:none;background:linear-gradient(160deg,#101a4d 0,#2a1b6b 55%,#4a1f7a)}
+  #lw.on{display:flex}#lw button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .lw-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}.lw-glow.a{width:300px;height:300px;left:-90px;top:8%;background:#2f7bff}.lw-glow.b{width:320px;height:320px;right:-110px;bottom:6%;background:#e5469a}
+  .lw-top,.lw-main,.lw-foot{position:relative;z-index:2}
+  .lw-top{width:min(100%,560px);display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 2px}
+  .lw-ib{flex:none;height:38px;min-width:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);backdrop-filter:blur(10px);color:#fff;font-weight:700;font-size:.78rem;transition:transform .15s}
+  .lw-ib:active{transform:scale(.92)}
+  .lw-logo{flex:1;text-align:center;line-height:1}.lw-logo b{display:block;font-size:1.5rem;font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,#8ec5ff,#ff8fd0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lw-logo small{font-size:.58rem;letter-spacing:.28em;font-weight:700;color:#b8c3f5}
+  .lw-main{flex:1;min-height:0;width:min(100%,560px);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:0 10px}
+  .lw-row{display:flex;justify-content:space-between;gap:8px}
+  .lw-pc{position:relative;flex:1;max-width:49%;display:flex;align-items:center;gap:9px;padding:7px 8px 7px 8px;border-radius:20px;background:rgba(255,255,255,.09);border:1.5px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);transition:border-color .25s,box-shadow .25s,background .25s,transform .2s}
+  .lw-pc.off{visibility:hidden}.lw-pc.gone{opacity:.4}
+  .lw-pc.cur{border-color:var(--c);background:rgba(255,255,255,.16);box-shadow:0 0 0 1px var(--c),0 8px 26px -6px var(--c);transform:translateY(-2px)}
+  .lw-pc.tg{border-color:#ff8fd0;box-shadow:0 0 0 2px #ff8fd0,0 0 18px -2px #ff5aa8}.lw-pc.me{cursor:default}.lw-pc:not(.me){cursor:pointer}
+  .lw-av{flex:none;width:42px;height:42px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:800;color:#fff;border:2.5px solid #fff;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.3)}.lw-av img{width:100%;height:100%;object-fit:cover}
+  .lw-pc .t{min-width:0;flex:1}.lw-pc b{display:block;font-size:.8rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lw-bar{height:6px;border-radius:9px;background:rgba(0,0,0,.3);margin:4px 0 2px;overflow:hidden}.lw-bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--l),var(--c));transition:width .45s}
+  .lw-pc small{font-size:.66rem;font-weight:800;color:#cfd8ff}
+  .lw-pd{position:relative;flex:none}
+  .lw-md{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;box-shadow:0 3px 0 rgba(0,0,0,.22);opacity:.9}
+  .lw-md i,.lw-dice i{border-radius:50%}.lw-md i.on{background:#1b2250}.lw-md.roll{animation:lwr .8s}
+  .lw-pc.cur .lw-md{opacity:1;box-shadow:0 0 0 2px var(--c),0 3px 0 rgba(0,0,0,.22)}
+  .lw-bw{position:relative;width:min(100%,max(240px,calc(100dvh - 450px)));aspect-ratio:1;margin:0 auto;border-radius:22px;padding:0;box-shadow:0 0 0 5px rgba(255,255,255,.14),0 22px 50px -10px rgba(0,0,0,.65);overflow:hidden;background:#eef1ff}
+  .lw-bw>svg{position:absolute;inset:0;width:100%;height:100%;display:block}#lw-tk{position:absolute;inset:0}
+  .lw-t{position:absolute;width:5.9%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(var(--k,1));transition:left .17s linear,top .17s linear,transform .2s;background:radial-gradient(circle at 34% 28%,#fff 0,var(--l) 22%,var(--c) 62%,var(--d));box-shadow:0 0 0 2px rgba(255,255,255,.95),0 4px 7px rgba(0,0,0,.45);z-index:3}
+  .lw-t::after{content:"";position:absolute;left:24%;top:16%;width:34%;height:24%;border-radius:50%;background:rgba(255,255,255,.7);filter:blur(.5px)}
+  .lw-t::before{content:"";position:absolute;inset:-40%}
+  .lw-t.mv{z-index:9;cursor:pointer;animation:lwb .55s ease-in-out infinite}
+  @keyframes lwb{0%,100%{margin-top:0;box-shadow:0 0 0 2px #fff,0 4px 7px rgba(0,0,0,.45)}50%{margin-top:-2.4%;box-shadow:0 0 0 3px #fff,0 0 16px 8px var(--c)}}
+  .lw-t.hop{animation:lwh .17s}@keyframes lwh{50%{margin-top:-2.8%}}
+  .lw-foot{width:min(100%,560px);display:flex;flex-direction:column;align-items:center;gap:7px;padding:2px 10px max(10px,env(safe-area-inset-bottom))}
+  .lw-cap{min-height:1.2em;font-size:.82rem;font-weight:700;text-align:center;color:#e3e9ff}
+  .lw-dw{position:relative;display:grid;place-items:center;min-height:74px}
+  .lw-dice{width:66px;height:66px;border-radius:20px;border:0;background:linear-gradient(#fff,#e6ebff);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px;box-shadow:0 5px 0 #aab6e6,0 12px 22px rgba(0,0,0,.4);position:relative;opacity:.92}
+  .lw-dice i.on{background:#1b2250}
+  .lw-dice.can{opacity:1;animation:lwg .9s ease-in-out infinite}@keyframes lwg{50%{transform:scale(1.1);box-shadow:0 5px 0 #aab6e6,0 0 28px 8px rgba(255,226,122,.85)}}
+  .lw-dice.can::after{content:"GO";position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);padding:2px 14px;border-radius:99px;background:linear-gradient(#ff8fd0,#e5469a);font-size:.7rem;font-weight:900;letter-spacing:.08em;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  .lw-dice.roll{animation:lwr .8s}@keyframes lwr{0%{transform:rotate(0)}100%{transform:rotate(540deg)}}
+  .lw-er{display:flex;align-items:center;gap:8px;width:100%}
+  #lw-tg{flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:.72rem;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #lw-tg.on{background:linear-gradient(#ff8fd0,#e5469a);border-color:transparent}
+  .lw-rx{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.lw-rx::-webkit-scrollbar{display:none}
+  .lw-rx button{flex:none;width:42px;height:38px;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);font-size:1.15rem;transition:transform .12s}.lw-rx button:active{transform:scale(.8)}
+  .lw-em{position:absolute;left:50%;bottom:calc(100% + 8px);display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#fff;color:#1b2250;font-size:1.55rem;line-height:1.1;box-shadow:0 8px 20px rgba(0,0,0,.4);white-space:nowrap;animation:lwem 2.3s ease-out forwards;pointer-events:none;z-index:30}
+  .lw-em::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:3px}
+  .lw-em small{font-size:.64rem;font-weight:800;opacity:.75}.lw-em.me{background:linear-gradient(#ffe9a0,#ffc93c)}.lw-em.to{background:linear-gradient(#ff9bd0,#ff5aa8);color:#fff}
+  @keyframes lwem{0%{opacity:0;transform:translate(-50%,10px) scale(.5)}12%{opacity:1;transform:translate(-50%,0) scale(1.12)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-18px)}}
+  .lw-ov{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,10,40,.6);backdrop-filter:blur(8px)}.lw-ov.on{display:flex}
+  .lw-box{width:min(350px,90%);padding:22px 18px;border-radius:28px;text-align:center;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);box-shadow:0 30px 70px -16px rgba(0,0,0,.8)}
+  .lw-box h3{margin:0 0 6px;font-size:1.45rem;font-weight:900;background:linear-gradient(90deg,#8ec5ff,#ff8fd0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}.lw-box p{margin:0 0 12px;font-size:.84rem;line-height:1.5;color:#dbe3ff}
+  .lw-sl{display:grid;gap:7px;margin-bottom:14px}.lw-s{display:flex;align-items:center;gap:10px;height:46px;padding:0 10px;border-radius:16px;background:rgba(255,255,255,.12);font-weight:700;font-size:.9rem;text-align:left}
+  .lw-s.e{opacity:.5;border:1px dashed rgba(255,255,255,.35);background:none}.lw-s .lw-av{width:32px;height:32px;border-width:2px;font-size:.8rem}
+  .lw-btn{display:block;width:100%;height:46px;margin-top:8px;border:0;border-radius:999px;font-weight:900;font-size:.95rem;color:#fff;background:linear-gradient(90deg,#2f7bff,#a24dff);box-shadow:0 8px 20px -6px rgba(110,90,255,.8)}.lw-btn.alt{background:rgba(255,255,255,.14);box-shadow:none}.lw-btn:disabled{opacity:.45}
+  .lw-rk{display:grid;gap:6px;margin:0 0 6px}.lw-rk div{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:14px;background:rgba(255,255,255,.12);font-size:.85rem;font-weight:700}.lw-rk em{margin-left:auto;font-style:normal;color:#ffe27a}
+  .lw-cf{position:fixed;top:-10px;width:9px;height:14px;z-index:2147483000;pointer-events:none;animation:lwcf 2.6s ease-in forwards}
+  @keyframes lwcf{to{transform:translate(var(--dx),105vh) rotate(var(--r));opacity:.9}}
+  #lw-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:linear-gradient(110deg,rgba(255,255,255,.1),rgba(47,123,255,.2));border:1px solid rgba(120,170,255,.45)}
+  #lw-card.pulse{animation:lwcp 1.1s ease-in-out infinite}@keyframes lwcp{50%{box-shadow:0 0 0 6px rgba(80,140,255,.28)}}
+  #lw-card .ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(120deg,#2f7bff,#22b24c)}
+  #lw-card .tx{flex:1;min-width:0}#lw-card .tx b{display:block;font-size:.95rem;color:#fff}#lw-card .tx small{display:block;margin-top:2px;font-size:.74rem;color:#a9b8d8;line-height:1.4}
+  #lw-card button{flex:none;height:38px;padding:0 18px;border-radius:999px;border:0;font-weight:800;font-size:.8rem;color:#0c2260;background:linear-gradient(100deg,#d8e6ff,#a9c8ff);cursor:pointer}`;
+  document.head.appendChild(css);
+
+  // ---------- kerangka UI ----------
+  const ui = document.createElement('div');
+  ui.id = 'lw';
+  const pc = ci => '<div class="lw-pc off" id="lw-p' + ci + '" data-ci="' + ci + '" style="--c:' + CL[ci].c + ';--l:' + CL[ci].l + '"><span class="lw-av"></span><div class="t"><b></b><div class="lw-bar"><i></i></div><small>0%</small></div><div class="lw-pd"><div class="lw-md">' + faceHTML(1) + '</div></div></div>';
+  ui.innerHTML =
+    '<div class="lw-glow a"></div><div class="lw-glow b"></div>' +
+    '<div class="lw-top"><button class="lw-ib" id="lw-x" type="button">⟵ Keluar</button><div class="lw-logo"><b>LUDOW</b><small>CLASSIC MODE</small></div><button class="lw-ib" id="lw-snd" type="button" aria-label="Suara">🔊</button></div>' +
+    '<div class="lw-main"><div class="lw-row">' + pc(0) + pc(1) + '</div>' +
+    '<div class="lw-bw">' + boardSVG() + '<div id="lw-tk"></div></div>' +
+    '<div class="lw-row">' + pc(3) + pc(2) + '</div></div>' +
+    '<div class="lw-foot"><div class="lw-cap" id="lw-cap"></div><div class="lw-dw" id="lw-dw"><button class="lw-dice" id="lw-dice" type="button" aria-label="Lempar dadu">' + faceHTML(1) + '</button></div>' +
+    '<div class="lw-er"><button id="lw-tg" type="button">Emote: Semua</button><div class="lw-rx" id="lw-rx">' + EMOS.map(e => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div></div></div>' +
+    '<div class="lw-ov" id="lw-ov"></div>';
+  document.body.appendChild(ui);
+  const dice = $('lw-dice'), tk = $('lw-tk'), ov = $('lw-ov');
+  const setFace = v => { dice.innerHTML = faceHTML(v); S.v = v; };
+  // dadu tiap pemain: mini di kartunya; dadu besar di bawah milik kita sendiri
+  function faceTo(p, v) {
+    p.face = v; const m = document.querySelector('#lw-p' + p.ci + ' .lw-md'); if (m) m.innerHTML = faceHTML(v);
+    if (p.id === myId()) dice.innerHTML = faceHTML(v); S.v = v;
+  }
+
+  // ---------- avatar ----------
+  function avOf(id, name, col) {
+    let src = '';
+    try { src = id === myId() ? (myProfile && myProfile.avatar) : (profiles[id] && profiles[id].avatar); } catch (e) {}
+    return '<span class="lw-av" style="--c:' + col + '">' + (src ? '<img src="' + src + '" alt="">' : esc((name || '?').charAt(0).toUpperCase())) + '</span>';
+  }
+
+  // ---------- render ----------
+  function renderPanels() {
+    for (let ci = 0; ci < 4; ci++) {
+      const el = $('lw-p' + ci), p = S.players.find(x => x.ci === ci), on = !!p && (inGame() || S.phase === 'end');
+      el.classList.toggle('off', !on); if (!on) continue;
+      el.classList.toggle('cur', inGame() && cur() === p); el.classList.toggle('gone', !!p.left);
+      el.classList.toggle('me', p.id === myId()); el.classList.toggle('tg', !!S.target && S.target === p.id);
+      el.querySelector('.lw-av').outerHTML = avOf(p.id, p.n, CL[ci].c);
+      el.querySelector('b').textContent = p.n + (p.left ? ' (keluar)' : ''); const v = pct(p);
+      el.querySelector('.lw-bar i').style.width = v + '%'; el.querySelector('small').textContent = v + '%';
+    }
+    const tp = S.target && S.players.find(x => x.id === S.target && !x.left), tg = $('lw-tg');
+    if (S.target && !tp) S.target = '';
+    const tt = tp ? 'Emote → ' + tp.n : 'Emote: Semua'; if (tg.textContent !== tt) tg.textContent = tt; tg.classList.toggle('on', !!tp);
+  }
+  function renderFoot() {
+    const p = cur(), mine = myTurn(), can = mine && S.stage === 'roll' && !S.busy && !S.q.length;
+    dice.classList.toggle('can', can);
+    let t = '';
+    if (inGame() && p) {
+      if (S.msg) t = S.msg;
+      else if (mine) t = S.stage === 'pick' ? 'Pilih bidak yang mau jalan 👆' : 'Giliranmu! Ketuk dadu';
+      else t = 'Giliran ' + p.n + '…';
+    }
+    if ($('lw-cap').textContent !== t) $('lw-cap').textContent = t;
+    $('lw-snd').textContent = S.snd ? '🔊' : '🔇';
+  }
+  const btn = (a, label, alt, dis) => '<button type="button" class="lw-btn' + (alt ? ' alt' : '') + '" data-a="' + a + '"' + (dis ? ' disabled' : '') + '>' + label + '</button>';
+  function slotsHTML(pl) {
+    const cs = SEATS[Math.max(2, pl.length)] || SEATS[2]; let h = '<div class="lw-sl">';
+    for (let i = 0; i < MAXP; i++) { const p = pl[i]; h += p ? '<div class="lw-s">' + avOf(p.id, p.n, '#5b8cff') + '<span>' + esc(p.n) + (p.id === S.host ? ' 👑' : '') + '</span></div>' : '<div class="lw-s e">Menunggu pemain…</div>'; }
+    return h + '</div>';
+  }
+  function renderOv() {
+    let h = '', n = peerOpen().length;
+    if (S.ov === 'confirm') h = '<div class="lw-box"><h3>Keluar game?</h3><p>Bidakmu akan dianggap menyerah.</p>' + btn('stay', 'Lanjut main') + btn('quit', 'Ya, keluar', 1) + '</div>';
+    else if (S.phase === 'idle') {
+      if (S.invite) h = '<div class="lw-box"><h3>🎲 LUDOW</h3><p><b>' + esc(S.invite.name) + '</b> mengajak main Ludo!</p>' + slotsHTML(S.invite.pl) + btn('join', 'Gabung') + btn('close', 'Nanti dulu', 1) + '</div>';
+      else h = '<div class="lw-box"><h3>🎲 LUDOW</h3><p>Ludo klasik 2–4 pemain. Keluarkan 4 bidak ke finis duluan, makan bidak lawan, dan jangan lupa angka 6!</p>' +
+        (n ? '' : '<p>Belum ada teman lain di room ini.</p>') + btn('mk', 'Buat game', 0, !n) + btn('close', 'Tutup', 1) + '</div>';
+    } else if (S.phase === 'lobby') {
+      const host = S.host === myId();
+      h = '<div class="lw-box"><h3>Lobi LUDOW</h3><p>' + (host ? 'Mulai kalau teman sudah masuk (min. 2 pemain).' : 'Menunggu host memulai…') + '</p>' + slotsHTML(S.players) +
+        (host ? btn('go', 'Mulai (' + S.players.length + '/4)', 0, S.players.length < 2) + btn('cancel', 'Batalkan', 1) : btn('cancel', 'Keluar', 1)) + '</div>';
+    } else if (S.phase === 'end') {
+      const rk = S.players.slice().sort((a, b) => (b === S.winner) - (a === S.winner) || pct(b) - pct(a));
+      h = '<div class="lw-box"><h3>' + (S.winner ? (S.winner.id === myId() ? '🏆 Kamu menang!' : '🏆 ' + esc(S.winner.n) + ' menang!') : 'Game selesai') + '</h3><p>' + esc(S.msg || '') + '</p><div class="lw-rk">' +
+        rk.map((p, i) => '<div>' + (i + 1) + '. ' + esc(p.n) + '<em>' + pct(p) + '%</em></div>').join('') + '</div>' +
+        (S.host === myId() ? btn('mk', 'Main lagi') : '') + btn('close', 'Keluar', 1) + '</div>';
+    }
+    ov.classList.toggle('on', !!h); if (ov.innerHTML !== h) ov.innerHTML = h;
+  }
+  function render() { renderPanels(); renderFoot(); renderOv(); layout(); markLegal(); }
+
+  // ---------- bidak ----------
+  function clearTokens() { tk.innerHTML = ''; }
+  function buildTokens() {
+    clearTokens();
+    S.players.forEach((p, pi) => { for (let i = 0; i < 4; i++) {
+      const c = CL[p.ci], el = document.createElement('div'); el.className = 'lw-t'; el.id = 'lw-t' + pi + '-' + i; el.dataset.p = pi; el.dataset.i = i;
+      el.style.cssText = '--c:' + c.c + ';--l:' + c.l + ';--d:' + c.d; tk.appendChild(el);
+    } });
+    layout();
+  }
+  function layout() {
+    const g = {};
+    S.players.forEach((p, pi) => p.vis.forEach((r, i) => { const xy = xyOf(p.ci, r, i), k = xy[0].toFixed(2) + ',' + xy[1].toFixed(2); (g[k] = g[k] || []).push([pi, i, xy]); }));
+    Object.keys(g).forEach(k => { const a = g[k], n = a.length; a.forEach((t, j) => {
+      const el = $('lw-t' + t[0] + '-' + t[1]); if (!el) return; let dx = 0, dy = 0;
+      if (n > 1) { dx = (j % 2 ? .22 : -.22) * (n > 2 ? 1 : 1); dy = n > 2 ? (j > 1 ? .22 : -.22) : 0; }
+      el.style.left = ((t[2][0] + dx) / 15 * 100).toFixed(2) + '%'; el.style.top = ((t[2][1] + dy) / 15 * 100).toFixed(2) + '%'; el.style.setProperty('--k', n > 1 ? '.78' : '1');
+    }); });
+  }
+  function markLegal() {
+    tk.querySelectorAll('.lw-t.mv').forEach(e => e.classList.remove('mv'));
+    if (S.stage !== 'pick' || !myTurn() || S.busy) return;
+    S.legal.forEach(i => { const e = $('lw-t' + S.turn + '-' + i); if (e) e.classList.add('mv'); });
+  }
+
+  // ---------- aturan ----------
+  const legalOf = (p, v) => { const r = []; p.tk.forEach((rel, i) => { if (rel < 0 ? v === 6 : rel + v <= DONE) r.push(i); }); return r; };
+  function advance() {
+    const n = S.players.length; for (let i = 0; i < n; i++) { S.turn = (S.turn + 1) % n; if (!S.players[S.turn].left) break; }
+    S.stage = 'roll'; S.legal = []; S.idleAt = performance.now(); if (myTurn()) SFX.turn();
+  }
+  async function rollAnim(v, tok) {
+    const p = cur(), md = document.querySelector('#lw-p' + p.ci + ' .lw-md'), mine = p.id === myId();
+    SFX.roll(); dice.classList.remove('can', 'roll'); if (md) { md.classList.remove('roll'); void md.offsetWidth; md.classList.add('roll'); }
+    if (mine) { void dice.offsetWidth; dice.classList.add('roll'); }
+    const t0 = performance.now(); while (performance.now() - t0 < 800) { faceTo(p, 1 + rint(6)); await sleep(80); if (S.tok !== tok) return; }
+    faceTo(p, v); await sleep(120); dice.classList.remove('roll'); if (md) md.classList.remove('roll');
+  }
+  async function doRoll(a, tok) {
+    const p = cur(); if (!p || p.id !== a.id || S.stage !== 'roll') return;
+    S.stage = 'busy'; S.msg = ''; renderFoot(); await rollAnim(a.v, tok); if (S.tok !== tok) return;
+    const v = a.v;
+    if (v === 6) { p.six++; if (p.six >= 3) { p.six = 0; S.msg = p.n + ' dapat 6 tiga kali. Giliran hangus!'; advance(); render(); return; } } else p.six = 0;
+    const lg = legalOf(p, v);
+    if (!lg.length) { S.msg = p.n + ' dapat ' + v + '. Tidak ada bidak yang bisa jalan.'; await sleep(700); if (S.tok !== tok) return; advance(); render(); return; }
+    S.legal = lg; S.v = v;
+    if (lg.length === 1) { await doMove(p, lg[0], v, tok); return; }
+    S.stage = 'pick'; S.idleAt = performance.now(); S.msg = ''; render();
+  }
+  async function doMove(p, i, v, tok) {
+    S.stage = 'busy'; S.legal = []; markLegal();
+    const from = p.tk[i], steps = []; if (from < 0) steps.push(0); else for (let k = 1; k <= v; k++) steps.push(from + k);
+    const dest = steps[steps.length - 1]; p.tk[i] = dest; S.msg = p.n + ' jalan ' + (from < 0 ? 'keluar kandang 🎉' : v + ' langkah');
+    renderFoot(); const el = $('lw-t' + S.players.indexOf(p) + '-' + i); if (el) el.style.zIndex = 12;
+    for (const st of steps) { p.vis[i] = st; layout(); if (el) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); } SFX.hop(); await sleep(from < 0 ? 260 : 175); if (S.tok !== tok) return; }
+    if (el) el.style.zIndex = '';
+    const hit = [];
+    if (dest >= 0 && dest <= 50) {
+      const abs = (START[p.ci] + dest) % 52;
+      if (!SAFE.has(abs)) S.players.forEach(o => { if (o !== p) o.tk.forEach((r, j) => { if (r >= 0 && r <= 50 && (START[o.ci] + r) % 52 === abs) { o.tk[j] = -1; hit.push([o, j]); } }); });
+    }
+    if (hit.length) { SFX.cap(); S.msg = p.n + ' makan bidak ' + hit[0][0].n + '! 💥'; hit.forEach(h => { h[0].vis[h[1]] = -1; }); layout(); renderPanels(); renderFoot(); await sleep(650); if (S.tok !== tok) return; }
+    if (dest === DONE) { SFX.home(); S.msg = p.n + ' memasukkan bidak ke finis! 🏁'; }
+    renderPanels();
+    if (p.tk.every(r => r === DONE)) { win(p); return; }
+    if (v === 6 || hit.length || dest === DONE) { S.stage = 'roll'; S.idleAt = performance.now(); S.msg += ' · Lempar lagi!'; if (myTurn()) SFX.turn(); } else advance();
+    render();
+  }
+  function win(p) { S.winner = p; S.phase = 'end'; S.msg = ''; S.q = []; S.stage = 'roll'; SFX.win(); render(); confetti(); }
+  async function runQ() {
+    if (S.busy) return; S.busy = true; const tok = S.tok;
+    try {
+      while (S.q.length && S.tok === tok && S.phase === 'play') {
+        const a = S.q.shift(), p = cur();
+        if (a.t === 'skip') { if (p && p.id === a.id) { S.msg = p.n + ' dilewati.'; advance(); render(); } }
+        else if (a.t === 'roll') await doRoll(a, tok);
+        else if (a.t === 'mv') { if (p && p.id === a.id && S.stage === 'pick' && S.legal.indexOf(a.i) >= 0) await doMove(p, a.i, S.v, tok); }
+      }
+    } catch (e) { console.warn('ludow', e); }
+    finally { if (S.tok === tok) { S.busy = false; if (S.phase === 'play') { renderFoot(); markLegal(); fixTurn(); } } }
+  }
+  function enq(a) { if (a.rid) { if (S.done[a.rid]) return; S.done[a.rid] = 1; } S.q.push(a); runQ(); }
+  function roll() {
+    if (!myTurn() || S.stage !== 'roll' || S.busy || S.q.length) return;
+    const v = 1 + rint(6), rid = uid(); send({ k: 'roll', gid: S.gid, v, rid }); enq({ t: 'roll', v, id: myId(), rid });
+  }
+  function pick(i) {
+    if (!myTurn() || S.stage !== 'pick' || S.busy || S.legal.indexOf(i) < 0) return;
+    const rid = uid(); send({ k: 'mv', gid: S.gid, i, rid }); enq({ t: 'mv', i, id: myId(), rid });
+  }
+  function fixTurn() {
+    if (S.phase !== 'play' || S.busy || S.q.length || auth() !== myId()) return;
+    const p = cur(); if (p && p.left) { const rid = uid(); send({ k: 'skip', gid: S.gid, id: p.id, rid }); enq({ t: 'skip', id: p.id, rid }); }
+  }
+  function checkAlive() {
+    if (S.phase !== 'play') return; const a = alive();
+    if (a.length < 2) { S.winner = a[0] || null; S.msg = a[0] ? 'Semua lawan keluar dari game.' : ''; S.phase = 'end'; S.q = []; render(); if (a[0] && a[0].id === myId()) SFX.win(); }
+  }
+  function confetti() {
+    const cols = ['#ffd24d', '#ff4fa3', '#4cc9ff', '#22d36a', '#b99bff', '#fff'];
+    for (let i = 0; i < 60; i++) { const d = document.createElement('i'); d.className = 'lw-cf'; d.style.left = rint(100) + '%'; d.style.background = cols[rint(6)]; d.style.setProperty('--dx', (rint(200) - 100) + 'px'); d.style.setProperty('--r', rint(900) + 'deg'); d.style.animationDelay = (Math.random() * .8) + 's'; document.body.appendChild(d); setTimeout(() => d.remove(), 3800); }
+  }
+
+  // ---------- lobi ----------
+  function resetGame() { S.tok++; S.q = []; S.busy = false; S.done = {}; S.players = []; S.turn = 0; S.winner = null; S.msg = ''; S.gid = ''; S.host = ''; S.ov = null; S.target = ''; S.stage = 'roll'; S.legal = []; clearTokens(); setFace(1); }
+  function makeLobby() {
+    resetGame(); S.phase = 'lobby'; S.gid = uid(); S.host = myId(); S.players = [{ id: myId(), n: myName() }]; S.invite = null; S.lastLob = performance.now();
+    sendLob(); render();
+  }
+  function sendLob() { send({ k: 'lob', gid: S.gid, n: myName(), pl: S.players.map(p => ({ id: p.id, n: p.n })) }); }
+  function joinGame() {
+    const iv = S.invite; if (!iv) return;
+    resetGame(); S.phase = 'lobby'; S.gid = iv.gid; S.host = iv.host; S.players = iv.pl.map(p => ({ id: p.id, n: p.n })); S.lastLob = performance.now(); S.invite = null;
+    send({ k: 'join', gid: S.gid, n: myName() }); S.open = true; ui.classList.add('on'); render();
+  }
+  function startGame() {
+    if (S.phase !== 'lobby' || S.host !== myId() || S.players.length < 2) return;
+    const first = rint(S.players.length);
+    send({ k: 'start', gid: S.gid, first, pl: S.players.map(p => ({ id: p.id, n: p.n })) }); begin(S.players, first);
+  }
+  function begin(pl, first) {
+    S.tok++; S.q = []; S.busy = false; S.done = {}; const cs = SEATS[Math.min(4, Math.max(2, pl.length))];
+    S.players = pl.map((p, i) => ({ id: p.id, n: String(p.n).slice(0, 14), ci: cs[i], tk: [-1, -1, -1, -1], vis: [-1, -1, -1, -1], six: 0, left: false }));
+    S.turn = first | 0; S.phase = 'play'; S.winner = null; S.msg = ''; S.stage = 'roll'; S.legal = []; S.startAt = performance.now(); S.idleAt = S.startAt; S.seen = {};
+    setFace(1); document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(1); }); buildTokens(); render(); if (myTurn()) SFX.turn(); else SFX.pop();
+  }
+
+  // ---------- buka / tutup ----------
+  function openGame() { S.open = true; ui.classList.add('on'); if (S.phase === 'end' && !S.winner) S.phase = 'idle'; render(); }
+  function closeGame(force) {
+    if (!S.open) return;
+    if (!force && inGame() && S.ov !== 'confirm') { S.ov = 'confirm'; render(); return; }
+    if (inGame()) send({ k: 'bye', gid: S.gid });
+    else if (S.phase === 'lobby') send({ k: S.host === myId() ? 'cx' : 'lv', gid: S.gid });
+    S.tok++; S.open = false; S.phase = 'idle'; S.ov = null; resetGame(); ui.classList.remove('on'); refreshCard();
+  }
+  window.lnLudowBack = () => {
+    if (!S.open) return false;
+    if (S.ov === 'confirm') { S.ov = null; render(); } else closeGame(false);
+    return true;
+  };
+  window.addEventListener('keydown', e => {
+    if (!S.open) return;
+    if (e.key === 'Escape') { e.preventDefault(); window.lnLudowBack(); }
+    else if ((e.key === ' ' || e.key === 'Enter') && myTurn() && S.stage === 'roll') { e.preventDefault(); roll(); }
+  }, true);
+
+  // ---------- interaksi ----------
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
+    if (a === 'mk') makeLobby(); else if (a === 'go') startGame(); else if (a === 'join') joinGame();
+    else if (a === 'cancel' || a === 'quit') { if (inGame()) closeGame(true); else { send({ k: S.host === myId() ? 'cx' : 'lv', gid: S.gid }); S.phase = 'idle'; resetGame(); render(); } }
+    else if (a === 'stay') { S.ov = null; render(); }
+    else if (a === 'close') { S.invite = null; closeGame(true); }
+  });
+  dice.addEventListener('click', roll);
+  tk.addEventListener('click', e => { const t = e.target.closest('.lw-t'); if (t && +t.dataset.p === S.turn) pick(+t.dataset.i); });
+  $('lw-x').addEventListener('click', () => closeGame(false));
+  $('lw-snd').addEventListener('click', () => { S.snd = !S.snd; try { localStorage.setItem('ln_lw_snd', S.snd ? '1' : '0'); } catch (e) {} renderFoot(); if (S.snd) SFX.pop(); });
+  let lastEmo = 0;
+  $('lw-rx').addEventListener('click', e => {
+    const b = e.target.closest('[data-e]'); if (!b || !inGame()) return;
+    const now = performance.now(); if (now - lastEmo < 900) return; lastEmo = now;
+    const to = S.target || ''; send({ k: 'emo', gid: S.gid, e: b.dataset.e, to }); showEmo(myId(), b.dataset.e, to);
+  });
+  // ketuk kartu lawan = pilih target emote (ketuk lagi / tombol target = kirim ke semua)
+  ui.querySelectorAll('.lw-pc').forEach(el => el.addEventListener('click', () => {
+    if (!inGame()) return; const p = S.players.find(x => x.ci === +el.dataset.ci); if (!p || p.id === myId() || p.left) return;
+    S.target = S.target === p.id ? '' : p.id; renderPanels(); SFX.pop();
+  }));
+  $('lw-tg').addEventListener('click', () => { S.target = ''; renderPanels(); });
+  // emote muncul di atas dadu pengirim (dadu besar kalau dari kita, dadu mini di kartu kalau dari lawan)
+  function showEmo(id, emo, to) {
+    const p = S.players.find(x => x.id === id); if (!p) return;
+    const host = id === myId() ? $('lw-dw') : document.querySelector('#lw-p' + p.ci + ' .lw-pd'); if (!host) return;
+    const tp = to && S.players.find(x => x.id === to), forMe = to === myId(), s = document.createElement('div');
+    s.className = 'lw-em' + (id === myId() ? ' me' : '') + (forMe ? ' to' : '');
+    s.innerHTML = '<span>' + emo + '</span>' + (tp ? '<small>→ ' + (forMe ? 'kamu' : esc(tp.n)) + '</small>' : '');
+    host.querySelectorAll('.lw-em').forEach(x => x.remove()); host.appendChild(s); setTimeout(() => s.remove(), 2350);
+    forMe ? SFX.turn() : SFX.pop();
+  }
+
+  // ---------- jaringan ----------
+  window.lnLudowRecv = function (d) {
+    if (!d || d.from === myId()) return; const now = performance.now();
+    if (d.k === 'lob') {
+      if (S.phase === 'lobby' && d.gid === S.gid) { S.lastLob = now; if (Array.isArray(d.pl) && S.host !== myId()) { S.players = d.pl.map(p => ({ id: String(p.id), n: String(p.n || '').slice(0, 14) })); if (S.open) render(); } }
+      else if (S.phase === 'idle' || S.phase === 'end') {
+        const pl = (d.pl || []).slice(0, MAXP).map(p => ({ id: String(p.id), n: String(p.n || 'Teman').slice(0, 14) }));
+        const first = !S.invite || S.invite.gid !== d.gid;
+        S.invite = { gid: d.gid, host: d.from, name: String(d.n || 'Teman').slice(0, 14), pl, at: now };
+        if (first) toast('🎲 ' + S.invite.name + ' mengajak main LUDOW. Buka card di room'); if (S.open) render(); refreshCard();
+      }
+      return;
+    }
+    if (d.k === 'cx') { if (S.invite && S.invite.gid === d.gid) { S.invite = null; if (S.open) render(); refreshCard(); } if (S.phase === 'lobby' && S.gid === d.gid && S.host === d.from) { S.phase = 'idle'; resetGame(); toast('Host membatalkan permainan'); render(); } return; }
+    if (d.k === 'hb') { if (S.phase === 'play' && d.gid === S.gid) S.seen[d.from] = now; else if (d.gid !== S.gid) S.other = now; return; }
+    if (d.gid !== S.gid) return;
+    if (d.k === 'join') { if (S.phase === 'lobby' && S.host === myId() && S.players.length < MAXP && !S.players.some(p => p.id === d.from)) { S.players.push({ id: d.from, n: String(d.n || 'Teman').slice(0, 14) }); sendLob(); SFX.pop(); render(); } return; }
+    if (d.k === 'lv') { if (S.phase === 'lobby' && S.host === myId()) { S.players = S.players.filter(p => p.id !== d.from); sendLob(); render(); } return; }
+    if (d.k === 'start') { if (S.phase === 'lobby' && d.from === S.host && Array.isArray(d.pl) && d.pl.some(p => p.id === myId())) begin(d.pl.slice(0, MAXP).map(p => ({ id: String(p.id), n: p.n })), d.first); return; }
+    if (!inGame()) return;
+    S.seen[d.from] = now;
+    if (d.k === 'roll') { const v = d.v | 0; if (v >= 1 && v <= 6 && d.rid) enq({ t: 'roll', v, id: d.from, rid: String(d.rid) }); }
+    else if (d.k === 'mv') { const i = d.i | 0; if (i >= 0 && i < 4 && d.rid) enq({ t: 'mv', i, id: d.from, rid: String(d.rid) }); }
+    else if (d.k === 'skip') { if (d.rid && d.from === auth()) enq({ t: 'skip', id: String(d.id), rid: String(d.rid) }); }
+    else if (d.k === 'emo') { if (EMOS.indexOf(d.e) >= 0) showEmo(d.from, d.e, typeof d.to === 'string' ? d.to : ''); }
+    else if (d.k === 'bye' || d.k === 'drop') { const id = d.k === 'bye' ? d.from : String(d.id), p = S.players.find(x => x.id === id); if (p && !p.left) { p.left = true; toast(p.n + ' keluar dari game'); checkAlive(); render(); fixTurn(); } }
+  };
+  window.addEventListener('pagehide', () => { if (inGame()) send({ k: 'bye', gid: S.gid }); });
+
+  setInterval(() => {
+    const now = performance.now();
+    if (S.phase === 'lobby') {
+      if (S.host === myId()) { if (now - S.lastLob > 2500) { S.lastLob = now; sendLob(); } }
+      else if (now - S.lastLob > 9000) { S.phase = 'idle'; resetGame(); toast('Host tidak merespons'); if (S.open) render(); }
+    }
+    if (inGame()) {
+      send({ k: 'hb', gid: S.gid });
+      if (auth() === myId()) S.players.forEach(p => { if (!p.left && p.id !== myId() && now - (S.seen[p.id] || S.startAt) > 16000) { send({ k: 'drop', gid: S.gid, id: p.id }); p.left = true; toast(p.n + ' terputus'); checkAlive(); render(); } });
+      fixTurn();
+      // pemain diam > 20 dtk: layar miliknya jalan otomatis supaya game tidak macet
+      if (myTurn() && !S.busy && !S.q.length && now - S.idleAt > 20000) {
+        if (S.stage === 'roll') roll();
+        else if (S.stage === 'pick') { const p = cur(); pick(S.legal.slice().sort((a, b) => p.tk[b] - p.tk[a])[0]); }
+      }
+    }
+    if (S.invite && now - S.invite.at > 8000 && S.phase !== 'lobby') { S.invite = null; if (S.open) render(); }
+    refreshCard();
+  }, 1000);
+
+  // ---------- kartu masuk di dalam room ----------
+  const busyOther = () => performance.now() - S.other < 5000;
+  function refreshCard() {
+    const c = $('lw-card'); if (!c) return;
+    const tx = c.querySelector('small'), bt = c.querySelector('button'), on = inGame() || S.phase === 'lobby';
+    let a, b;
+    if (on) { a = 'Game sedang berjalan.'; b = 'Lanjut'; }
+    else if (S.invite) { a = S.invite.name + ' mengajak main LUDOW'; b = 'Gabung'; }
+    else if (busyOther()) { a = 'Temanmu lagi main. Tunggu selesai ya.'; b = 'Ajak'; }
+    else { a = 'Ludo klasik realtime 2–4 pemain. Makan bidak lawan, finis duluan!'; b = 'Main'; }
+    if (tx.textContent !== a) tx.textContent = a; if (bt.textContent !== b) bt.textContent = b;
+    c.classList.toggle('pulse', !on && !!S.invite);
+  }
+  function ensureCard() {
+    if ($('lw-card')) { refreshCard(); return; }
+    const ra = $('room-active-area'); if (!ra || !ra.firstElementChild) return;
+    const c = document.createElement('div'); c.id = 'lw-card';
+    c.innerHTML = '<span class="ic">🎲</span><span class="tx"><b>LUDOW</b><small></small></span><button type="button">Main</button>';
+    const ref = $('jy-card') || $('pw-card') || $('bb-card') || $('hk-card') || $('pb-card') || $('ut-card') || $('td-card') || $('pn-card') || $('fl-card') || $('ld-card') || ra.firstElementChild; ref.insertAdjacentElement('afterend', c);
+    c.querySelector('button').addEventListener('click', () => { openGame(); if (S.invite && S.phase === 'idle') joinGame(); });
+    refreshCard();
+  }
+  lnPoll(ensureCard, 1500); ensureCard();
+  setFace(1);
+})();
