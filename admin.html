@@ -32,6 +32,22 @@ code{background:#0a0a10;padding:1.5px 7px;border-radius:7px;font-size:11.5px;bor
 .hide{display:none!important}.err{color:#fda4af;font-size:12px;margin-top:8px}
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:4px}
 .badge.foreign{background:#f59e0b22;color:#fbbf24}.badge.sus{background:#f43f5e22;color:#fb7185}.badge.host{background:#10b98122;color:#34d399}
+.vcard{border-top:1px solid #ffffff10;padding:14px 2px;display:flex;gap:12px}.vcard:first-child{border:0}
+.vc-ico{position:relative;flex:none;width:44px;height:44px;border-radius:13px;background:#15151d;border:1px solid var(--bd);display:grid;place-items:center;font-size:20px}
+.vc-ico .dot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#52525b;border:2px solid var(--c2)}
+.vc-ico .dot.on{background:var(--ok);box-shadow:0 0 8px #10b98199}
+.vc-body{flex:1;min-width:0}
+.vc-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.vc-name{font-weight:800;font-size:13.5px}
+.vc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vc-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:99px;background:#ffffff0a;border:1px solid var(--bd);color:#d4d4d8}
+.vc-chip small{color:var(--mut);font-weight:600}
+.vc-chip.gps{background:#10b98118;border-color:#10b98145;color:#6ee7b7;font-weight:700}
+.vc-map{margin-top:9px;border-radius:13px;overflow:hidden;border:1px solid var(--bd);height:130px}
+.vc-map iframe{width:100%;height:100%;border:0;filter:grayscale(.2) brightness(.92) contrast(1.05)}
+.vc-meta{margin-top:7px;font-size:11px;color:var(--mut);line-height:1.6}
+.vc-meta a{color:#6ee7b7}
+.vc-btns{margin-top:9px;display:flex;gap:8px}
 .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
 .taglist{display:flex;flex-wrap:wrap;gap:6px}.tag{background:#0a0a10;border:1px solid var(--bd);border-radius:99px;padding:5px 10px;font-size:11.5px;display:flex;align-items:center;gap:6px}
 .bottomnav{display:none}
@@ -173,7 +189,14 @@ function draw(){bpUI();const c=D.cfg;
   [$('navsec-bdg'),$('navsec-bdg2')].forEach(e=>{e.classList.toggle('hide',!secCount);e.textContent=secCount>99?'99+':secCount});
 
   const badges=v=>(v._foreign?'<span class="badge foreign">🌍 asing</span>':'')+(v._sus?'<span class="badge sus">⚠️ aktivitas tinggi</span>':'');
-  const vRow=v=>`<div class="it"><span class="d ${v.online?'on':''}"></span><b>${esc(v.name||'(belum ada nama)')}</b> <span class="m">• ${ago(v.last)} • ${v.hits}x</span>${badges(v)}<br>IP <code>${esc(v.ip)}</code> ${esc([v.city,v.region,v.country].filter(Boolean).join(', '))}<br><span class="m">${esc(dev(v))} • ${esc(v.pf)} • layar ${esc(v.scr)} • CPU ${v.cpu} • RAM ${v.mem||'?'}GB • ${esc(v.net||'-')} • ${esc(v.lang)} • ${esc(v.tz)}${v.pwa?' • PWA':''}</span>${v.room?'<br>Room: <code>'+esc(v.room)+'</code>':''}<br><button class="r" onclick="ban('ip','${esc(v.ip)}')">Blokir IP</button> <button class="r" onclick="ban('vid','${esc(v.vid)}')">Blokir perangkat</button></div>`;
+  function devIcon(v){return /Android|iPhone|iPad/.test(v.ua||'')?'📱':/Windows|Mac OS|Linux/.test(v.ua||'')?'💻':'📶'}
+  function geoMapUrl(g){const d=Math.max(.0015,(g.acc||80)/111320*2.5),a=(g.lon-d).toFixed(5),b=(g.lat-d).toFixed(5),c=(+g.lon+d).toFixed(5),e=(+g.lat+d).toFixed(5);return 'https://www.openstreetmap.org/export/embed.html?bbox='+a+'%2C'+b+'%2C'+c+'%2C'+e+'&layer=mapnik&marker='+g.lat+'%2C'+g.lon}
+  function vRow(v){
+    const loc=[v.city,v.region,v.country].filter(Boolean).join(', ');
+    const chips=`<span class="vc-chip">🌐 <code>${esc(v.ip)}</code></span>`+(loc?`<span class="vc-chip">📍 ${esc(loc)} <small>perkiraan</small></span>`:'')+(v.geo?`<span class="vc-chip gps">🛰️ GPS akurat ±${v.geo.acc||'?'} m</span>`:'')+(v.room?`<span class="vc-chip">🎬 Room <code>${esc(v.room)}</code></span>`:'');
+    const map=v.geo?`<div class="vc-map"><iframe loading="lazy" src="${geoMapUrl(v.geo)}"></iframe></div><div class="vc-meta">📍 <a href="https://www.google.com/maps?q=${v.geo.lat},${v.geo.lon}" target="_blank" rel="noopener">${v.geo.lat}, ${v.geo.lon}</a> • diperbarui ${ago(v.geo.t)}</div>`:'';
+    return `<div class="vcard"><div class="vc-ico">${devIcon(v)}<span class="dot ${v.online?'on':''}"></span></div><div class="vc-body"><div class="vc-top"><b class="vc-name">${esc(v.name||'(belum ada nama)')}</b><span class="m">• ${ago(v.last)} • ${v.hits}x</span>${badges(v)}</div><div class="vc-chips">${chips}</div>${map}<div class="vc-meta">${esc(dev(v))} • ${esc(v.pf)} • layar ${esc(v.scr)} • CPU ${v.cpu} • RAM ${v.mem||'?'}GB • ${esc(v.net||'-')} • ${esc(v.lang)} • ${esc(v.tz)}${v.pwa?' • PWA':''}</div><div class="vc-btns"><button class="r" onclick="ban('ip','${esc(v.ip)}')">Blokir IP</button> <button class="r" onclick="ban('vid','${esc(v.vid)}')">Blokir perangkat</button></div></div></div>`;
+  }
 
   $('t-v-list').innerHTML=D.visitors.map(vRow).join('')||'<span class="m">Belum ada data</span>';
   $('t-d-online').innerHTML=D.visitors.filter(v=>v.online).slice(0,8).map(vRow).join('')||'<span class="m">Tidak ada yang online</span>';

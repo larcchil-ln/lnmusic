@@ -18,6 +18,7 @@
     { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' },
     { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' },
     { id: 'pw-card', meta: 'Solo · 10 map & bos', col: '255,170,60', badge: 'BARU' },
+    { id: 'td2-card', meta: 'Solo · Lokasi opsional', col: '79,163,255', badge: 'BARU' },
     { id: 'jy-card', meta: 'Solo · Mic nyala', col: '255,122,190', badge: 'BARU' },
     { id: 'lw-card', meta: '2–4 pemain · Bisa lawan bot', col: '47,123,255', badge: 'BARU' }
   ];
@@ -107,6 +108,12 @@
       '<g fill="#fff" stroke="#35d6ff" stroke-width="3"><rect x="143" y="104" width="6" height="24" rx="3"/><rect x="171" y="104" width="6" height="24" rx="3"/></g>' +
       '<g transform="translate(160 160)"><path d="M0 -4 L-48 14 V24 L0 16Z" fill="#2f8fe8"/><path d="M0 -4 L48 14 V24 L0 16Z" fill="#1c62b4"/><path d="M0 -30 L-10 -8 L-8 28 H0Z" fill="#52b4ff"/><path d="M0 -30 L10 -8 L8 28 H0Z" fill="#2475cf"/><path d="M0 -16 L-5 -2 H5Z" fill="#10355f"/></g>' +
       T(82, 78, 26, '💥') + T(244, 112, 24, '💥') + T(78, 168, 20, '⭐') + '</svg>',
+    'td2-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#143a63"/><stop offset="1" stop-color="#1f9d67"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg9)"/><g opacity=".14" fill="#fff"><circle cx="40" cy="30" r="44"/><circle cx="296" cy="184" r="56"/></g>' +
+      '<g transform="translate(80 28)"><rect width="160" height="120" rx="12" fill="#e9f3ff"/><path d="M0 92 L40 56 L70 80 L108 40 L160 84 V108 a12 12 0 0 1 -12 12 H12 a12 12 0 0 1 -12 -12Z" fill="#7fb6ea"/><circle cx="122" cy="30" r="12" fill="#ffd56b"/>' +
+      '<g fill="#0b1322" opacity=".92"><rect x="0" y="0" width="40" height="40"/><rect x="80" y="0" width="40" height="40"/><rect x="40" y="40" width="40" height="40"/><rect x="120" y="40" width="40" height="40"/><rect x="0" y="80" width="40" height="40"/><rect x="80" y="80" width="40" height="40"/></g></g>' +
+      T(46, 168, 28, '📍', -10) + T(278, 52, 24, '🗺️', 8) + T(270, 176, 20, '✨') + '</svg>',
     'lw-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#143a8c"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg10)"/><g opacity=".14" fill="#fff"><circle cx="34" cy="28" r="44"/><circle cx="296" cy="184" r="56"/></g>' +

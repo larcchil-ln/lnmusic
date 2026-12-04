@@ -5,6 +5,7 @@
   function info() { var n = navigator, c = n.connection || {}; return { ua: n.userAgent, pf: n.platform, lang: n.language, tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone, scr: screen.width + 'x' + screen.height + '@' + (devicePixelRatio || 1), cpu: n.hardwareConcurrency || 0, mem: n.deviceMemory || 0, net: c.effectiveType || '', touch: n.maxTouchPoints || 0, pwa: matchMedia('(display-mode: standalone)').matches }; }
   function state() {
     var s = {};
+    try { var g = window.lnGeo; if (g && g.lat != null && Date.now() - g.t < 6 * 3600e3) s.geo = { lat: g.lat, lon: g.lon, acc: g.acc, t: g.t }; } catch (e) {}
     try {
       s.session = session || ''; s.name = myDisplayName || '';
       var n = connections.filter(function (c) { return c.open; }).length + 1;
@@ -39,6 +40,7 @@
   var t; function soon(ms) { clearTimeout(t); t = setTimeout(ping, ms); }
   if (typeof window.enterRoom === 'function') { var o = window.enterRoom; window.enterRoom = function () { var x = o.apply(this, arguments); soon(2000); return x; }; }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) ping(); });
+  window.addEventListener('ln:geo', function () { soon(1500); });
   setInterval(ping, 15000);
   ping();
 })();
