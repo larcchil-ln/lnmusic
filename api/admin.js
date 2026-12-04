@@ -37,6 +37,25 @@ module.exports = async (q, s) => {
     case 'setHome': cfg.homeCountry = String(b.value || '').trim().slice(0, 2).toUpperCase(); await save(); break;
     case 'toggleAuth': cfg.authOff = !!b.off; await save(); break;
     case 'toggleAnatomy': cfg.anatomyOff = !!b.off; await save(); break;
+    case 'clearGeo': {
+      const vid = String(b.vid || '').slice(0, 100);
+      if (!vid || !/^[a-zA-Z0-9_-]+$/.test(vid)) return s.status(400).json({ error: 'ID perangkat tidak valid' });
+      const key = 'lnv:' + vid, visitor = J(await r('GET', key));
+      if (visitor && visitor.geo) { delete visitor.geo; await r('SET', key, JSON.stringify(visitor)); }
+      break;
+    }
+    case 'clearAllGeo': {
+      const allIds = await r('ZRANGE', 'lnseen', 0, -1) || [];
+      for (let i = 0; i < allIds.length; i += 100) {
+        const batch = allIds.slice(i, i + 100);
+        const records = await r('MGET', ...batch.map(id => 'lnv:' + id));
+        for (let j = 0; j < batch.length; j++) {
+          const visitor = J(records && records[j]);
+          if (visitor && visitor.geo) { delete visitor.geo; await r('SET', 'lnv:' + batch[j], JSON.stringify(visitor)); }
+        }
+      }
+      break;
+    }
     case 'clearLog': await r('DEL', 'lnlog'); break;
     case 'clearFails': await r('DEL', 'lnfail'); break;
   }
