@@ -155,15 +155,14 @@
     const has = !!geo;
     frame('<div class="card"><h2>Tebak ini di mana?</h2><p>Gambar tempat terkenal ditutup kotak-kotak. Tebak kota atau daerahnya, minta petunjuk kalau perlu. Makin sedikit petunjuk, makin besar poinnya.</p>' +
       '<button class="b p" id="td2-geo">Gas main</button>' +
-      '<div id="td2-m" class="note" style="display:none;margin-top:12px"></div></div>');
+      '</div>');
     $('td2-geo').onclick = async function () {
       // Selalu ambil posisi terbaru saat pemain menekan tombol izin; jangan melewati permintaan hanya karena ada cache lama.
-      this.disabled = true; this.textContent = 'Meminta izin lokasi…';
+      this.disabled = true;
       const r = await askGeo();
-      if (r === 'ok') return start();
-      const m = $('td2-m'); m.style.display = 'block';
-      m.textContent = r === 'denied' ? 'Izin lokasi ditolak, jadi game jalan tanpa jarak. Kamu bisa mengizinkannya lewat pengaturan situs/aplikasi.' : 'Lokasi belum bisa didapat. Game jalan tanpa jarak.';
-      setTimeout(start, 1600);
+      // Tidak menampilkan status atau keterangan izin di layar; game tetap berjalan
+      // meskipun izin lokasi ditolak atau lokasi tidak tersedia.
+      start();
     };
   }
 
