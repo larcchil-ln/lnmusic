@@ -1,5 +1,5 @@
 /* LNMusic — Grid "Semua game" di dalam room Bareng.
-   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey, Block Buster) ke satu grid kartu bercover,
+   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey, Block Buster, Elang Tempur) ke satu grid kartu bercover,
    bukan lagi baris panjang bertumpuk. Logika tiap game tidak diubah: card aslinya hanya dipindah & ditata ulang.
    Status ajakan ("X mengajak main", "sedang berjalan") otomatis muncul sebagai lencana di cover. */
 (function () {
@@ -16,7 +16,8 @@
     { id: 'ut-card', meta: '10 menit · Suara nyala', col: '143,124,255', badge: 'BARU' },
     { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' },
     { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' },
-    { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' }
+    { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' },
+    { id: 'pw-card', meta: 'Solo · 5 stage & bos', col: '255,170,60', badge: 'BARU' }
   ];
 
   // ---------- cover (SVG orisinal) ----------
@@ -97,6 +98,13 @@
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a82"/><stop offset="1" stop-color="#4f6fd0"/></linearGradient><linearGradient id="gg8r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5d8f"/><stop offset=".25" stop-color="#ffd45c"/><stop offset=".5" stop-color="#5dff9e"/><stop offset=".75" stop-color="#5dc8ff"/><stop offset="1" stop-color="#b07cff"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg8)"/><g opacity=".14" fill="#fff"><circle cx="34" cy="28" r="44"/><circle cx="296" cy="184" r="56"/></g>' +
       '<rect x="86" y="22" width="148" height="156" rx="12" fill="#161b44" stroke="#3a4690" stroke-width="2"/>' + BBCOVER + '</svg>',
+    'pw-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><rect width="320" height="200" fill="#d99a55"/>' +
+      '<g fill="#a9573a"><path d="M0 0 H46 L30 34 L52 70 L26 110 L48 150 L22 200 H0Z"/><path d="M320 0 H272 L292 40 L266 82 L294 122 L270 162 L296 200 H320Z"/></g>' +
+      '<g transform="translate(160 54)"><path d="M-12 -14 L-86 0 V16 L-12 20Z" fill="#5f6879"/><path d="M12 -14 L86 0 V16 L12 20Z" fill="#454d5c"/><path d="M0 46 L-24 22 V-22 L0 -40Z" fill="#aeb9cc"/><path d="M0 46 L24 22 V-22 L0 -40Z" fill="#6f7a8f"/><circle r="11" fill="#e23b45"/><circle cx="-58" cy="8" r="9" fill="#e23b45"/><circle cx="58" cy="8" r="9" fill="#e23b45"/></g>' +
+      '<g fill="#fff" stroke="#35d6ff" stroke-width="3"><rect x="143" y="104" width="6" height="24" rx="3"/><rect x="171" y="104" width="6" height="24" rx="3"/></g>' +
+      '<g transform="translate(160 160)"><path d="M0 -4 L-48 14 V24 L0 16Z" fill="#2f8fe8"/><path d="M0 -4 L48 14 V24 L0 16Z" fill="#1c62b4"/><path d="M0 -30 L-10 -8 L-8 28 H0Z" fill="#52b4ff"/><path d="M0 -30 L10 -8 L8 28 H0Z" fill="#2475cf"/><path d="M0 -16 L-5 -2 H5Z" fill="#10355f"/></g>' +
+      T(82, 78, 26, '💥') + T(244, 112, 24, '💥') + T(78, 168, 20, '⭐') + '</svg>',
     'pb-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a8b"/><stop offset="1" stop-color="#ffc3df"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg4)"/>' +
