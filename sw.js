@@ -39,6 +39,7 @@ const SHELL = [
   '/ln-hockey.js',
   '/ln-blockbuster.js',
   '/ln-pesawat.js',
+  '/ln-juleha.js',
   '/ln-artist.js',
   '/ln-roomtop.js',
   '/ln-media.js',

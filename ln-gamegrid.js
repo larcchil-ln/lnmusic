@@ -17,7 +17,8 @@
     { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' },
     { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' },
     { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' },
-    { id: 'pw-card', meta: 'Solo · 10 map & bos', col: '255,170,60', badge: 'BARU' }
+    { id: 'pw-card', meta: 'Solo · 10 map & bos', col: '255,170,60', badge: 'BARU' },
+    { id: 'jy-card', meta: 'Solo · Mic nyala', col: '255,122,190', badge: 'BARU' }
   ];
 
   // ---------- cover (SVG orisinal) ----------
@@ -114,7 +115,17 @@
       '<rect x="98" y="24" width="60" height="76" rx="9" fill="#ffd6e7"/><rect x="162" y="24" width="60" height="76" rx="9" fill="#ffe3c7"/>' +
       '<rect x="98" y="104" width="60" height="76" rx="9" fill="#ffe3c7"/><rect x="162" y="104" width="60" height="76" rx="9" fill="#ffd6e7"/>' +
       T(128, 74, 36, '🥰') + T(192, 74, 36, '😘') + T(128, 154, 36, '😆') + T(192, 154, 36, '😍') + '</g>' +
-      T(62, 56, 30, '🎀', -14) + T(268, 46, 30, '💗', 12) + T(266, 152, 32, '📸', -8) + T(48, 150, 22, '✨') + T(160, 196, 18, '🧸') + '</svg>'
+      T(62, 56, 30, '🎀', -14) + T(268, 46, 30, '💗', 12) + T(266, 152, 32, '📸', -8) + T(48, 150, 22, '✨') + T(160, 196, 18, '🧸') + '</svg>',
+    'jy-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b1d84"/><stop offset="1" stop-color="#ff7ac0"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg9)"/><g opacity=".18" fill="#fff"><circle cx="30" cy="30" r="46"/><circle cx="300" cy="180" r="54"/></g>' +
+      '<polygon points="112,86 108,30 148,64" fill="#fdfbfb"/><polygon points="208,86 212,30 172,64" fill="#fdfbfb"/><polygon points="117,74 115,44 138,64" fill="#f6b3d2"/><polygon points="203,74 205,44 182,64" fill="#f6b3d2"/>' +
+      '<ellipse cx="160" cy="112" rx="64" ry="56" fill="#fdfbfb"/><ellipse cx="136" cy="104" rx="14" ry="17" fill="#fff" stroke="#2b2233" stroke-width="2"/><ellipse cx="184" cy="104" rx="14" ry="17" fill="#fff" stroke="#2b2233" stroke-width="2"/>' +
+      '<ellipse cx="136" cy="106" rx="10" ry="12" fill="#2f8fe8"/><ellipse cx="184" cy="106" rx="10" ry="12" fill="#2f8fe8"/><ellipse cx="136" cy="107" rx="5" ry="7" fill="#17142a"/><ellipse cx="184" cy="107" rx="5" ry="7" fill="#17142a"/><circle cx="132" cy="100" r="3" fill="#fff"/><circle cx="180" cy="100" r="3" fill="#fff"/>' +
+      '<polygon points="154,124 166,124 160,131" fill="#f08aae"/><ellipse cx="160" cy="144" rx="12" ry="11" fill="#5a1830"/><ellipse cx="160" cy="150" rx="7" ry="5" fill="#ff7f9c"/>' +
+      '<ellipse cx="116" cy="128" rx="10" ry="6" fill="#ff8caf" opacity=".5"/><ellipse cx="204" cy="128" rx="10" ry="6" fill="#ff8caf" opacity=".5"/>' +
+      '<g><rect x="232" y="36" width="70" height="34" rx="14" fill="#fff"/><path d="M240 68 L236 82 L254 68Z" fill="#fff"/><text x="267" y="59" font-size="16" font-weight="800" text-anchor="middle" fill="#c2185b" font-family="system-ui,sans-serif">blabla</text></g>' +
+      T(48, 62, 26, '🎤', -14) + T(280, 150, 24, '🎵', 10) + T(40, 160, 20, '✨') + '</svg>'
   };
 
   // ---------- gaya ----------
