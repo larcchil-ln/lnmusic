@@ -114,6 +114,7 @@
   const css = document.createElement('style');
   css.textContent = `
   #lw{position:fixed;inset:0;z-index:2147482000;display:none;flex-direction:column;align-items:center;color:#fff;font-family:inherit;overflow:hidden;-webkit-user-select:none;user-select:none;background:linear-gradient(160deg,#101a4d 0,#2a1b6b 55%,#4a1f7a)}
+  #lw,#lw *{box-sizing:border-box}
   #lw.on{display:flex}#lw button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .lw-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}.lw-glow.a{width:300px;height:300px;left:-90px;top:8%;background:#2f7bff}.lw-glow.b{width:320px;height:320px;right:-110px;bottom:6%;background:#e5469a}
   .lw-top,.lw-main,.lw-foot{position:relative;z-index:2}
@@ -160,6 +161,8 @@
   .lw-em::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:3px}
   .lw-em small{font-size:.64rem;font-weight:800;opacity:.75}.lw-em.me{background:linear-gradient(#ffe9a0,#ffc93c)}.lw-em.to{background:linear-gradient(#ff9bd0,#ff5aa8);color:#fff}
   @keyframes lwem{0%{opacity:0;transform:translate(-50%,10px) scale(.5)}12%{opacity:1;transform:translate(-50%,0) scale(1.12)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-18px)}}
+  .lw-pd .lw-em{left:auto;right:-2px;animation-name:lwem2}.lw-pd .lw-em::after{left:auto;right:16px;transform:rotate(45deg)}
+  @keyframes lwem2{0%{opacity:0;transform:translateY(10px) scale(.5)}12%{opacity:1;transform:translateY(0) scale(1.12)}20%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
   .lw-ov{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,10,40,.6);backdrop-filter:blur(8px)}.lw-ov.on{display:flex}
   .lw-box{width:min(350px,90%);padding:22px 18px;border-radius:28px;text-align:center;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);box-shadow:0 30px 70px -16px rgba(0,0,0,.8)}
   .lw-box h3{margin:0 0 6px;font-size:1.45rem;font-weight:900;background:linear-gradient(90deg,#8ec5ff,#ff8fd0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}.lw-box p{margin:0 0 12px;font-size:.84rem;line-height:1.5;color:#dbe3ff}
@@ -217,7 +220,7 @@
       el.querySelector('.lw-bar i').style.width = v + '%'; el.querySelector('small').textContent = v + '%';
     }
     const mp = S.players.find(x => x.id === myId());
-    if (mp) { const k = CL[mp.ci]; dice.style.setProperty('--c', k.c); dice.style.setProperty('--l', k.l); dice.style.setProperty('--d', k.d); }
+    if (mp && mp.ci != null) { const k = CL[mp.ci]; dice.style.setProperty('--c', k.c); dice.style.setProperty('--l', k.l); dice.style.setProperty('--d', k.d); }
     const tp = S.target && S.players.find(x => x.id === S.target && !x.left), tg = $('lw-tg');
     if (S.target && !tp) S.target = '';
     const tt = tp ? 'Emote → ' + tp.n : 'Emote: Semua'; if (tg.textContent !== tt) tg.textContent = tt; tg.classList.toggle('on', !!tp);
@@ -231,7 +234,7 @@
       else if (mine) t = S.stage === 'pick' ? 'Pilih bidak yang mau jalan 👆' : 'Giliranmu! Ketuk dadu';
       else t = 'Giliran ' + p.n + '…';
     }
-    if (p) $('lw-cap').style.setProperty('--c', CL[p.ci].c);
+    if (p && p.ci != null) $('lw-cap').style.setProperty('--c', CL[p.ci].c);
     if ($('lw-cap').textContent !== t) $('lw-cap').textContent = t;
     $('lw-snd').textContent = S.snd ? '🔊' : '🔇';
   }
@@ -274,7 +277,7 @@
   }
   function layout() {
     const g = {};
-    S.players.forEach((p, pi) => p.vis.forEach((r, i) => { const xy = xyOf(p.ci, r, i), k = xy[0].toFixed(2) + ',' + xy[1].toFixed(2); (g[k] = g[k] || []).push([pi, i, xy]); }));
+    S.players.forEach((p, pi) => (p.vis || []).forEach((r, i) => { const xy = xyOf(p.ci, r, i), k = xy[0].toFixed(2) + ',' + xy[1].toFixed(2); (g[k] = g[k] || []).push([pi, i, xy]); }));
     Object.keys(g).forEach(k => { const a = g[k], n = a.length; a.forEach((t, j) => {
       const el = $('lw-t' + t[0] + '-' + t[1]); if (!el) return; let dx = 0, dy = 0;
       if (n > 1) { dx = (j % 2 ? .22 : -.22) * (n > 2 ? 1 : 1); dy = n > 2 ? (j > 1 ? .22 : -.22) : 0; }
