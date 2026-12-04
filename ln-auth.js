@@ -382,7 +382,7 @@
   // Keluar akun dari LNChat -> kembali ke gerbang ini
   window.addEventListener('storage', function (e) {
     if (e.key && /^sb-.+-auth-token$/.test(e.key) && !e.newValue) {
-      setTimeout(function () { if (!hasSession() && !isOpen()) show(); }, 700);
+      setTimeout(function () { if (!authOff && !hasSession() && !isOpen()) show(); }, 700);
     }
   });
 
@@ -508,7 +508,7 @@
     closeAcc();
     if (btn) { btn.disabled = false; btn.textContent = 'Ya, keluar'; }
     build(); setMode('in'); $('lna-mail').value = ''; $('lna-pass').value = '';
-    show();
+    if (!authOff) show();
     try { if (window.showToast) showToast('Kamu sudah keluar'); } catch (e) {}
   }
   function logout() { openAcc().then(function () { if (accEl && accOpen()) accEl.classList.add('ask'); }); }
@@ -527,13 +527,34 @@
       return !!(o && o.user && o.user.id);
     } catch (e) { return false; }
   }
+  // Saklar dari dashboard admin (cfg.authOff lewat /api/config). Nilai terakhir disimpan supaya tidak ada kedipan di kunjungan berikutnya.
+  var OFF_KEY = 'ln_auth_off', authOff = false;
+  try { authOff = localStorage.getItem(OFF_KEY) === '1'; } catch (e) {}
+  function loadSwitch() {
+    var u = '/api/config';
+    try { if (typeof lnApiUrl === 'function') u = lnApiUrl(u); } catch (e) {}
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
+    return (window.CapacitorWebFetch || window.fetch)(u, { cache: 'no-store', signal: ac ? ac.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        clearTimeout(tm);
+        if (!d || typeof d.authOff === 'undefined') return;          // server tidak menjawab: pakai nilai terakhir
+        authOff = !!d.authOff;
+        try { localStorage.setItem(OFF_KEY, authOff ? '1' : '0'); } catch (e) {}
+        if (authOff) { if (isOpen() && !hasSession()) hide(); }       // admin mematikan login: tutup gerbang
+        else if (!hasSession() && !isOpen() && !guestInvite()) { build(); show(); }   // admin menyalakan lagi
+      })
+      .catch(function () { clearTimeout(tm); });
+  }
+  function guestInvite() { var q = new URLSearchParams(location.search); return !!(q.get('room') || q.get('join') === '1'); }
   function arm() {
-    var q = new URLSearchParams(location.search);
-    if (q.get('room') || q.get('join') === '1') return;   // tamu dari link undangan room tidak perlu akun
+    if (guestInvite()) return;                        // tamu dari link undangan room tidak perlu akun
     if (hasSession()) return;
+    if (authOff) { loadSwitch(); return; }            // login sedang dimatikan admin; tetap cek kalau sudah dinyalakan lagi
     build();
     show(true);                                       // langsung menutup beranda, tanpa menunggu 'load'
     getClient().catch(function () {});                // siapkan lebih awal supaya tombol langsung responsif
+    loadSwitch();
   }
   window.addEventListener('load', function () { wrapBack(); });
   if (document.body) arm(); else document.addEventListener('DOMContentLoaded', arm);
