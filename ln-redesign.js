@@ -324,6 +324,75 @@
   function chatAskPerm() {
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (x) {}
   }
+  // Bubble panggilan suara: mengambang di atas semua tab, bisa digeser, ketuk untuk kembali ke layar panggilan.
+  // Tampil saat panggilan dikecilkan, atau saat tab Chat tidak sedang dibuka.
+  var chatCall = null, cpTimer = null, cpPos = null;
+  try { cpPos = JSON.parse(sessionStorage.getItem('ln-cp-pos') || 'null'); } catch (x) {}
+  function cpClamp(el, x, y) {
+    var m = 6, top = 8, w = el.offsetWidth || 190, h = el.offsetHeight || 40;
+    return [Math.max(m, Math.min(innerWidth - w - m, x)), Math.max(top, Math.min(innerHeight - h - 8, y))];
+  }
+  function cpPlace(el, x, y, snap) {
+    var c = cpClamp(el, x, y);
+    if (snap) c[0] = (c[0] + el.offsetWidth / 2 < innerWidth / 2) ? 6 : Math.max(6, innerWidth - el.offsetWidth - 6);
+    el.style.left = c[0] + 'px'; el.style.top = c[1] + 'px';
+    cpPos = { x: c[0], y: c[1] };
+    if (snap) { try { sessionStorage.setItem('ln-cp-pos', JSON.stringify(cpPos)); } catch (x) {} }
+  }
+  function cpDrag(el) {
+    var st = null, moved = false;
+    function start(px, py) { var r = el.getBoundingClientRect(); st = { x: px, y: py, l: r.left, t: r.top }; moved = false; el.classList.remove('snap'); }
+    function move(px, py) {
+      if (!st) return false;
+      var dx = px - st.x, dy = py - st.y;
+      if (!moved && Math.hypot(dx, dy) < 8) return false;
+      moved = true; el.classList.add('drag'); cpPlace(el, st.l + dx, st.t + dy, false); return true;
+    }
+    function end() { if (!st) return; st = null; el.classList.remove('drag'); if (moved) { el.classList.add('snap'); cpPlace(el, cpPos ? cpPos.x : 0, cpPos ? cpPos.y : 0, true); } }
+    el.addEventListener('touchstart', function (e) { if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    el.addEventListener('touchmove', function (e) { if (move(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    el.addEventListener('mousedown', function (e) {
+      if (e.button) return; start(e.clientX, e.clientY);
+      var mv = function (ev) { move(ev.clientX, ev.clientY); };
+      var up = function () { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); end(); };
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    });
+    el.addEventListener('click', function (e) { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; } cpOpen(); }, true);
+  }
+  function cpOpen() {
+    try { switchTab('chat'); } catch (x) {}
+    var fr = $('ln-chat-frame'); if (fr && fr.contentWindow) fr.contentWindow.postMessage({ ln: 'chat-in', callOpen: 1 }, location.origin);
+  }
+  function callPill() {
+    var tab = $('tab-chat'), el = $('ln-callpill'), c = chatCall;
+    var show = !!c && (c.min || c.st === 'end' || !tab || tab.classList.contains('hidden'));
+    document.documentElement.classList.toggle('ln-chat-callfs', !!c && !c.min && c.st !== 'end' && !!tab && !tab.classList.contains('hidden'));
+    clearInterval(cpTimer); cpTimer = null;
+    if (!show) { if (el) el.hidden = true; return; }
+    if (!el) {
+      el = document.createElement('button'); el.type = 'button'; el.id = 'ln-callpill'; el.setAttribute('aria-label', 'Kembali ke panggilan');
+      el.innerHTML = '<i></i><div class="cpa"></div><b></b><span></span>';
+      document.body.appendChild(el); cpDrag(el);
+      window.addEventListener('resize', function () { if (!el.hidden && cpPos) cpPlace(el, cpPos.x, cpPos.y, true); });
+    }
+    var paint = function () {
+      var k = chatCall; if (!k) return;
+      var t = k.t0 ? Math.max(0, Math.floor((Date.now() - k.t0) / 1000)) : -1;
+      el.classList.toggle('end', k.st === 'end');
+      el.querySelector('b').textContent = k.name || 'Panggilan';
+      var pa = el.querySelector('.cpa'), key = (k.name || '') + '|' + (k.av || '');
+      if (pa.dataset.k !== key) {
+        pa.dataset.k = key; pa.textContent = '';
+        var ini = function () { pa.textContent = ((k.name || '?').trim().charAt(0) || '?').toUpperCase(); };
+        if (k.av) { var im = document.createElement('img'); im.alt = ''; im.draggable = false; im.onerror = ini; im.src = k.av; pa.appendChild(im); } else ini();
+      }
+      el.querySelector('span').textContent = k.st === 'end' ? (k.end || 'Berakhir') : t >= 0 ? (Math.floor(t / 60) < 10 ? '0' : '') + Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60) : (k.st === 'ring' ? 'Memanggil…' : 'Menyambungkan…');
+    };
+    paint(); el.hidden = false;
+    if (cpPos) cpPlace(el, cpPos.x, cpPos.y, false); else cpPlace(el, innerWidth - el.offsetWidth - 8, 120, false);
+    cpTimer = setInterval(paint, 1000);
+  }
   function chatBridge() {
     if (window.__lrChat) return;
     var tab = $('tab-chat'), fr = $('ln-chat-frame'); if (!tab || !fr) return;
@@ -350,6 +419,7 @@
       clearInterval(timer);
       if (on) { load(); place(); timer = setInterval(place, 400); }
       post({ ln: 'chat-in', shown: on });
+      callPill();
     }
     function post(o) { try { if (fr.contentWindow) fr.contentWindow.postMessage(o, location.origin); } catch (x) {} }
     fr.addEventListener('load', function () { post({ ln: 'chat-in', shown: !tab.classList.contains('hidden') }); });
@@ -360,6 +430,7 @@
       var d = e.data || {}; if (d.ln !== 'chat') return;
       if ('open' in d) { chatConv = !!d.open; sync(); }
       if ('unread' in d) { chatUnread = d.unread | 0; chatBadge(); }
+      if ('call' in d) { chatCall = d.call || null; callPill(); }
       if (d.msg) { if (document.hidden) chatSys(d.msg); else chatToast(d.msg); }
     });
     // Izin notifikasi diminta saat pertama kali menekan menu Chat (harus lewat ketukan pengguna)

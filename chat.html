@@ -3630,5 +3630,49 @@ document.addEventListener('click',function(e){if(!e.target.closest('.search'))$(
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();</script>
+<style id="ln-callbridge-css">html.ln-emb #cl.minimized{display:none!important}</style>
+<script id="ln-callbridge">(function(){
+  if (window.parent === window || window.__lnCB) return; window.__lnCB = 1;
+  var $ = function (i) { return document.getElementById(i); };
+  var key = '', obs = null, tm = 0;
+  document.documentElement.classList.add('ln-emb');   // di dalam iframe: pil mini bawaan disembunyikan, induk menampilkan bubble
+  function post(o) { try { o.ln = 'chat'; window.parent.postMessage(o, location.origin); } catch (e) {} }
+  function secs(t) { var m = /^(\d+):(\d\d)$/.exec(String(t || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
+  function convOpen() { var a = $('app'); return !!(a && !a.hidden && a.classList.contains('open')); }
+  function read() {
+    var cl = $('cl');
+    if (!cl || cl.hidden) return null;
+    var s = secs(($('clSub') || {}).textContent), im = cl.querySelector('#clAv img');
+    return { name: String((($('clNm') || {}).textContent) || '').trim() || 'Panggilan', av: im ? (im.getAttribute('src') || '') : '',
+             live: s >= 0, s: s, min: cl.classList.contains('minimized') };
+  }
+  function push() {
+    var c = read(), k = c ? [c.name, c.av, c.live ? 1 : 0, c.min ? 1 : 0].join('|') : '';
+    if (k === key) return;
+    var wasMin = /\|1$/.test(key), prev = key; key = k;
+    if (!c) { post({ call: null }); return; }
+    post({ call: { name: c.name, av: c.av, t0: c.live ? Date.now() - c.s * 1000 : 0, st: c.live ? 'live' : 'ring', min: c.min, end: '' } });
+    if (c.min && !wasMin) post({ open: convOpen() });          // dikecilkan: menu bawah boleh muncul lagi
+    if (!c.min && (prev === '' || wasMin)) post({ open: true }); // layar panggilan tampil lagi
+  }
+  function later() { clearTimeout(tm); tm = setTimeout(push, 60); }
+  function attach() {
+    var cl = $('cl'); if (!cl || obs) return !!obs;
+    obs = new MutationObserver(later);
+    obs.observe(cl, { attributes: true, childList: true, subtree: true, characterData: true });
+    later(); return true;
+  }
+  if (!attach()) {
+    var wait = new MutationObserver(function () { if (attach()) wait.disconnect(); });
+    wait.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
+  // induk menyuruh kembali ke layar panggilan (ketuk bubble)
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || e.source !== window.parent) return;
+    var d = e.data || {}; if (d.ln !== 'chat-in' || !d.callOpen) return;
+    var cl = $('cl'), r = $('clRestore');
+    if (cl && !cl.hidden && cl.classList.contains('minimized') && r) r.click();
+  });
+})();</script>
 </body>
 </html>

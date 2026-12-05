@@ -288,3 +288,22 @@ html.ln-android #mob-nav-chat, html.ln-android #nav-chat, html.ln-android #tab-c
 #ln-ctoast b { display: block; font-size: 14px; line-height: 1.25; }
 #ln-ctoast span { display: block; font-size: 13px; color: #9fb0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { #ln-ctoast { transition: none; } }
+
+/* bubble panggilan suara: mengambang, bisa digeser */
+#ln-callpill { position: fixed; left: 0; top: 0; z-index: 9998; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 62px; padding: 7px 6px 10px; border: 1.5px solid rgba(74,222,128,.55); border-radius: 31px; color: #d9fbe5; font: 700 12px system-ui, sans-serif; background: linear-gradient(160deg, #14532d, #0a2417 70%); box-shadow: 0 10px 28px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); -webkit-tap-highlight-color: transparent; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+#ln-callpill[hidden] { display: none; }
+#ln-callpill.snap { transition: left .2s ease, top .2s ease; }
+#ln-callpill.drag { cursor: grabbing; transform: scale(1.04); box-shadow: 0 16px 34px -8px rgba(0, 0, 0, .8); }
+#ln-callpill.end { border-color: rgba(255,255,255,.25); background: linear-gradient(160deg, #444, #262626); }
+#ln-callpill .cpa { width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(74,222,128,.6); overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #22d36a, #0e9f6e); font-size: 18px; font-weight: 800; color: #fff; }
+#ln-callpill .cpa img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+#ln-callpill i { position: absolute; top: 8px; right: 8px; width: 11px; height: 11px; border-radius: 50%; background: #4ade80; border: 2px solid #0a2417; animation: lnCpB 1.4s ease-in-out infinite; }
+#ln-callpill.end i { display: none; }
+#ln-callpill b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#ln-callpill span { font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; opacity: .95; }
+#ln-callpill.end span { white-space: normal; text-align: center; font-size: 10px; line-height: 1.2; max-width: 50px; }
+@keyframes lnCpB { 50% { opacity: .3; } }
+
+/* panggilan suara fullscreen: tab Chat menutup seluruh layar (menu, sidebar, mini player) */
+html.ln-chat-callfs #tab-chat { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; z-index: 9990 !important; }
+html.ln-chat-callfs #ln-mnav, html.ln-chat-callfs #ln-mini { display: none !important; }
