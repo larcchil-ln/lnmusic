@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
+  <script src="./ln-theme.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>LNMusic — Enjoy For easy Listening</title>
@@ -894,6 +895,7 @@
   <link rel="stylesheet" href="./ln-bareng-app.css" />
   <link rel="stylesheet" href="./ln-float.css" />
   <link rel="stylesheet" href="./ln-plusnav.css" />
+  <link rel="stylesheet" href="./ln-theme-light.css" />
 </head>
 <body class="min-h-screen flex flex-col md:flex-row selection:bg-rose-500/30 selection:text-rose-200">
   <div id="ln-launch" aria-hidden="true"><img src="./icons/splash-logo.png" alt="" /></div>
@@ -973,6 +975,9 @@
       <button onclick="openMyProfile()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition">
         <i data-lucide="user" class="w-4 h-4"></i> Profil Saya
       </button>
+      <button onclick="lnTheme.toggle()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition">
+        <span class="ln-theme-ic inline-flex"></span> <span class="ln-theme-lbl">Tema gelap</span>
+      </button>
       <button onclick="openSettingsModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/5 transition">
         <i data-lucide="settings" class="w-4 h-4"></i> Pengaturan API &amp; Info
       </button>
@@ -1003,6 +1008,7 @@
         <button onclick="openMyProfile()" class="p-2 rounded-xl bg-white/5 text-zinc-300" title="Profil Saya">
           <i data-lucide="user" class="w-4 h-4"></i>
         </button>
+        <button onclick="lnTheme.toggle()" class="p-2 rounded-xl bg-white/5 text-zinc-300" title="Ganti tema" aria-label="Ganti tema"><span class="ln-theme-ic inline-flex"></span></button>
         <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-white/5 text-zinc-300" title="Pengaturan">
           <i data-lucide="settings" class="w-4 h-4"></i>
         </button>
@@ -1741,6 +1747,15 @@
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold">Pengaturan LNMusic</h3>
         <button onclick="closeModals()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="ln-theme-box" class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+        <div class="text-xs font-semibold text-white">Tampilan</div>
+        <p class="text-[11px] text-zinc-400 leading-relaxed">Pilih tema gelap, terang, atau ikuti pengaturan perangkat.</p>
+        <div class="grid grid-cols-3 gap-2" role="group" aria-label="Tema">
+          <button type="button" data-p="dark" aria-pressed="false" class="py-2.5 rounded-xl bg-white/10 text-xs font-semibold text-white border border-white/10">Gelap</button>
+          <button type="button" data-p="light" aria-pressed="false" class="py-2.5 rounded-xl bg-white/10 text-xs font-semibold text-white border border-white/10">Terang</button>
+          <button type="button" data-p="auto" aria-pressed="false" class="py-2.5 rounded-xl bg-white/10 text-xs font-semibold text-white border border-white/10">Otomatis</button>
+        </div>
       </div>
       <div id="ln-about" class="flex items-center gap-3 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20">
         <img data-ln-logo data-ln-wide alt="LNMusic" class="h-8 w-auto object-contain shrink-0" />
