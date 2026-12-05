@@ -6852,5 +6852,23 @@
 })();
 </script>
 
+<script id="ln-chat-preload">(function(){
+  function ok() {
+    try {
+      var c = navigator.connection || {};
+      if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')) return false;   // hemat data
+      for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) return true;   // hanya user yang sudah login
+    } catch (e) {}
+    return false;
+  }
+  function go() {
+    if (document.hidden || document.getElementById('ln-welcome')) return setTimeout(go, 1500);
+    var f = document.getElementById('ln-chat-frame');
+    if (f && !f.getAttribute('src') && f.dataset && f.dataset.src) f.setAttribute('src', f.dataset.src);
+  }
+  function idle() { if (!ok()) return; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else setTimeout(go, 3000); }
+  function start() { setTimeout(idle, 2500); }
+  if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();</script>
 </body>
 </html>
