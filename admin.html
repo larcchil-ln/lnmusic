@@ -2,179 +2,247 @@
 <html lang="id"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>LNMusic Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#ffffff">
 <style>
-:root{--bg:#07070b;--c:#121219;--c2:#0c0c12;--bd:#ffffff17;--tx:#fafafa;--mut:#9a9aa5;--pri:#e11d48;--pri2:#fb7185;--ok:#10b981;--warn:#f59e0b;--bad:#f43f5e;--sidebar:230px}
-*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
-body{margin:0;background:var(--bg);color:var(--tx);background-image:radial-gradient(circle at 15% -10%,#e11d4822,transparent 40%),radial-gradient(circle at 100% 0%,#7c3aed1c,transparent 35%)}
-h1{font-size:19px;margin:0}h2{font-size:12.5px;color:var(--mut);margin:0 0 12px;text-transform:uppercase;letter-spacing:.07em;font-weight:800;display:flex;align-items:center;gap:6px}
-.c{background:linear-gradient(180deg,var(--c),var(--c2));border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 10px 30px -18px #000}
-input,select{font-size:14px;border-radius:10px;border:1px solid #ffffff22;background:#0a0a10;color:#fff;padding:10px 12px;width:100%}
-button{font-size:14px;border-radius:10px;border:0;background:var(--pri);color:#fff;font-weight:700;cursor:pointer;padding:10px 14px;width:auto;transition:filter .15s,transform .1s}
-button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}
-button.g{background:#24242c;color:#e7e7ea}button.r{background:#4c1324;color:#ffb4c2;padding:7px 11px;font-size:12px;border:1px solid #7f1d1d66}
-button.o{background:transparent;border:1px solid #ffffff2e;color:#e7e7ea}
+:root{--bg:#f5f6f8;--c:#fff;--c2:#fff;--bd:#e4e7ec;--tx:#101828;--tx2:#344054;--mut:#667085;--pri:#2f54eb;--pri-d:#2443c4;--pri-s:#eef2ff;--ok:#12b76a;--ok-s:#ecfdf3;--warn:#f79009;--warn-s:#fffaeb;--bad:#f04438;--bad-s:#fef3f2;--sidebar:248px;--sh:0 1px 2px rgba(16,24,40,.05)}
+*{box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased}
+.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:15px;color:var(--tx);margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
+.c{background:var(--c);border:1px solid var(--bd);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+input,select{font-size:14px;border-radius:8px;border:1px solid #d0d5dd;background:#fff;color:var(--tx);padding:10px 12px;width:100%;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#98a2b3}
+input:focus,select:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 4px #2f54eb1f}
+button{font-size:13.5px;border-radius:8px;border:1px solid var(--pri);background:var(--pri);color:#fff;font-weight:600;cursor:pointer;padding:9px 14px;width:auto;box-shadow:var(--sh);transition:background .15s,border-color .15s}
+button:hover{background:var(--pri-d);border-color:var(--pri-d)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.g{background:#fff;color:var(--tx2);border-color:#d0d5dd}button.g:hover{background:#f9fafb;border-color:#98a2b3}
+button.r{background:var(--bad-s);color:#b42318;border-color:#fecdca;padding:7px 11px;font-size:12.5px}button.r:hover{background:#fee4e2}
+button.o{background:transparent;border-color:#d0d5dd;color:var(--tx2)}
 .row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.row>input,.row>select{flex:1;min-width:140px}
+/* auth */
+.auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#fff}
+.auth-aside{background:var(--bg);border-right:1px solid var(--bd);padding:36px 56px;display:flex;flex-direction:column;justify-content:space-between;background-image:radial-gradient(#d0d5dd 1px,transparent 1px);background-size:22px 22px}
+.logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800}
+.logo-mark{width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center}
+.auth-copy{max-width:440px}.auth-copy h1{font-size:32px;line-height:1.2;margin-bottom:12px}
+.auth-copy>p{color:var(--mut);font-size:15px;line-height:1.6;margin:0 0 28px}
+.auth-copy ul{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.auth-copy li{display:flex;gap:14px;align-items:flex-start}
+.auth-copy li i{width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid var(--bd);color:var(--pri);display:grid;place-items:center;flex:none;box-shadow:var(--sh)}
+.auth-copy li b{display:block;font-size:14px;margin-bottom:2px}.auth-copy li span{font-size:13px;color:var(--mut);line-height:1.5}
+.auth-foot{font-size:12.5px;color:var(--mut);margin:0}
+.auth-main{display:grid;place-items:center;padding:32px 20px}
+.auth-card{width:100%;max-width:390px}
+.auth-card .logo.mo{display:none;margin-bottom:28px}
+.auth-card h3{font-size:24px;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+.auth-card .sub{color:var(--mut);font-size:14px;margin:0 0 26px}
+.auth-card label{display:block;font-size:13px;font-weight:600;color:var(--tx2);margin:0 0 6px}
+.auth-card .fld{margin-bottom:16px}
+.pw{position:relative}.pw input{padding-right:44px}
+.pw .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;box-shadow:none;color:var(--mut);padding:8px}.pw .eye:hover{background:transparent;color:var(--tx)}
+.auth-card .go{width:100%;padding:11px 14px;font-size:14.5px;margin-top:4px}
+.err{color:#b42318;font-size:13px;margin-top:12px}.err:empty{display:none}.err{background:var(--bad-s);border:1px solid #fecdca;border-radius:8px;padding:9px 12px}
+/* shell */
 .layout{display:flex;min-height:100vh}
-.side{width:var(--sidebar);flex:none;padding:18px 12px;border-right:1px solid var(--bd);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
-.side .brand{display:flex;align-items:center;gap:10px;padding:6px 10px 18px}.side .brand b{font-size:15px}.side .brand span{font-size:11px;color:var(--mut)}
-.nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:transparent;color:var(--mut);font-weight:700;text-align:left;width:100%;justify-content:flex-start}
-.nav-btn.on{background:linear-gradient(135deg,var(--pri),#9333ea1a);color:#fff}.nav-btn .ico{width:18px;text-align:center}
-.nav-btn .bdg{margin-left:auto;background:var(--bad);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 7px;min-width:18px;text-align:center}
-.main{flex:1;min-width:0;padding:16px 18px 70px}
-.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
-.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.kcard{background:#0c0c12;border:1px solid var(--bd);border-radius:14px;padding:12px 14px}.kcard b{font-size:24px;display:block;line-height:1.1}.kcard span{font-size:11px;color:var(--mut)}
-.kcard.wa b{color:var(--warn)}.kcard.ba b{color:var(--bad)}.kcard.ok b{color:var(--ok)}
-.chartwrap{position:relative;height:160px}
-.it{border-top:1px solid #ffffff10;padding:11px 2px;font-size:12.5px;line-height:1.6}.it:first-child{border:0}
-.m{color:var(--mut)}.d{display:inline-block;width:8px;height:8px;border-radius:50%;background:#52525b;margin-right:6px}.d.on{background:var(--ok);box-shadow:0 0 8px #10b98199}
-code{background:#0a0a10;padding:1.5px 7px;border-radius:7px;font-size:11.5px;border:1px solid #ffffff12}
-.hide{display:none!important}.err{color:#fda4af;font-size:12px;margin-top:8px}
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:4px}
-.badge.foreign{background:#f59e0b22;color:#fbbf24}.badge.sus{background:#f43f5e22;color:#fb7185}.badge.host{background:#10b98122;color:#34d399}
-.vcard{border-top:1px solid #ffffff10;padding:14px 2px;display:flex;gap:12px}.vcard:first-child{border:0}
-.vc-ico{position:relative;flex:none;width:44px;height:44px;border-radius:13px;background:#15151d;border:1px solid var(--bd);display:grid;place-items:center;font-size:20px}
-.vc-ico .dot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#52525b;border:2px solid var(--c2)}
-.vc-ico .dot.on{background:var(--ok);box-shadow:0 0 8px #10b98199}
-.vc-body{flex:1;min-width:0}
-.vc-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-.vc-name{font-weight:800;font-size:13.5px}
-.vc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.vc-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:99px;background:#ffffff0a;border:1px solid var(--bd);color:#d4d4d8}
-.vc-chip small{color:var(--mut);font-weight:600}
-.vc-chip.gps{background:#10b98118;border-color:#10b98145;color:#6ee7b7;font-weight:700}
-.vc-map{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--bd);height:230px;background:#090910}.vc-map iframe{width:100%;height:100%;border:0;filter:grayscale(.12) brightness(.96) contrast(1.04)}
-.vc-geo-detail{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.vc-geo-detail span,.vc-geo-detail a{font-size:11px;padding:5px 9px;border-radius:8px;background:#10b98112;border:1px solid #10b98135;color:#a7f3d0;text-decoration:none}.vc-geo-detail a{background:#ffffff0a;border-color:var(--bd);color:#e5e7eb}
-.vc-map iframe{width:100%;height:100%;border:0;filter:grayscale(.2) brightness(.92) contrast(1.05)}
-.vc-meta{margin-top:7px;font-size:11px;color:var(--mut);line-height:1.6}
-.vc-meta a{color:#6ee7b7}
-.gps-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.gps-stat{padding:13px 15px;border:1px solid #10b98130;border-radius:14px;background:linear-gradient(135deg,#0d241f,#10151a)}
-.gps-stat b{display:block;font-size:22px;color:#6ee7b7}.gps-stat span{font-size:11px;color:var(--mut)}
-.gps-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.gps-card{min-width:0;overflow:hidden;border:1px solid #ffffff18;border-radius:16px;background:#0b1012}
-.gps-card-head{padding:14px 15px 10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.gps-card-head b{font-size:14px}.gps-live{font-size:10px;padding:4px 8px;border-radius:99px;background:#10b98120;color:#6ee7b7;white-space:nowrap}
-.gps-map-large{height:260px;background:#090d10;border-block:1px solid #ffffff12}
-.gps-map-large iframe{width:100%;height:100%;border:0;display:block}
-.gps-card-info{padding:12px 14px}
-.gps-coords{font-size:12px;color:#a7f3d0;font-weight:750;letter-spacing:.02em}
-.gps-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.gps-meta span{font-size:10.5px;color:#cbd5d1;background:#ffffff09;border:1px solid #ffffff12;padding:4px 7px;border-radius:7px}
-.gps-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
-.gps-actions a{font-size:11px;font-weight:750;text-decoration:none;color:#d1fae5;background:#0f3329;border:1px solid #1b624d;padding:8px 10px;border-radius:9px}
-.gps-empty{padding:28px 18px;text-align:center;border:1px dashed #ffffff24;border-radius:15px;color:var(--mut);line-height:1.7}
-@media(max-width:860px){.gps-overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.gps-stat{padding:10px}.gps-stat b{font-size:19px}.gps-list{grid-template-columns:1fr}.gps-map-large{height:230px}}
-.vc-btns{margin-top:9px;display:flex;gap:8px}
-.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
-.taglist{display:flex;flex-wrap:wrap;gap:6px}.tag{background:#0a0a10;border:1px solid var(--bd);border-radius:99px;padding:5px 10px;font-size:11.5px;display:flex;align-items:center;gap:6px}
+.side{width:var(--sidebar);flex:none;padding:18px 14px;background:#fff;border-right:1px solid var(--bd);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.side .logo{padding:4px 8px 18px}
+.grp{font-size:12px;font-weight:600;color:#98a2b3;padding:14px 10px 6px}
+.nav-btn{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;background:transparent;border:0;box-shadow:none;color:var(--tx2);font-weight:600;font-size:14px;text-align:left;width:100%;justify-content:flex-start}
+.nav-btn:hover{background:#f2f4f7;border:0}
+.nav-btn.on{background:var(--pri-s);color:var(--pri)}
+.nav-btn .bdg{margin-left:auto;background:var(--bad);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;min-width:20px;text-align:center}
+.me{display:flex;align-items:center;gap:10px;padding:12px 8px 4px;border-top:1px solid var(--bd);margin-top:10px}
+.me .av{width:34px;height:34px;border-radius:50%;background:var(--pri-s);color:var(--pri);display:grid;place-items:center;font-weight:800;font-size:13px}
+.me div{line-height:1.3;font-size:13px;font-weight:700}.me small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.me button{margin-left:auto;padding:7px;background:transparent;border:0;box-shadow:none;color:var(--mut)}.me button:hover{background:#f2f4f7;color:var(--tx)}
+.main{flex:1;min-width:0;padding:24px 32px 70px;max-width:1280px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px;flex-wrap:wrap}
+.topbar small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:99px;border:1px solid var(--bd);background:#fff}
+.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:#98a2b3}
+.pill.ok{color:#067647;background:var(--ok-s);border-color:#abefc6}.pill.ok:before{background:var(--ok)}
+.pill.bad{color:#b42318;background:var(--bad-s);border-color:#fecdca}.pill.bad:before{background:var(--bad)}
+.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kcard{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:var(--sh);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.kcard span{font-size:13px;color:var(--mut);font-weight:500;grid-column:1}
+.kcard b{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;grid-column:1;grid-row:2}
+.kic{grid-column:2;grid-row:1/3;width:40px;height:40px;border-radius:10px;background:var(--pri-s);color:var(--pri);display:grid;place-items:center}
+.kcard.ok .kic{background:var(--ok-s);color:var(--ok)}.kcard.wa .kic{background:var(--warn-s);color:var(--warn)}
+.chartwrap{position:relative;height:200px}
+.it{border-top:1px solid #eaecf0;padding:12px 2px;font-size:13px;line-height:1.7}.it:first-child{border:0;padding-top:0}
+.m{color:var(--mut)}.d{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d0d5dd;margin-right:6px}.d.on{background:var(--ok)}
+code{background:#f2f4f7;padding:1.5px 7px;border-radius:6px;font-size:12px;border:1px solid #eaecf0;color:var(--tx2);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.hide{display:none!important}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;margin-left:4px}
+.badge.foreign{background:var(--warn-s);color:#b54708}.badge.sus{background:var(--bad-s);color:#b42318}.badge.host{background:var(--ok-s);color:#067647}
+.vcard{border-top:1px solid #eaecf0;padding:16px 2px;display:flex;gap:14px}.vcard:first-child{border:0;padding-top:0}
+.vc-ico{position:relative;flex:none;width:42px;height:42px;border-radius:10px;background:#f2f4f7;color:var(--tx2);display:grid;place-items:center}
+.vc-ico .dot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#d0d5dd;border:2px solid #fff}.vc-ico .dot.on{background:var(--ok)}
+.vc-body{flex:1;min-width:0}.vc-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.vc-name{font-weight:700;font-size:14px}
+.vc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.vc-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:99px;background:#f9fafb;border:1px solid var(--bd);color:var(--tx2)}
+.vc-chip small{color:var(--mut);font-weight:500}.vc-chip.gps{background:var(--ok-s);border-color:#abefc6;color:#067647;font-weight:600}
+.vc-map{margin-top:12px;border-radius:10px;overflow:hidden;border:1px solid var(--bd);height:230px;background:#f2f4f7}.vc-map iframe{width:100%;height:100%;border:0}
+.vc-geo-detail{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.vc-geo-detail span,.vc-geo-detail a{font-size:12px;padding:5px 10px;border-radius:8px;background:var(--ok-s);border:1px solid #abefc6;color:#067647;text-decoration:none;font-weight:500}
+.vc-meta{margin-top:8px;font-size:12px;color:var(--mut);line-height:1.6}.vc-meta a{color:var(--pri)}
+.vc-btns{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.gps-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.gps-stat{padding:14px 16px;border:1px solid var(--bd);border-radius:12px;background:#fff;box-shadow:var(--sh)}
+.gps-stat b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}.gps-stat span{font-size:13px;color:var(--mut)}
+.gps-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gps-card{min-width:0;overflow:hidden;border:1px solid var(--bd);border-radius:12px;background:#fff}
+.gps-card-head{padding:14px 16px 12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.gps-card-head b{font-size:14px}
+.gps-live{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:#f2f4f7;color:var(--mut);white-space:nowrap}
+.gps-map-large{height:260px;background:#f2f4f7;border-block:1px solid var(--bd)}.gps-map-large iframe{width:100%;height:100%;border:0;display:block}
+.gps-card-info{padding:14px 16px}.gps-coords{font-size:13px;font-weight:700;color:var(--tx)}
+.gps-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.gps-meta span{font-size:12px;color:var(--tx2);background:#f9fafb;border:1px solid var(--bd);padding:4px 8px;border-radius:6px}
+.gps-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gps-actions a{font-size:12.5px;font-weight:600;text-decoration:none;color:var(--tx2);background:#fff;border:1px solid #d0d5dd;padding:7px 11px;border-radius:8px}.gps-actions a:hover{background:#f9fafb}
+.gps-empty{padding:36px 18px;text-align:center;border:1px dashed #d0d5dd;border-radius:12px;color:var(--mut);line-height:1.7;font-size:13.5px}
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}.grid2 .c{margin-bottom:16px}
+.taglist{display:flex;flex-wrap:wrap;gap:6px}.tag{background:#f9fafb;border:1px solid var(--bd);border-radius:99px;padding:5px 11px;font-size:12px;display:flex;align-items:center;gap:6px}
 .bottomnav{display:none}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#ffffff22;border-radius:99px}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#d0d5dd;border-radius:99px}
+@media(max-width:1100px){.kgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.auth{grid-template-columns:1fr}.auth-aside{display:none}.auth-card .logo.mo{display:flex}}
 @media(max-width:860px){
-  .side{display:none}.layout{display:block}.main{padding:12px 12px 90px}
-  .kgrid{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}
-  .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#0c0c12ee;backdrop-filter:blur(10px);border-top:1px solid var(--bd);padding:6px max(6px,env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-bottom));z-index:9;gap:2px}
-  .bottomnav button{flex:1;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:700;padding:6px 2px;border-radius:10px;position:relative}
-  .bottomnav button.on{color:#fff}.bottomnav .ico{font-size:17px}
-  .bottomnav .bdg{position:absolute;top:2px;right:16%;background:var(--bad);color:#fff;font-size:9px;font-weight:800;border-radius:99px;padding:0 4px;min-width:14px}
+  .side{display:none}.layout{display:block}.main{padding:16px 14px 96px}
+  .grid2{grid-template-columns:1fr}.gps-list{grid-template-columns:1fr}.gps-map-large{height:230px}.gps-overview{gap:8px}.gps-stat{padding:11px}.gps-stat b{font-size:20px}
+  .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fffffff2;backdrop-filter:blur(10px);border-top:1px solid var(--bd);padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:9;gap:2px}
+  .bottomnav button{flex:1;background:transparent;border:0;box-shadow:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:6px 2px;border-radius:8px;position:relative}
+  .bottomnav button.on{color:var(--pri);background:var(--pri-s)}
+  .bottomnav .bdg{position:absolute;top:1px;right:14%;background:var(--bad);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;min-width:15px}
 }
+@media(max-width:480px){.kgrid{gap:10px}.kcard{padding:13px}.kcard b{font-size:24px}.kic{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/></symbol>
+</defs></svg>
 
-<div id="login" class="c" style="max-width:380px;margin:14vh auto 0">
-  <div style="text-align:center;margin-bottom:6px;font-size:30px">🔐</div>
-  <h1 style="text-align:center;margin-bottom:4px">LNMusic Admin</h1>
-  <p style="text-align:center;color:var(--mut);font-size:12.5px;margin:0 0 16px">Masuk untuk mengelola website</p>
-  <form onsubmit="return L(event)">
-    <div class="row"><input id="u" placeholder="Username" autocomplete="username"></div>
-    <div class="row"><input id="p" type="password" placeholder="Password" autocomplete="current-password"></div>
-    <button style="width:100%">Masuk</button>
-    <div id="e" class="err"></div>
-  </form>
+<div id="login" class="auth">
+  <section class="auth-aside">
+    <div class="logo"><span class="logo-mark"><svg class="i"><use href="#i-headphones"/></svg></span>LNMusic</div>
+    <div class="auth-copy">
+      <h1>Kelola LNMusic dari satu panel</h1>
+      <p>Pantau pengunjung, jaga keamanan, dan atur website tanpa membuka server.</p>
+      <ul>
+        <li><i><svg class="i"><use href="#i-pulse"/></svg></i><div><b>Pantau langsung</b><span>Pengunjung online dan room aktif diperbarui tiap 10 detik.</span></div></li>
+        <li><i><svg class="i"><use href="#i-shield"/></svg></i><div><b>Blokir dengan cepat</b><span>Blokir IP asing atau mencurigakan dalam satu ketukan.</span></div></li>
+        <li><i><svg class="i"><use href="#i-sliders"/></svg></i><div><b>Kunci saat pemeliharaan</b><span>Tutup website sementara dan kirim pesan ke pengunjung.</span></div></li>
+      </ul>
+    </div>
+    <p class="auth-foot">Khusus admin. Setiap percobaan masuk yang gagal dicatat.</p>
+  </section>
+  <section class="auth-main">
+    <form class="auth-card" onsubmit="return L(event)">
+      <div class="logo mo"><span class="logo-mark"><svg class="i"><use href="#i-headphones"/></svg></span>LNMusic</div>
+      <h3>Masuk ke panel admin</h3>
+      <p class="sub">Gunakan akun admin untuk melanjutkan.</p>
+      <div class="fld"><label for="u">Username</label><input id="u" placeholder="Masukkan username" autocomplete="username"></div>
+      <div class="fld"><label for="p">Password</label><div class="pw"><input id="p" type="password" placeholder="Masukkan password" autocomplete="current-password"><button type="button" class="eye" aria-label="Tampilkan atau sembunyikan password" onclick="var p=document.getElementById('p');p.type=p.type==='password'?'text':'password'"><svg class="i"><use href="#i-eye"/></svg></button></div></div>
+      <button class="go">Masuk</button>
+      <div id="e" class="err" role="alert"></div>
+    </form>
+  </section>
 </div>
 
 <div id="app" class="hide layout">
   <aside class="side">
-    <div class="brand"><span style="font-size:22px">🎧</span><div><b>LNMusic</b><br><span>Admin panel</span></div></div>
-    <button class="nav-btn on" data-t="d"><span class="ico">📊</span>Dasbor</button>
-    <button class="nav-btn" data-t="v"><span class="ico">👤</span>Pengunjung</button>
-    <button class="nav-btn" data-t="g"><span class="ico">🗺️</span>Lokasi GPS</button>
-    <button class="nav-btn" data-t="r"><span class="ico">🎧</span>Room</button>
-    <button class="nav-btn" data-t="l"><span class="ico">📜</span>Log</button>
-    <button class="nav-btn" data-t="s"><span class="ico">🛡️</span>Keamanan<span class="bdg hide" id="navsec-bdg">0</span></button>
-    <button class="nav-btn" data-t="c"><span class="ico">⚙️</span>Kontrol</button>
+    <div class="logo"><span class="logo-mark"><svg class="i"><use href="#i-headphones"/></svg></span><div>LNMusic<small style="display:block;font-size:12px;font-weight:500;color:var(--mut)">Panel admin</small></div></div>
+    <button class="nav-btn on" data-t="d"><svg class="i"><use href="#i-grid"/></svg>Dasbor</button>
+    <div class="grp">Pengguna</div>
+    <button class="nav-btn" data-t="v"><svg class="i"><use href="#i-users"/></svg>Pengunjung</button>
+    <button class="nav-btn" data-t="g"><svg class="i"><use href="#i-pin"/></svg>Lokasi GPS</button>
+    <button class="nav-btn" data-t="r"><svg class="i"><use href="#i-headphones"/></svg>Room</button>
+    <div class="grp">Sistem</div>
+    <button class="nav-btn" data-t="l"><svg class="i"><use href="#i-file"/></svg>Log aktivitas</button>
+    <button class="nav-btn" data-t="s"><svg class="i"><use href="#i-shield"/></svg>Keamanan<span class="bdg hide" id="navsec-bdg">0</span></button>
+    <button class="nav-btn" data-t="c"><svg class="i"><use href="#i-sliders"/></svg>Kontrol website</button>
     <div style="flex:1"></div>
-    <button class="g" onclick="out()" style="width:100%">↩ Keluar</button>
+    <div class="me"><span class="av">A</span><div>Admin<small>Sesi 12 jam</small></div><button onclick="out()" title="Keluar" aria-label="Keluar"><svg class="i"><use href="#i-out"/></svg></button></div>
   </aside>
 
   <div class="main">
     <div class="topbar">
-      <h1 id="pagetitle">Dasbor</h1>
-      <div id="lk" style="font-size:12.5px;font-weight:700"></div>
+      <div><h1 id="pagetitle">Dasbor</h1><small>Data diperbarui otomatis tiap 10 detik</small></div>
+      <div id="lk"></div>
     </div>
 
     <div id="t-d">
       <div class="kgrid">
-        <div class="kcard ok"><b id="kon">0</b><span>Online sekarang</span></div>
-        <div class="kcard"><b id="kro">0</b><span>Room aktif</span></div>
-        <div class="kcard"><b id="kto">0</b><span>Total pengunjung</span></div>
-        <div class="kcard wa"><b id="kfa">0</b><span>Login gagal (tersimpan)</span></div>
+        <div class="kcard ok"><i class="kic"><svg class="i"><use href="#i-pulse"/></svg></i><span>Online sekarang</span><b id="kon">0</b></div>
+        <div class="kcard "><i class="kic"><svg class="i"><use href="#i-headphones"/></svg></i><span>Room aktif</span><b id="kro">0</b></div>
+        <div class="kcard "><i class="kic"><svg class="i"><use href="#i-users"/></svg></i><span>Total pengunjung</span><b id="kto">0</b></div>
+        <div class="kcard wa"><i class="kic"><svg class="i"><use href="#i-alert"/></svg></i><span>Login gagal tersimpan</span><b id="kfa">0</b></div>
       </div>
       <div class="grid2" style="margin-top:14px">
-        <div class="c"><h2>📈 Aktivitas terbaru (dari log)</h2><div class="chartwrap"><canvas id="chActivity"></canvas></div></div>
-        <div class="c"><h2>🌍 Negara pengunjung</h2><div class="chartwrap"><canvas id="chCountry"></canvas></div></div>
+        <div class="c"><h2>Aktivitas terbaru (dari log)</h2><div class="chartwrap"><canvas id="chActivity"></canvas></div></div>
+        <div class="c"><h2>Negara pengunjung</h2><div class="chartwrap"><canvas id="chCountry"></canvas></div></div>
       </div>
-      <div class="c"><h2>⚡ Pengunjung online</h2><div id="t-d-online"></div></div>
+      <div class="c"><h2>Pengunjung online</h2><div id="t-d-online"></div></div>
     </div>
 
-    <div id="t-v" class="hide"><div class="c"><h2>👤 Pengunjung terbaru</h2><div id="t-v-list"></div></div></div>
-    <div id="t-g" class="hide"><div class="c"><h2>🗺️ Pusat lokasi GPS</h2><p class="m" style="font-size:12px;line-height:1.6;margin:-3px 0 14px">Lokasi perangkat yang pemain setujui melalui tombol “Izinkan lokasi & main”. Pilih peta untuk menggeser dan memperbesar, atau buka titik koordinat di Google Maps. Data GPS dapat dihapus dari database kapan saja.</p><div class="row" style="justify-content:flex-end"><button class="r" id="clearAllGpsBtn" onclick="clearAllGps()">🗑️ Hapus semua data GPS</button></div><div class="gps-overview" id="gps-overview"></div><div class="gps-list" id="t-gps-list"></div></div></div>
-    <div id="t-r" class="hide"><div class="c"><h2>🎧 Room</h2><div id="t-r-list"></div></div></div>
-    <div id="t-l" class="hide"><div class="c"><h2>📜 Log aktivitas</h2><div id="t-l-list"></div></div></div>
+    <div id="t-v" class="hide"><div class="c"><h2>Pengunjung terbaru</h2><div id="t-v-list"></div></div></div>
+    <div id="t-g" class="hide"><div class="c"><h2>Pusat lokasi GPS</h2><p class="m" style="font-size:12px;line-height:1.6;margin:-3px 0 14px">Lokasi perangkat yang pemain setujui melalui tombol “Izinkan lokasi & main”. Pilih peta untuk menggeser dan memperbesar, atau buka titik koordinat di Google Maps. Data GPS dapat dihapus dari database kapan saja.</p><div class="row" style="justify-content:flex-end"><button class="r" id="clearAllGpsBtn" onclick="clearAllGps()">Hapus semua data GPS</button></div><div class="gps-overview" id="gps-overview"></div><div class="gps-list" id="t-gps-list"></div></div></div>
+    <div id="t-r" class="hide"><div class="c"><h2>Room</h2><div id="t-r-list"></div></div></div>
+    <div id="t-l" class="hide"><div class="c"><h2>Log aktivitas</h2><div id="t-l-list"></div></div></div>
 
     <div id="t-s" class="hide">
       <div class="c">
-        <h2>🌍 Negara asal (rumah)</h2>
+        <h2>Negara asal (rumah)</h2>
         <p class="m" style="font-size:12px;margin:0 0 10px">Set kode negaramu (mis. <code>ID</code>) biar pengunjung dari negara lain ditandai otomatis supaya gampang dicek.</p>
         <div class="row"><input id="homeC" placeholder="Kode negara, contoh: ID" maxlength="2" style="max-width:160px"><button onclick="A({action:'setHome',value:homeC.value})">Simpan</button></div>
       </div>
       <div class="c">
-        <h2>⚠️ IP mencurigakan / asing yang aktif</h2>
+        <h2>IP mencurigakan / asing yang aktif</h2>
         <p class="m" style="font-size:12px;margin:0 0 10px">Ditandai karena bukan dari negara rumahmu, atau jumlah kunjungannya sangat tinggi (mirip bot).</p>
         <div id="susList"></div>
-        <div class="row" style="margin-top:10px"><button class="r" id="banAllBtn" onclick="banAllSus()">🚫 Blokir semua IP asing di atas</button></div>
+        <div class="row" style="margin-top:10px"><button class="r" id="banAllBtn" onclick="banAllSus()">Blokir semua IP asing di atas</button></div>
       </div>
       <div class="c">
-        <h2>🔑 Percobaan login gagal <span id="faBadge" class="badge sus hide"></span></h2>
+        <h2>Percobaan login gagal <span id="faBadge" class="badge sus hide"></span></h2>
         <p class="m" style="font-size:12px;margin:0 0 10px">IP yang gagal login 20x berturut akan otomatis terblokir.</p>
         <div id="failList"></div>
         <div class="row" style="margin-top:8px"><button class="g" onclick="confirm('Hapus riwayat percobaan login?')&&A({action:'clearFails'})">Bersihkan riwayat</button></div>
       </div>
       <div class="c">
-        <h2>⛔ Diblokir</h2>
+        <h2>Diblokir</h2>
         <div id="bl"></div>
         <div class="row" style="margin-top:8px"><input id="bi" placeholder="Blokir IP manual"><button onclick="ban('ip',bi.value);bi.value=''">Blokir</button></div>
       </div>
     </div>
 
     <div id="t-c" class="hide">
-      <div class="c"><h2>🔒 Kunci website</h2><div class="row"><input id="lm" placeholder="Pesan untuk pengunjung (opsional)"></div><div class="row"><button id="lb" onclick="lockT()"></button></div></div>
-      <div class="c"><h2>🔑 Halaman login di awal</h2><div class="m" style="font-size:12px;margin-bottom:8px">Kalau dimatikan, pengunjung langsung masuk ke beranda tanpa halaman Masuk/Daftar. Yang sudah punya akun tetap bisa masuk lewat avatar di header. Berlaku untuk web (dan APK yang memakai server yang sama).</div><div class="m" id="aus" style="margin-bottom:8px"></div><button id="aub" onclick="A({action:'toggleAuth',off:!D.cfg.authOff})"></button></div>
-      <div class="c"><h2>🎭 Fitur Anatomi</h2><div class="m" style="font-size:12px;margin-bottom:8px">Sembunyikan tab & fitur kamera "Cermin Anatomi" dari semua pengunjung. Tinggal nyalakan lagi kapan pun mau dipakai.</div><button id="anb" onclick="A({action:'toggleAnatomy',off:!D.cfg.anatomyOff})"></button></div>
-      <div class="c"><h2>📱 Perangkat ini</h2><div class="m" style="font-size:12px;margin-bottom:8px">Default: kunci berlaku juga untuk perangkat ini, jadi kamu bisa mengetes. Aktifkan hanya kalau ingin memakai web saat terkunci.</div><button class="g" id="bp" onclick="bypass()"></button></div>
-      <div class="c"><h2>📢 Siaran pesan ke semua yang online</h2><div class="row"><input id="bt" placeholder="Tulis pesan..."><button onclick="A({action:'broadcast',text:bt.value}).then(()=>bt.value='')">Kirim</button><button class="g" onclick="A({action:'broadcast',text:''})">Hapus</button></div></div>
+      <div class="c"><h2>Kunci website</h2><div class="row"><input id="lm" placeholder="Pesan untuk pengunjung (opsional)"></div><div class="row"><button id="lb" onclick="lockT()"></button></div></div>
+      <div class="c"><h2>Halaman login di awal</h2><div class="m" style="font-size:12px;margin-bottom:8px">Kalau dimatikan, pengunjung langsung masuk ke beranda tanpa halaman Masuk/Daftar. Yang sudah punya akun tetap bisa masuk lewat avatar di header. Berlaku untuk web (dan APK yang memakai server yang sama).</div><div class="m" id="aus" style="margin-bottom:8px"></div><button id="aub" onclick="A({action:'toggleAuth',off:!D.cfg.authOff})"></button></div>
+      <div class="c"><h2>Fitur Anatomi</h2><div class="m" style="font-size:12px;margin-bottom:8px">Sembunyikan tab & fitur kamera "Cermin Anatomi" dari semua pengunjung. Tinggal nyalakan lagi kapan pun mau dipakai.</div><button id="anb" onclick="A({action:'toggleAnatomy',off:!D.cfg.anatomyOff})"></button></div>
+      <div class="c"><h2>Perangkat ini</h2><div class="m" style="font-size:12px;margin-bottom:8px">Default: kunci berlaku juga untuk perangkat ini, jadi kamu bisa mengetes. Aktifkan hanya kalau ingin memakai web saat terkunci.</div><button class="g" id="bp" onclick="bypass()"></button></div>
+      <div class="c"><h2>Siaran pesan ke semua yang online</h2><div class="row"><input id="bt" placeholder="Tulis pesan..."><button onclick="A({action:'broadcast',text:bt.value}).then(()=>bt.value='')">Kirim</button><button class="g" onclick="A({action:'broadcast',text:''})">Hapus</button></div></div>
       <div class="c"><button class="g" onclick="confirm('Hapus semua log?')&&A({action:'clearLog'})">Bersihkan log</button></div>
     </div>
   </div>
 </div>
 
-<nav class="bottomnav" id="bnav">
-  <button class="on" data-t="d"><span class="ico">📊</span>Dasbor</button>
-  <button data-t="v"><span class="ico">👤</span>Tamu</button>
-  <button data-t="g"><span class="ico">🗺️</span>Lokasi</button>
-  <button data-t="r"><span class="ico">🎧</span>Room</button>
-  <button data-t="s"><span class="ico">🛡️</span>Aman<span class="bdg hide" id="navsec-bdg2">0</span></button>
-  <button data-t="c"><span class="ico">⚙️</span>Kontrol</button>
-</nav>
+<nav class="bottomnav" id="bnav"><button class=on data-t="d"><svg class="i"><use href="#i-grid"/></svg>Dasbor</button><button data-t="v"><svg class="i"><use href="#i-users"/></svg>Tamu</button><button data-t="g"><svg class="i"><use href="#i-pin"/></svg>Lokasi</button><button data-t="r"><svg class="i"><use href="#i-headphones"/></svg>Room</button><button data-t="s"><svg class="i"><use href="#i-shield"/></svg>Aman<span class="bdg hide" id="navsec-bdg2">0</span></button><button data-t="c"><svg class="i"><use href="#i-sliders"/></svg>Kontrol</button></nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 <script>
@@ -188,22 +256,22 @@ function out(){tok='';sessionStorage.removeItem('ln_adm');try{localStorage.remov
 async function A(b){D=await api(b);draw()}
 function start(){$('login').classList.add('hide');$('app').classList.remove('hide');A({action:'overview'});clearInterval(tm);tm=setInterval(()=>A({action:'overview'}).catch(()=>{}),10000)}
 function bypass(){try{if(localStorage.getItem('ln_admin_tok'))localStorage.removeItem('ln_admin_tok');else localStorage.setItem('ln_admin_tok',tok)}catch(x){}bpUI()}
-function bpUI(){try{$('bp').textContent=localStorage.getItem('ln_admin_tok')?'✅ Lolos kunci: AKTIF (ketuk untuk matikan)':'⛔ Lolos kunci: MATI (ketuk untuk aktifkan)'}catch(x){}}
+function bpUI(){try{$('bp').textContent=localStorage.getItem('ln_admin_tok')?'Lolos kunci: AKTIF (ketuk untuk matikan)':'Lolos kunci: MATI (ketuk untuk aktifkan)'}catch(x){}}
 const lockT=()=>A({action:'lock',on:!D.cfg.locked,msg:$('lm').value});
 const ban=(k,v)=>v&&confirm('Blokir '+v+'?')&&A({action:'ban',kind:k,value:v});
 function banAllSus(){const ips=[...new Set(curSus.map(v=>v.ip))];if(!ips.length)return;if(confirm('Blokir '+ips.length+' IP asing yang sedang terlihat?'))A({action:'banBulk',values:ips})}
 async function clearGpsFor(vid){if(!vid||!confirm('Hapus koordinat GPS dan data akurasi untuk perangkat ini dari database?'))return;try{await A({action:'clearGeo',vid});}catch(e){alert(e.message||'Gagal menghapus data GPS')}}
-async function clearAllGps(){if(!confirm('Hapus SEMUA koordinat GPS dan data akurasi dari seluruh data pengunjung di database? Tindakan ini tidak dapat dibatalkan.'))return;const b=$('clearAllGpsBtn');b.disabled=true;b.textContent='Menghapus…';try{await A({action:'clearAllGeo'});alert('Semua data GPS akurat berhasil dihapus dari database.')}catch(e){alert(e.message||'Gagal menghapus data GPS')}finally{b.disabled=false;b.textContent='🗑️ Hapus semua data GPS'}}
+async function clearAllGps(){if(!confirm('Hapus SEMUA koordinat GPS dan data akurasi dari seluruh data pengunjung di database? Tindakan ini tidak dapat dibatalkan.'))return;const b=$('clearAllGpsBtn');b.disabled=true;b.textContent='Menghapus…';try{await A({action:'clearAllGeo'});alert('Semua data GPS akurat berhasil dihapus dari database.')}catch(e){alert(e.message||'Gagal menghapus data GPS')}finally{b.disabled=false;b.textContent='Hapus semua data GPS'}}
 
 let curSus=[], chA=null, chC=null;
 function flagVisitor(v){const home=(D.cfg.homeCountry||'').toUpperCase();const cc=(v.countryCode||v.country||'').toUpperCase().slice(0,2);const foreign=home&&v.country&&cc&&cc!==home.slice(0,2)&&v.country.toUpperCase().slice(0,2)!==home;const sus=v.hits>60;return {foreign: home? v.country && v.country.toUpperCase()!==home && cc!==home : false, sus}}
 
 function draw(){bpUI();const c=D.cfg;
   $('kon').textContent=D.online;$('kro').textContent=D.rooms.length;$('kto').textContent=D.total;$('kfa').textContent=D.failTotal||0;
-  $('lk').innerHTML=c.locked?'🔒 <span style="color:var(--bad)">TERKUNCI</span>':'🟢 Terbuka';
-  $('lb').textContent=c.locked?'🔓 Buka kunci website':'🔒 Kunci website sekarang';
-  $('aus').innerHTML=c.authOff?'⚪ Halaman login <b>MATI</b>':'🟢 Halaman login <b>AKTIF</b>';$('aub').textContent=c.authOff?'✅ Aktifkan halaman login':'🚫 Matikan halaman login';$('aub').className=c.authOff?'':'g';
-  $('anb').textContent=c.anatomyOff?'✅ Aktifkan lagi fitur Anatomi':'🚫 Matikan fitur Anatomi';$('anb').className=c.anatomyOff?'g':'';if(document.activeElement!==$('lm'))$('lm').value=c.msg||'';
+  $('lk').innerHTML=c.locked?'<span class="pill bad">Website terkunci</span>':'<span class="pill ok">Website terbuka</span>';
+  $('lb').textContent=c.locked?'Buka kunci website':'Kunci website sekarang';
+  $('aus').innerHTML=c.authOff?'Halaman login <b>MATI</b>':'Halaman login <b>AKTIF</b>';$('aub').textContent=c.authOff?'Aktifkan halaman login':'Matikan halaman login';$('aub').className=c.authOff?'':'g';
+  $('anb').textContent=c.anatomyOff?'Aktifkan lagi fitur Anatomi':'Matikan fitur Anatomi';$('anb').className=c.anatomyOff?'g':'';if(document.activeElement!==$('lm'))$('lm').value=c.msg||'';
   if(document.activeElement!==$('homeC'))$('homeC').value=c.homeCountry||'';
 
   // flags
@@ -211,13 +279,13 @@ function draw(){bpUI();const c=D.cfg;
   const secCount = curSus.length + (D.failTotal||0);
   [$('navsec-bdg'),$('navsec-bdg2')].forEach(e=>{e.classList.toggle('hide',!secCount);e.textContent=secCount>99?'99+':secCount});
 
-  const badges=v=>(v._foreign?'<span class="badge foreign">🌍 asing</span>':'')+(v._sus?'<span class="badge sus">⚠️ aktivitas tinggi</span>':'');
-  function devIcon(v){return /Android|iPhone|iPad/.test(v.ua||'')?'📱':/Windows|Mac OS|Linux/.test(v.ua||'')?'💻':'📶'}
+  const badges=v=>(v._foreign?'<span class="badge foreign">asing</span>':'')+(v._sus?'<span class="badge sus">aktivitas tinggi</span>':'');
+  function devIcon(v){const n=/Android|iPhone|iPad/.test(v.ua||'')?'phone':/Windows|Mac OS|Linux/.test(v.ua||'')?'monitor':'globe';return '<svg class="i"><use href="#i-'+n+'"/></svg>'}
   function geoMapUrl(g){const d=Math.max(.0015,(g.acc||80)/111320*2.5),a=(g.lon-d).toFixed(5),b=(g.lat-d).toFixed(5),c=(+g.lon+d).toFixed(5),e=(+g.lat+d).toFixed(5);return 'https://www.openstreetmap.org/export/embed.html?bbox='+a+'%2C'+b+'%2C'+c+'%2C'+e+'&layer=mapnik&marker='+g.lat+'%2C'+g.lon}
   function vRow(v){
     const loc=[v.city,v.region,v.country].filter(Boolean).join(', ');
-    const chips=`<span class="vc-chip">🌐 <code>${esc(v.ip)}</code></span>`+(loc?`<span class="vc-chip">📍 ${esc(loc)} <small>perkiraan</small></span>`:'')+(v.geo?`<span class="vc-chip gps">🛰️ GPS akurat ±${v.geo.acc||'?'} m</span>`:'')+(v.room?`<span class="vc-chip">🎬 Room <code>${esc(v.room)}</code></span>`:'');
-    const map=v.geo?`<div class="vc-map"><iframe loading="lazy" title="Peta lokasi perangkat" src="${geoMapUrl(v.geo)}"></iframe></div><div class="vc-geo-detail"><span>📍 ${Number(v.geo.lat).toFixed(5)}, ${Number(v.geo.lon).toFixed(5)}</span><span>🎯 Akurasi GPS ±${Number(v.geo.acc||0).toLocaleString('id-ID')} meter</span><span>🕒 ${new Date(v.geo.t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</span><a href="https://www.google.com/maps?q=${v.geo.lat},${v.geo.lon}&z=18" target="_blank" rel="noopener">Buka Google Maps ↗</a><a href="https://www.openstreetmap.org/?mlat=${v.geo.lat}&mlon=${v.geo.lon}#map=18/${v.geo.lat}/${v.geo.lon}" target="_blank" rel="noopener">Peta detail ↗</a></div>`:'';
+    const chips=`<span class="vc-chip"><code>${esc(v.ip)}</code></span>`+(loc?`<span class="vc-chip">${esc(loc)} <small>perkiraan</small></span>`:'')+(v.geo?`<span class="vc-chip gps">GPS akurat ±${v.geo.acc||'?'} m</span>`:'')+(v.room?`<span class="vc-chip">Room <code>${esc(v.room)}</code></span>`:'');
+    const map=v.geo?`<div class="vc-map"><iframe loading="lazy" title="Peta lokasi perangkat" src="${geoMapUrl(v.geo)}"></iframe></div><div class="vc-geo-detail"><span>${Number(v.geo.lat).toFixed(5)}, ${Number(v.geo.lon).toFixed(5)}</span><span>Akurasi GPS ±${Number(v.geo.acc||0).toLocaleString('id-ID')} meter</span><span>${new Date(v.geo.t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</span><a href="https://www.google.com/maps?q=${v.geo.lat},${v.geo.lon}&z=18" target="_blank" rel="noopener">Buka Google Maps ↗</a><a href="https://www.openstreetmap.org/?mlat=${v.geo.lat}&mlon=${v.geo.lon}#map=18/${v.geo.lat}/${v.geo.lon}" target="_blank" rel="noopener">Peta detail ↗</a></div>`:'';
     return `<div class="vcard"><div class="vc-ico">${devIcon(v)}<span class="dot ${v.online?'on':''}"></span></div><div class="vc-body"><div class="vc-top"><b class="vc-name">${esc(v.name||'(belum ada nama)')}</b><span class="m">• ${ago(v.last)} • ${v.hits}x</span>${badges(v)}</div><div class="vc-chips">${chips}</div>${map}<div class="vc-meta">${esc(dev(v))} • ${esc(v.pf)} • layar ${esc(v.scr)} • CPU ${v.cpu} • RAM ${v.mem||'?'}GB • ${esc(v.net||'-')} • ${esc(v.lang)} • ${esc(v.tz)}${v.pwa?' • PWA':''}</div><div class="vc-btns"><button class="r" onclick="ban('ip','${esc(v.ip)}')">Blokir IP</button> <button class="r" onclick="ban('vid','${esc(v.vid)}')">Blokir perangkat</button></div></div></div>`;
   }
 
@@ -227,15 +295,15 @@ function draw(){bpUI();const c=D.cfg;
 
   $('t-r-list').innerHTML=(D.rooms.map(r=>{const cl=(c.closed||[]).includes(r.code);return `<div class="it"><b>${esc(r.title)}</b> <code>${esc(r.code)}</code><br>Host: ${esc(r.host||'?')} • ${r.n} orang • dibuat ${ago(r.created)}<br>IP host <code>${esc(r.ip)}</code> ${esc([r.city,r.country].filter(Boolean).join(', '))}<br>${r.code==='PRIVAT'?'':cl?`<button class="g" onclick="A({action:'openRoom',code:'${esc(r.code)}'})">Buka lagi</button>`:`<button class="r" onclick="confirm('Tutup room ${esc(r.code)}?')&&A({action:'closeRoom',code:'${esc(r.code)}'})">Tutup room</button>`}</div>`}).join('')||'<span class="m">Tidak ada room aktif</span>')+((c.closed||[]).length?'<h2 style="margin-top:14px">Room ditutup</h2>'+c.closed.map(x=>`<div class="it"><code>${esc(x)}</code> <button class="g" onclick="A({action:'openRoom',code:'${esc(x)}'})">Buka lagi</button></div>`).join(''):'');
 
-  const T={visit:'👤 Pengunjung baru',room_create:'🎧 Room dibuat',room_join:'➡️ Masuk room'};
+  const T={visit:'Pengunjung baru',room_create:'Room dibuat',room_join:'Masuk room'};
   $('t-l-list').innerHTML=(D.log.map(l=>`<div class="it">${T[l.type]||esc(l.type)} <b>${esc(l.name||'')}</b> ${l.room?'<code>'+esc(l.room)+'</code>':''}<br><span class="m">${ago(l.t)} • ${esc(l.ip)} ${esc(l.city||'')}</span></div>`).join('')||'<span class="m">Kosong</span>');
 
-  $('susList').innerHTML=curSus.length?curSus.map(v=>`<div class="it"><b>${esc(v.name||v.ip)}</b> ${badges(v)}<br>IP <code>${esc(v.ip)}</code> ${esc([v.city,v.country].filter(Boolean).join(', '))} • ${v.hits}x kunjungan<br><button class="r" onclick="ban('ip','${esc(v.ip)}')">Blokir IP</button></div>`).join(''):'<span class="m">Tidak ada yang mencurigakan saat ini 👍</span>';
+  $('susList').innerHTML=curSus.length?curSus.map(v=>`<div class="it"><b>${esc(v.name||v.ip)}</b> ${badges(v)}<br>IP <code>${esc(v.ip)}</code> ${esc([v.city,v.country].filter(Boolean).join(', '))} • ${v.hits}x kunjungan<br><button class="r" onclick="ban('ip','${esc(v.ip)}')">Blokir IP</button></div>`).join(''):'<span class="m">Tidak ada yang mencurigakan saat ini </span>';
   $('banAllBtn').classList.toggle('hide',!curSus.some(v=>v._foreign));
 
   const fails=D.fails||[];
   $('faBadge').classList.toggle('hide',!fails.length);$('faBadge').textContent=fails.length;
-  $('failList').innerHTML=fails.length?fails.slice(0,20).map(f=>`<div class="it">IP <code>${esc(f.ip)}</code> mencoba user <b>${esc(f.user||'-')}</b><br><span class="m">${ago(f.t)}</span> <button class="r" onclick="ban('ip','${esc(f.ip)}')">Blokir IP</button></div>`).join(''):'<span class="m">Belum ada percobaan gagal 👍</span>';
+  $('failList').innerHTML=fails.length?fails.slice(0,20).map(f=>`<div class="it">IP <code>${esc(f.ip)}</code> mencoba user <b>${esc(f.user||'-')}</b><br><span class="m">${ago(f.t)}</span> <button class="r" onclick="ban('ip','${esc(f.ip)}')">Blokir IP</button></div>`).join(''):'<span class="m">Belum ada percobaan gagal </span>';
 
   $('bl').innerHTML=[...(c.banIps||[]).map(x=>['ip',x]),...(c.banVids||[]).map(x=>['vid',x])].map(([k,x])=>`<div class="it"><code>${esc(k==='ip'?x:'perangkat '+x.slice(0,8))}</code> <button class="g" onclick="A({action:'unban',kind:'${k}',value:'${esc(x)}'})">Buka blokir</button></div>`).join('')||'<span class="m">Tidak ada</span>';
 
@@ -247,7 +315,7 @@ function renderGpsLocations(){
   const all=(D.visitors||[]).filter(v=>v.geo&&Number.isFinite(+v.geo.lat)&&Number.isFinite(+v.geo.lon)&&Math.abs(+v.geo.lat)<=90&&Math.abs(+v.geo.lon)<=180).sort((a,b)=>(+b.geo.t||0)-(+a.geo.t||0));
   const online=all.filter(v=>v.online).length;
   $('gps-overview').innerHTML='<div class="gps-stat"><b>'+all.length+'</b><span>Perangkat punya titik GPS</span></div><div class="gps-stat"><b>'+online+'</b><span>GPS sedang online</span></div><div class="gps-stat"><b>'+((D.visitors||[]).length-all.length)+'</b><span>Belum berbagi GPS</span></div>';
-  if(!all.length){$('t-gps-list').innerHTML='<div class="gps-empty" style="grid-column:1/-1"><div style="font-size:32px;margin-bottom:8px">📍</div><b style="color:#e5e7eb">Belum ada titik GPS yang dibagikan</b><br>Lokasi akan muncul di sini setelah pemain menekan <b>Izinkan lokasi & main</b> dan menyetujui izin lokasi perangkat. Izin lokasi bersifat opsional.</div>';return;}
+  if(!all.length){$('t-gps-list').innerHTML='<div class="gps-empty" style="grid-column:1/-1"><div style="margin-bottom:8px;color:var(--mut)"><svg class="i" style="width:32px;height:32px"><use href="#i-pin"/></svg></div><b style="color:var(--tx)">Belum ada titik GPS yang dibagikan</b><br>Lokasi akan muncul di sini setelah pemain menekan <b>Izinkan lokasi & main</b> dan menyetujui izin lokasi perangkat. Izin lokasi bersifat opsional.</div>';return;}
   $('t-gps-list').innerHTML=all.map(v=>{
     const g=v.geo,lat=+g.lat,lon=+g.lon,acc=Math.round(+g.acc||0),stamp=g.t?new Date(+g.t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'Waktu tidak tersedia';
     const d=Math.max(.0015,(acc||80)/111320*2.5),bbox=[lon-d,lat-d,lon+d,lat+d].map(x=>x.toFixed(6));
@@ -255,7 +323,7 @@ function renderGpsLocations(){
     const google='https://www.google.com/maps?q='+lat+','+lon+'&z=18';
     const osm='https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=18/'+lat+'/'+lon;
     const place=[v.city,v.region,v.country].filter(Boolean).join(', ');
-    return '<article class="gps-card"><div class="gps-card-head"><div><b>'+esc(v.name||'Pengunjung tanpa nama')+'</b><div class="m" style="font-size:11px;margin-top:4px">'+esc(place||'Lokasi administratif tidak tersedia')+'</div></div><span class="gps-live">'+(v.online?'● ONLINE':'○ OFFLINE')+'</span></div><div class="gps-map-large"><iframe loading="lazy" title="Peta GPS '+esc(v.name||'pengunjung')+'" src="'+embed+'" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div><div class="gps-card-info"><div class="gps-coords">⌖ '+lat.toFixed(6)+', '+lon.toFixed(6)+'</div><div class="gps-meta"><span>🎯 Akurasi ±'+acc.toLocaleString('id-ID')+' m</span><span>🕒 '+esc(stamp)+'</span><span>🌐 IP '+esc(v.ip||'-')+'</span><span>📱 '+esc(dev(v))+'</span><span>Aktif '+esc(ago(v.last))+'</span></div><div class="gps-actions"><a href="'+google+'" target="_blank" rel="noopener noreferrer">Google Maps ↗</a><a href="'+osm+'" target="_blank" rel="noopener noreferrer">OpenStreetMap ↗</a><button class="r" onclick="clearGpsFor(&quot;'+esc(v.vid)+'&quot;)">🗑️ Hapus data GPS</button></div></div></article>';
+    return '<article class="gps-card"><div class="gps-card-head"><div><b>'+esc(v.name||'Pengunjung tanpa nama')+'</b><div class="m" style="font-size:11px;margin-top:4px">'+esc(place||'Lokasi administratif tidak tersedia')+'</div></div><span class="gps-live">'+(v.online?'Online':'Offline')+'</span></div><div class="gps-map-large"><iframe loading="lazy" title="Peta GPS '+esc(v.name||'pengunjung')+'" src="'+embed+'" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div><div class="gps-card-info"><div class="gps-coords">⌖ '+lat.toFixed(6)+', '+lon.toFixed(6)+'</div><div class="gps-meta"><span>Akurasi ±'+acc.toLocaleString('id-ID')+' m</span><span>'+esc(stamp)+'</span><span>IP '+esc(v.ip||'-')+'</span><span>'+esc(dev(v))+'</span><span>Aktif '+esc(ago(v.last))+'</span></div><div class="gps-actions"><a href="'+google+'" target="_blank" rel="noopener noreferrer">Google Maps ↗</a><a href="'+osm+'" target="_blank" rel="noopener noreferrer">OpenStreetMap ↗</a><button class="r" onclick="clearGpsFor(&quot;'+esc(v.vid)+'&quot;)">Hapus data GPS</button></div></div></article>';
   }).join('');
 }
 
@@ -267,13 +335,13 @@ function drawCharts(){
   const labels=Object.keys(buckets).reverse(), vals=labels.map(k=>buckets[k]);
   const ctxA=$('chActivity').getContext('2d');
   if(chA)chA.destroy();
-  chA=new Chart(ctxA,{type:'bar',data:{labels:labels.length?labels:['-'],datasets:[{data:vals.length?vals:[0],backgroundColor:'#e11d48cc',borderRadius:6,maxBarThickness:22}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9a9aa5',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#9a9aa5',font:{size:10}},grid:{color:'#ffffff0f'},beginAtZero:true}}}});
+  chA=new Chart(ctxA,{type:'bar',data:{labels:labels.length?labels:['-'],datasets:[{data:vals.length?vals:[0],backgroundColor:'#2f54ebcc',borderRadius:6,maxBarThickness:22}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#667085',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#667085',font:{size:10}},grid:{color:'#eaecf0'},beginAtZero:true}}}});
   const cc={};
   (D.visitors||[]).forEach(v=>{const n=v.country||'?';cc[n]=(cc[n]||0)+1});
   const ce=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const ctxC=$('chCountry').getContext('2d');
   if(chC)chC.destroy();
-  chC=new Chart(ctxC,{type:'bar',data:{labels:ce.map(x=>x[0]),datasets:[{data:ce.map(x=>x[1]),backgroundColor:'#8b5cf6cc',borderRadius:6,maxBarThickness:18}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9a9aa5',font:{size:10}},grid:{color:'#ffffff0f'},beginAtZero:true},y:{ticks:{color:'#e7e7ea',font:{size:11}},grid:{display:false}}}}});
+  chC=new Chart(ctxC,{type:'bar',data:{labels:ce.map(x=>x[0]),datasets:[{data:ce.map(x=>x[1]),backgroundColor:'#12b76acc',borderRadius:6,maxBarThickness:18}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#667085',font:{size:10}},grid:{color:'#eaecf0'},beginAtZero:true},y:{ticks:{color:'#344054',font:{size:11}},grid:{display:false}}}}});
 }
 
 function setTab(t){
