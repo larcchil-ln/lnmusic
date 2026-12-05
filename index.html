@@ -445,7 +445,7 @@
     #vc{position:fixed;z-index:45;background:#07070b;overflow:hidden;transition:all .3s cubic-bezier(.22,1,.36,1)}
     #vc.full{top:0;right:0;bottom:calc(126px + env(safe-area-inset-bottom));left:0}
     @media(min-width:768px){#vc.full{top:84px!important;left:20px!important;right:20px!important;bottom:100px!important;border-radius:24px;border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 70px -20px rgba(0,0,0,.9)}}
-    #vc.mini{right:12px;bottom:142px;width:108px;height:152px;border-radius:22px;border:1.5px solid rgba(244,63,94,.45);box-shadow:0 14px 34px rgba(0,0,0,.75)}
+    #vc.mini{right:12px;bottom:142px;width:108px;height:152px;border-radius:22px;border:0;box-shadow:0 14px 34px rgba(0,0,0,.75)}
     #vc-grid{display:grid;grid-template-columns:1fr;grid-auto-rows:1fr;gap:6px;width:100%;height:100%;transition:all .25s ease;background:#07070b;padding:0}
     #vc-grid[class*="g-"]{padding:8px}
     #vc-grid.g-2{grid-template-columns:repeat(2,1fr)}
@@ -461,11 +461,11 @@
     .vc-name{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:999px;background:rgba(9,9,13,.68);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);font-size:11px;font-weight:700;color:#fff;pointer-events:none;z-index:2}
     #vc-grid[class*="g-"] .vc-name{top:auto;bottom:10px}
     #vc:not(.swapped) #vc-grid{position:relative;z-index:1}
-    #vc:not(.swapped) #vc-self{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));width:29%;max-width:155px;height:25%;border-radius:18px;border:2px solid rgba(244,63,94,.55);background:#18181b;z-index:3;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.65)}
+    #vc:not(.swapped) #vc-self{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));width:29%;max-width:155px;height:25%;border-radius:18px;border:0;background:#18181b;z-index:3;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.65)}
     #vc.multi #vc-self{display:none!important}
     #vc.multi #vc-swap-hint{display:none!important}
     #vc.swapped #vc-self{position:relative;width:100%;height:100%;border-radius:0;border:none;z-index:1;cursor:default}
-    #vc.swapped #vc-grid{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));width:29%;max-width:155px;height:25%;border-radius:18px;border:2px solid rgba(244,63,94,.55);background:#18181b;z-index:3;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.65);overflow:hidden;display:flex}
+    #vc.swapped #vc-grid{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));width:29%;max-width:155px;height:25%;border-radius:18px;border:0;background:#18181b;z-index:3;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.65);overflow:hidden;display:flex}
     #vc.swapped #vc-grid .vc-tile:not(:first-child),#vc.swapped #vc-grid .vc-name{display:none}
     #vc-swap-hint{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;z-index:3;padding:6px 12px;border-radius:999px;background:rgba(12,12,18,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);font-size:11px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}
     #vc.mini #vc-swap-hint,#vc.mini #vc-ctl,#vc.mini #vc-emote-bar,#vc.mini .vc-name{display:none!important}
@@ -521,7 +521,7 @@
     .fxc button.on .fx-ico{background:linear-gradient(135deg,#f43f5e,#8b5cf6);color:#fff}
     .fxu{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:8px 12px;border-radius:14px;background:rgba(244,63,94,.12);border:1px dashed rgba(244,63,94,.4);font-size:11.5px;font-weight:700;color:#fda4af;cursor:pointer;transition:all .15s}
     .fxu:hover{background:rgba(244,63,94,.2)}
-    #vc-self.mir{transform:scaleX(-1)}
+    #vc-self.mir{transform:none!important}
 
     /* Lirik: gaya karaoke */
     .lyr { --lyr-fs: 26px; --lyr-w: 600; --lyr-color: #fff; --lyr-tr: #86efac; --lyr-align: left; overflow-x: hidden; scroll-behavior: auto; text-align: var(--lyr-align); }
@@ -1819,7 +1819,7 @@
         <button type="button" class="vc-sheet-close" onclick="vcClosePanels()" title="Tutup">✕</button>
       </div>
       <div class="fx-tabs">
-        <button type="button" id="fx-tab-e" class="fx-tab on" onclick="vcFxTab('e')"><i data-lucide="smile" class="w-3.5 h-3.5"></i> Wajah</button>
+        <button type="button" id="fx-tab-e" class="fx-tab on" onclick="vcFxTab('e')"><i data-lucide="smile" class="w-3.5 h-3.5"></i> Percantik</button>
         <button type="button" id="fx-tab-b" class="fx-tab" onclick="vcFxTab('b')"><i data-lucide="image" class="w-3.5 h-3.5"></i> Latar</button>
         <button type="button" id="fx-tab-f" class="fx-tab" onclick="vcFxTab('f')"><i data-lucide="palette" class="w-3.5 h-3.5"></i> Filter</button>
         <button type="button" id="fx-tab-c" class="fx-tab" onclick="vcFxTab('c')"><i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i> Kamera</button>
@@ -1832,7 +1832,7 @@
       <div id="fx-pane-f" class="hidden"><div class="fxc" id="fx-f"></div></div>
       <div id="fx-pane-c" class="hidden">
         <div class="fxc">
-          <button id="fx-mir" onclick="fx.mir=!fx.mir;vcMirUI();vcFxUI()"><span class="fx-ico"><i data-lucide="flip-horizontal" class="w-4 h-4"></i></span><span>Cermin Layar</span></button>
+          <button id="fx-mir" style="display:none" onclick="fx.mir=!fx.mir;vcMirUI();vcFxUI()"><span class="fx-ico"><i data-lucide="flip-horizontal" class="w-4 h-4"></i></span><span>Cermin Layar</span></button>
           <button id="fx-flip" onclick="fx.flip=!fx.flip;vcApply();vcFxUI()"><span class="fx-ico"><i data-lucide="repeat-2" class="w-4 h-4"></i></span><span>Balik Kiriman</span></button>
         </div>
       </div>
@@ -5466,7 +5466,7 @@
           gv.srcObject = localStream;
           gv.play().catch(() => {});
         }
-        gv.style.transform = (fx.mir && vcFacing === 'user') ? 'scaleX(-1)' : '';
+        gv.style.transform = '';
       } else if (selfTile) {
         selfTile.remove();
       }
@@ -5491,7 +5491,6 @@
       const AUD = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, sampleRate: 48000, sampleSize: 16, channelCount: 1 };
       const duoCall = vcRemoteCount() <= 1; // berdua: minta kamera sampai 1080p, tanpa batas bitrate rendah
       const VIDS = [
-        { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } },
         { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } },
         { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30, max: 30 } },
         { facingMode: 'user' }
@@ -5602,29 +5601,15 @@
     }
 
 
-    // Efek wajah, latar, filter dengan ikon modern + teks
+    // Percantik (tanpa ML), latar, filter dengan ikon modern + teks
     const FX = {
       none: ['ban', 'Normal'],
-      wide: ['maximize-2', 'Melebar'],
-      chubby: ['smile', 'Chubby'],
-      bigeyes: ['eye', 'Mata Belo'],
-      slim: ['sparkles', 'V-Shape'],
-      alien: ['orbit', 'Alien'],
-      glasses: ['glasses', 'Kacamata'],
-      heart: ['heart', 'Mata Hati'],
-      crown: ['crown', 'Mahkota'],
-      flower: ['flower-2', 'Bunga'],
-      cat: ['cat', 'Kucing'],
-      bear: ['paw-print', 'Beruang'],
-      rabbit: ['rabbit', 'Kelinci'],
-      clown: ['laugh', 'Badut'],
-      blush: ['sun', 'Merona'],
-      halo: ['circle-dot', 'Malaikat'],
-      devil: ['flame', 'Iblis'],
-      kiss: ['heart-handshake', 'Cium'],
-      sparkle: ['wand-2', 'Kilau'],
-      hat: ['graduation-cap', 'Topi'],
-      neon: ['zap', 'Neon Aura']
+      soft: ['sparkles', 'Halus'],
+      smooth: ['droplet', 'Mulus'],
+      bright: ['sun', 'Cerah'],
+      blush: ['heart', 'Merona'],
+      glow: ['wand-2', 'Kilau'],
+      film: ['film', 'Sinema']
     };
     const BGS = {
       none: ['video', 'Asli'],
@@ -5648,10 +5633,10 @@
     };
     const FLTCSS = { none: 'none', warm: 'sepia(.25) saturate(1.3) hue-rotate(-10deg)', cool: 'saturate(1.1) hue-rotate(15deg) brightness(1.05)', bw: 'grayscale(1) contrast(1.1)', vintage: 'sepia(.55) contrast(.95) brightness(1.05)', glow: 'brightness(1.12) contrast(1.05) saturate(1.15)' };
     const BGG = { sunset: ['#ff7e5f', '#feb47b', '#6a3093'], galaxy: ['#0f0c29', '#302b63', '#24243e'], ocean: ['#2193b0', '#6dd5ed', '#b2fefa'], pastel: ['#ffd1ff', '#fad0c4', '#a1c4fd'], sakura: ['#ffdde1', '#ee9ca7', '#ffd1dc'], night: ['#0f2027', '#203a43', '#2c5364'], mint: ['#a8edea', '#fed6e3', '#d4fc79'] };
-    let fx = { e: 'none', b: 'none', f: 'none', mir: true, flip: false, img: null }, vcRaw = null, vcPipe = null, vcML = {}, vcFacing = 'user';
+    let fx = { e: 'soft', b: 'none', f: 'none', mir: false, flip: false, img: null } /*ln-vcbeauty*/, vcRaw = null, vcPipe = null, vcML = {}, vcFacing = 'user';
     // Pratinjau cermin hanya untuk kamera depan; kamera belakang tampil apa adanya
     const vcMirUI = () => {
-      const on = fx.mir && vcFacing === 'user';
+      const on = false; // tidak pernah dicermin: tampilan kita sama persis dengan yang diterima lawan
       document.getElementById('vc-self')?.classList.toggle('mir', on);
       const gv = document.getElementById('vc-self-grid');
       if (gv) gv.style.transform = on ? 'scaleX(-1)' : '';
@@ -5712,14 +5697,13 @@
       const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', M = 'https://storage.googleapis.com/mediapipe-models/';
       if (!vcML.M) { vcML.M = await import(V + '/+esm'); vcML.fs = await vcML.M.FilesetResolver.forVisionTasks(V + '/wasm'); }
       const mk = async (C, path, o) => { try { return await C.createFromOptions(vcML.fs, { baseOptions: { modelAssetPath: M + path, delegate: 'GPU' }, runningMode: 'VIDEO', ...o }); } catch (e) { return await C.createFromOptions(vcML.fs, { baseOptions: { modelAssetPath: M + path, delegate: 'CPU' }, runningMode: 'VIDEO', ...o }); } };
-      if (face && !vcML.face) vcML.face = await mk(vcML.M.FaceLandmarker, 'face_landmarker/face_landmarker/float16/1/face_landmarker.task', { numFaces: 1 });
       if (seg && !vcML.seg) vcML.seg = await mk(vcML.M.ImageSegmenter, 'image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false });
     }
     async function vcSet(k, v) {
       fx[k] = v; vcFxUI();
-      if ((k === 'e' || k === 'b') && v !== 'none' && v !== 'custom' && !(k === 'b' && v === 'blur' && vcML.seg) ) {
-        if (!vcML[k === 'e' ? 'face' : 'seg']) showToast('Memuat efek, tunggu sebentar');
-        try { await vcLoadML(k === 'e', k === 'b'); } catch (e) { fx[k] = 'none'; vcFxUI(); showToast('Efek gagal dimuat, cek koneksi internet'); return; }
+      if (k === 'b' && v !== 'none' && v !== 'custom' && !vcML.seg) {
+        showToast('Memuat latar, tunggu sebentar');
+        try { await vcLoadML(false, true); } catch (e) { fx[k] = 'none'; vcFxUI(); showToast('Efek gagal dimuat, cek koneksi internet'); return; }
       }
       if (k === 'b' && v === 'custom' && !vcML.seg) { try { await vcLoadML(false, true); } catch (e) { fx.b = 'none'; showToast('Latar gagal dimuat'); } }
       if (k === 'b' && vcPipe) vcBgBuild();
@@ -5745,6 +5729,7 @@
       P.s = s; P.ema = 0; P.n = 0;
       [P.cv, P.pc, P.bgc, P.oc].forEach(c => { c.width = W; c.height = H; });
       P.sm.width = Math.max(64, Math.round(W / 6)); P.sm.height = Math.max(36, Math.round(H / 6));
+      P.sm2.width = Math.max(80, Math.round(W / 4)); P.sm2.height = Math.max(45, Math.round(H / 4)); P.vg = null;
       vcBgBuild();
     }
     async function vcPipeStart() {
@@ -5756,11 +5741,11 @@
       try { await v.play(); } catch (e) {}
       if (!v.videoWidth) { await new Promise(res => { const to = setTimeout(res, 600); v.onloadedmetadata = () => { clearTimeout(to); res(); }; }); }
       const st = rt.getSettings ? rt.getSettings() : {};
-      const vw = v.videoWidth || st.width || 1280, vh = v.videoHeight || st.height || 720, k = Math.min(1, 1280 / Math.max(vw, vh));
+      const vw = v.videoWidth || st.width || 1280, vh = v.videoHeight || st.height || 720, k = Math.min(1, 960 / Math.max(vw, vh)), hi = (navigator.hardwareConcurrency || 4) >= 8 && (navigator.deviceMemory || 4) >= 6;
       const mk = () => document.createElement('canvas'), cv = mk(), oc = mk();
-      const P = { v, cv, oc, ctx: cv.getContext('2d'), octx: oc.getContext('2d'), pc: mk(), mc: mk(), bgc: mk(), sm: mk(), rt, bw: Math.round(vw * k), bh: Math.round(vh * k), mlT: 0, mlMs: 12, ema: 0, n: 0, fast: 0, s: 1 };
-      vcPipe = P; vcPipeSize(P, 1);
-      P.track = oc.captureStream(30).getVideoTracks()[0];
+      const P = { v, cv, oc, ctx: cv.getContext('2d'), octx: oc.getContext('2d'), pc: mk(), mc: mk(), bgc: mk(), sm: mk(), sm2: mk(), hi, mlN: 0, rt, bw: Math.round(vw * k), bh: Math.round(vh * k), mlT: 0, mlMs: 12, ema: 0, n: 0, fast: 0, s: 1 };
+      vcPipe = P; vcPipeSize(P, hi ? 1 : .75);
+      P.track = oc.captureStream(hi ? 30 : 24).getVideoTracks()[0];
       vcSetTrack(P.track);
       P.last = 0;
       const tick = () => { P.last = performance.now(); vcFrame(); };
@@ -5799,239 +5784,66 @@
       ms.forEach(x => x.close && x.close());
       return mc;
     }
-    function vcSmooth(P) {
-      const r = P.lmRaw; if (!r) { P.lm = null; return null; }
-      if (!P.lm || P.lm.length !== r.length) P.lm = r.map(p => ({ x: p.x, y: p.y }));
-      else for (let i = 0; i < r.length; i++) { const a = P.lm[i], b = r[i]; a.x += (b.x - a.x) * .6; a.y += (b.y - a.y) * .6; }
-      return P.lm;
-    }
+    // Efek "Percantik": tanpa ML & tanpa WebGL (ringan untuk HP menengah). s=haluskan, g=kilau, t=warna, v=vignet, f=filter CSS
+    const FXE = {
+      none: {},
+      soft: { s: .24, f: 'brightness(1.04) saturate(1.05)' },
+      smooth: { s: .42, f: 'brightness(1.06) contrast(.97)' },
+      bright: { f: 'brightness(1.12) contrast(1.02) saturate(1.1)' },
+      blush: { s: .22, t: 'rgba(255,120,150,.09)', f: 'saturate(1.1)' },
+      glow: { g: .32, f: 'brightness(1.03)' },
+      film: { s: .1, v: .45, f: 'contrast(1.06) saturate(.95)' }
+    };
     function vcFrame() {
       const P = vcPipe; if (!P || P.busy || P.v.readyState < 2) return; P.busy = true;
       const t0 = performance.now(); let mlCost = 0;
       try {
-        const { v, cv, ctx, pc, oc, octx } = P, W = cv.width, H = cv.height, css = FLTCSS[fx.f] || 'none';
-        const needSeg = fx.b !== 'none' && !!vcML.seg, needFace = fx.e !== 'none' && !!vcML.face;
+        const { v, cv, ctx, pc, oc, octx } = P, W = cv.width, H = cv.height, E = FXE[fx.e] || FXE.none;
+        const css = [FLTCSS[fx.f], E.f].filter(x => x && x !== 'none').join(' ') || 'none', q = P.hi ? 'high' : 'low';
+        const needSeg = fx.b !== 'none' && !!vcML.seg;
         if (!needSeg) P.hasMask = false;
-        if (!needFace) P.lmRaw = null;
-        // Model ML hanya jalan sejauh anggaran waktu mengizinkan; hasilnya dipakai ulang di frame berikutnya
-        if ((needSeg || needFace) && t0 - P.mlT >= P.mlMs * 1.2) {
+        // Segmentasi latar paling sering ~14x/detik (maks ~30% waktu CPU); hasilnya dipakai ulang di frame berikutnya
+        if (needSeg && t0 - P.mlT >= Math.max(70, P.mlMs * 3)) {
           const a = performance.now();
-          if (needSeg) { try { vcMask(P, vcML.seg.segmentForVideo(v, a)); P.hasMask = true; } catch (e) {} }
-          if (needFace) { try { const r = vcML.face.detectForVideo(v, performance.now()); P.lmRaw = (r && r.faceLandmarks && r.faceLandmarks[0]) || null; } catch (e) {} }
+          try { vcMask(P, vcML.seg.segmentForVideo(v, a)); P.hasMask = true; } catch (e) {}
           P.mlT = performance.now(); mlCost = P.mlT - a; P.mlMs = P.mlMs * .8 + mlCost * .2;
+          // HP terlalu lambat untuk segmentasi: matikan latar otomatis daripada membuat video patah-patah
+          if (++P.mlN > 12 && P.mlMs > 60) { P.mlN = 0; setTimeout(() => { if (fx.b !== 'none') { fx.b = 'none'; vcFxUI(); vcApply(); showToast('Latar dimatikan otomatis karena HP terasa berat'); } }, 0); }
         }
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = q;
         if (needSeg && P.hasMask) {
           const px = pc.getContext('2d'); px.globalCompositeOperation = 'source-over'; px.clearRect(0, 0, W, H);
-          px.imageSmoothingEnabled = true; px.imageSmoothingQuality = 'high';
+          px.imageSmoothingEnabled = true; px.imageSmoothingQuality = q;
           px.filter = css; px.drawImage(v, 0, 0, W, H); px.filter = 'none';
           px.globalCompositeOperation = 'destination-in'; px.drawImage(P.mc, 0, 0, W, H); px.globalCompositeOperation = 'source-over';
           if (fx.b === 'blur') {
-            // blur murah: perkecil dulu (blur kecil), lalu perbesar halus; jauh lebih ringan dari blur 14px di 720p
             const sx = P.sm.getContext('2d'); sx.filter = 'blur(2px)'; sx.drawImage(v, 0, 0, P.sm.width, P.sm.height); sx.filter = 'none';
             ctx.filter = css; ctx.drawImage(P.sm, 0, 0, W, H); ctx.filter = 'none';
           } else ctx.drawImage(P.bgc, 0, 0);
           ctx.drawImage(pc, 0, 0);
         } else { ctx.filter = css; ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none'; }
-        if (fx.e !== 'none') {
-          const lm = vcSmooth(P);
-          if (lm) vcFace(ctx, lm, W, H);
-          else if (['wide', 'chubby', 'bigeyes', 'slim', 'alien'].includes(fx.e)) vcWarp(ctx, W, H, W * 0.5, H * 0.48, W * 0.28, H * 0.34, fx.e, null);
+        // Percantik: salinan kecil yang dibesarkan = blur murah, dicampur di atas gambar
+        if (E.s || E.g) {
+          const s2 = P.sm2.getContext('2d'); s2.drawImage(v, 0, 0, P.sm2.width, P.sm2.height);
+          if (E.s) { ctx.globalAlpha = E.s; ctx.drawImage(P.sm2, 0, 0, W, H); ctx.globalAlpha = 1; }
+          if (E.g) { ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = E.g; ctx.drawImage(P.sm2, 0, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+        }
+        if (E.t) { ctx.fillStyle = E.t; ctx.fillRect(0, 0, W, H); }
+        if (E.v) {
+          if (!P.vg || P.vgW !== W || P.vgH !== H) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .56); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); P.vg = g; P.vgW = W; P.vgH = H; }
+          ctx.globalAlpha = E.v; ctx.fillStyle = P.vg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
         }
         // Mirror: cukup satu salinan terbalik ke kanvas keluaran
         if (fx.flip) { octx.setTransform(-1, 0, 0, 1, W, 0); octx.drawImage(cv, 0, 0); octx.setTransform(1, 0, 0, 1, 0, 0); }
         else octx.drawImage(cv, 0, 0);
-        // Beban render (tanpa ML) tinggi terus -> turunkan resolusi proses; ringan terus -> naikkan lagi
+        // Beban render tinggi terus -> turunkan resolusi proses; ringan terus -> naikkan lagi
         const dt = performance.now() - t0 - mlCost; P.ema = P.ema ? P.ema * .9 + dt * .1 : dt;
         if (++P.n % 30 === 0) {
-          if (P.ema > 22 && P.s > .5) vcPipeSize(P, Math.max(.5, P.s - .25));
-          else if (P.ema < 7 && P.s < 1 && ++P.fast > 6) { P.fast = 0; vcPipeSize(P, Math.min(1, P.s + .25)); }
+          if (P.ema > 20 && P.s > .5) vcPipeSize(P, Math.max(.5, P.s - .125));
+          else if (P.ema < 6 && P.s < 1 && ++P.fast > 8) { P.fast = 0; vcPipeSize(P, Math.min(1, P.s + .125)); }
         }
       } catch (e) {}
       P.busy = false;
-    }
-    function vcFace(c, lm, W, H) {
-      const pt = i => ({ x: lm[i].x * W, y: lm[i].y * H }), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-      const L = pt(234), R = pt(454), top = pt(10), chin = pt(152), nose = pt(1), e1 = pt(33), e2 = pt(263), mo = mid(pt(13), pt(14));
-      const fw = Math.hypot(R.x - L.x, R.y - L.y), ang = Math.atan2(R.y - L.y, R.x - L.x), dx = Math.cos(ang), dy = Math.sin(ang);
-      let ux = top.x - chin.x, uy = top.y - chin.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
-      const up = (p, k) => ({ x: p.x + ux * fw * k, y: p.y + uy * fw * k }), side = (p, k) => ({ x: p.x + dx * fw * k, y: p.y + dy * fw * k });
-      const em = (ch, p, s) => { c.save(); c.translate(p.x, p.y); c.rotate(ang); c.font = s + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 0, 0); c.restore(); };
-      const tri = (a, b, d, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.closePath(); c.fill(); };
-      const ell = (p, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(p.x, p.y, rx, ry, ang, 0, 7); c.fill(); };
-      const e = fx.e;
-      if (e === 'glasses') em('🕶️', mid(e1, e2), fw * 1.05);
-      else if (e === 'heart') { em('💖', e1, fw * .3); em('💖', e2, fw * .3); }
-      else if (e === 'crown') em('👑', up(top, .18), fw * .9);
-      else if (e === 'hat') em('🎩', up(top, .3), fw * 1.1);
-      else if (e === 'flower') [-1, 0, 1].forEach(k => em(['🌸', '🌼', '🌸'][k + 1], up(side(top, k * .3), .06), fw * .3));
-      else if (e === 'kiss') em('💋', mo, fw * .22);
-      else if (e === 'clown') { em('🔴', nose, fw * .22); [pt(50), pt(280)].forEach(p => { c.fillStyle = 'rgba(255,90,120,.35)'; c.beginPath(); c.arc(p.x, p.y, fw * .1, 0, 7); c.fill(); }); }
-      else if (e === 'blush') [pt(50), pt(280)].forEach(p => { const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, fw * .16); g.addColorStop(0, 'rgba(255,90,130,.55)'); g.addColorStop(1, 'rgba(255,90,130,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, fw * .16, 0, 7); c.fill(); });
-      else if (e === 'sparkle') { em('✨', pt(50), fw * .22); em('✨', pt(280), fw * .22); em('✨', up(top, .3), fw * .25); }
-      else if (e === 'halo') { c.save(); const p = up(top, .35); c.strokeStyle = '#ffd54a'; c.lineWidth = fw * .04; c.shadowColor = '#ffd54a'; c.shadowBlur = 14; c.beginPath(); c.ellipse(p.x, p.y, fw * .3, fw * .08, ang, 0, 7); c.stroke(); c.restore(); }
-      else if (e === 'cat' || e === 'devil') {
-        const col = e === 'cat' ? '#3b3b4f' : '#e5484d', s = fw * .3;
-        [-1, 1].forEach(k => { const b = up(side(top, k * .3), .0); tri(side(b, -.14 * k + 0), side(b, .14 * k), up(side(b, k * .02), .34), col); if (e === 'cat') tri(side(b, -.07 * k), side(b, .07 * k), up(side(b, k * .02), .22), '#ffb3c6'); });
-        if (e === 'cat') { tri({ x: nose.x - fw * .04 * dx, y: nose.y - fw * .04 * dy }, { x: nose.x + fw * .04 * dx, y: nose.y + fw * .04 * dy }, { x: nose.x + fw * .035 * ux * -1, y: nose.y + fw * .035 * uy * -1 }, '#ff7a9c'); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; [-1, 1].forEach(k => [-.05, .02, .09].forEach(o => { const a = side(nose, k * .16), b = side(up(nose, -o), k * .5); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); })); }
-      } else if (e === 'bear') { [-1, 1].forEach(k => { const p = up(side(top, k * .36), -.02); ell(p, fw * .17, fw * .17, '#8d5a3b'); ell(p, fw * .09, fw * .09, '#e8c4a0'); }); ell(nose, fw * .08, fw * .06, '#5b3a29'); }
-      else if (e === 'rabbit') [-1, 1].forEach(k => { const p = up(side(top, k * .2), .42); ell(p, fw * .1, fw * .32, '#fff'); ell(up(side(top, k * .2), .42), fw * .05, fw * .24, '#ffc2d1'); });
-      else if (e === 'neon') {
-        c.save();
-        const fh = Math.hypot(chin.x - top.x, chin.y - top.y);
-        const cx = (L.x + R.x) * 0.5, cy = (top.y + chin.y) * 0.5;
-        c.strokeStyle = '#f43f5e';
-        c.lineWidth = Math.max(3, fw * 0.025);
-        c.shadowColor = '#ec4899';
-        c.shadowBlur = 18;
-        c.beginPath();
-        c.ellipse(cx, cy, fw * 0.62, fh * 0.64, ang, 0, Math.PI * 2);
-        c.stroke();
-        c.strokeStyle = '#8b5cf6';
-        c.shadowColor = '#8b5cf6';
-        c.beginPath();
-        c.ellipse(cx, cy, fw * 0.69, fh * 0.71, ang, 0, Math.PI * 2);
-        c.stroke();
-        c.restore();
-      }
-      else if (['wide', 'chubby', 'bigeyes', 'slim', 'alien'].includes(e)) {
-        const cx = (L.x + R.x) * 0.5;
-        const cy = (top.y + chin.y) * 0.52;
-        const rx = Math.max(55, fw * 0.95);
-        const ry = Math.max(65, Math.hypot(chin.x - top.x, chin.y - top.y) * 0.72);
-        vcWarp(c, W, H, cx, cy, rx, ry, e, { e1, e2, fw, mo, chin });
-      }
-    }
-
-    let vcGL = null;
-    const VC_GL_FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n'
-      + 'varying vec2 uv;uniform sampler2D t;uniform vec2 res,c,r,e1,e2;uniform float er,m;\n'
-      + 'void main(){vec2 w=uv*res;vec2 s=w;\n'
-      + 'if(m>4.5&&m<5.5){vec2 d=w-e1;float d2=dot(d,d);if(d2<er*er){float f=1.-sqrt(d2)/er;s=e1+d*(1.-.42*f*f);}d=w-e2;d2=dot(d,d);if(d2<er*er){float f=1.-sqrt(d2)/er;s=e2+d*(1.-.42*f*f);}}\n'
-      + 'else{vec2 n=(w-c)/r;float r2=dot(n,n);if(r2<1.){float fl=cos(sqrt(r2)*1.5707963);float f2=fl*fl;float sx=1.;float sy=1.;float ny=n.y;\n'
-      + 'if(m<1.5){sx=1.-.58*f2;sy=1.+.16*f2;}\n'
-      + 'else if(m<2.5){float lo=ny>-.1?min(1.,(ny+.1)*1.35):.25;sx=1.-.52*f2*lo;sy=1.-.12*f2*lo;}\n'
-      + 'else if(m<3.5){float lo=ny>-.15?min(1.,(ny+.15)*1.3):.15;sx=1.+.48*f2*lo;sy=1.-.08*f2;}\n'
-      + 'else if(m<4.5){if(ny<.05){sx=1.-.48*f2;sy=1.-.25*f2;}else{sx=1.+.55*f2*min(1.,ny*1.4);sy=1.-.12*f2;}}\n'
-      + 'else{sx=1.-.28*f2;sy=1.-.28*f2;}\n'
-      + 's=c+(w-c)*vec2(sx,sy);}}\n'
-      + 'gl_FragColor=texture2D(t,clamp(s,vec2(.5),res-.5)/res);}';
-    function vcGLInit() {
-      if (vcGL !== null) return vcGL;
-      vcGL = false;
-      try {
-        const cn = document.createElement('canvas'); cn.width = 16; cn.height = 16;
-        const gl = cn.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false });
-        if (!gl) return false;
-        const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-        const pr = gl.createProgram();
-        gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
-        gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, VC_GL_FS)); gl.linkProgram(pr);
-        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
-        gl.useProgram(pr);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-        const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-        [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
-        const U = {}; ['res', 'c', 'r', 'e1', 'e2', 'er', 'm'].forEach(n => { U[n] = gl.getUniformLocation(pr, n); });
-        cn.addEventListener('webglcontextlost', e => { e.preventDefault(); vcGL = null; });
-        vcGL = { cn, gl, U };
-      } catch (e) { vcGL = false; }
-      return vcGL;
-    }
-    function vcGLWarp(c, W, H, cx, cy, rx, ry, mode, pts) {
-      const G = vcGLInit(); if (!G) return false;
-      const M = { wide: 1, chubby: 2, slim: 3, alien: 4, bigeyes: pts ? 5 : 6 }[mode]; if (!M) return false;
-      try {
-        const { cn, gl, U } = G;
-        if (cn.width !== W || cn.height !== H) { cn.width = W; cn.height = H; }
-        gl.viewport(0, 0, W, H);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c.canvas);
-        gl.uniform2f(U.res, W, H); gl.uniform2f(U.c, cx, cy); gl.uniform2f(U.r, rx, ry);
-        gl.uniform2f(U.e1, pts ? pts.e1.x : 0, pts ? pts.e1.y : 0); gl.uniform2f(U.e2, pts ? pts.e2.x : 0, pts ? pts.e2.y : 0);
-        gl.uniform1f(U.er, pts ? Math.max(18, pts.fw * 0.24) : rx * 0.25); gl.uniform1f(U.m, M);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        c.drawImage(cn, 0, 0);
-        return true;
-      } catch (e) { vcGL = false; return false; }
-    }
-    function vcWarp(c, W, H, cx, cy, rx, ry, mode, pts) {
-      cx = Math.round(cx); cy = Math.round(cy);
-      rx = Math.min(Math.floor(W * 0.49), Math.round(rx));
-      ry = Math.min(Math.floor(H * 0.49), Math.round(ry));
-      const x0 = Math.max(0, cx - rx), y0 = Math.max(0, cy - ry);
-      const bw = Math.min(W, cx + rx) - x0, bh = Math.min(H, cy + ry) - y0;
-      if (bw < 20 || bh < 20) return;
-      if (vcGLWarp(c, W, H, cx, cy, rx, ry, mode, pts)) return;
-      const srcImg = c.getImageData(x0, y0, bw, bh);
-      const dstImg = c.createImageData(bw, bh);
-      const sd = srcImg.data, dd = dstImg.data;
-      const eyeR = pts ? Math.max(18, pts.fw * 0.24) : rx * 0.25;
-      const eyeR2 = eyeR * eyeR;
-
-      for (let py = 0; py < bh; py++) {
-        const wy = py + y0;
-        const ny = (wy - cy) / ry;
-        const ny2 = ny * ny;
-        for (let px = 0; px < bw; px++) {
-          const wx = px + x0;
-          const nx = (wx - cx) / rx;
-          const r2 = nx * nx + ny2;
-          let sx = px, sy = py;
-
-          if (mode === 'bigeyes' && pts) {
-            let ux = wx, uy = wy;
-            for (const eye of [pts.e1, pts.e2]) {
-              const dx = wx - eye.x, dy = wy - eye.y;
-              const d2 = dx * dx + dy * dy;
-              if (d2 < eyeR2) {
-                const f = 1 - Math.sqrt(d2) / eyeR;
-                const zoom = 1 - 0.42 * f * f;
-                ux = eye.x + dx * zoom;
-                uy = eye.y + dy * zoom;
-              }
-            }
-            sx = Math.round(ux - x0);
-            sy = Math.round(uy - y0);
-          } else if (r2 < 1) {
-            const dist = Math.sqrt(r2);
-            const fall = Math.cos(dist * Math.PI * 0.5);
-            const fall2 = fall * fall;
-            let scaleX = 1, scaleY = 1;
-            if (mode === 'wide') {
-              scaleX = 1 - 0.58 * fall2;
-              scaleY = 1 + 0.16 * fall2;
-            } else if (mode === 'chubby') {
-              const lower = ny > -0.1 ? Math.min(1, (ny + 0.1) * 1.35) : 0.25;
-              scaleX = 1 - 0.52 * fall2 * lower;
-              scaleY = 1 - 0.12 * fall2 * lower;
-            } else if (mode === 'slim') {
-              const lower = ny > -0.15 ? Math.min(1, (ny + 0.15) * 1.3) : 0.15;
-              scaleX = 1 + 0.48 * fall2 * lower;
-              scaleY = 1 - 0.08 * fall2;
-            } else if (mode === 'alien') {
-              if (ny < 0.05) {
-                scaleX = 1 - 0.48 * fall2;
-                scaleY = 1 - 0.25 * fall2;
-              } else {
-                scaleX = 1 + 0.55 * fall2 * Math.min(1, ny * 1.4);
-                scaleY = 1 - 0.12 * fall2;
-              }
-            } else if (mode === 'bigeyes') {
-              scaleX = 1 - 0.28 * fall2;
-              scaleY = 1 - 0.28 * fall2;
-            }
-            sx = Math.round((nx * scaleX) * rx + cx - x0);
-            sy = Math.round((ny * scaleY) * ry + cy - y0);
-          }
-
-          if (sx < 0) sx = 0; else if (sx >= bw) sx = bw - 1;
-          if (sy < 0) sy = 0; else if (sy >= bh) sy = bh - 1;
-          const di = (py * bw + px) * 4, si = (sy * bw + sx) * 4;
-          dd[di] = sd[si]; dd[di + 1] = sd[si + 1]; dd[di + 2] = sd[si + 2]; dd[di + 3] = sd[si + 3];
-        }
-      }
-      c.putImageData(dstImg, x0, y0);
     }
 
     // Voice Seats
