@@ -162,16 +162,16 @@
   // ---------- gaya ----------
   const css = document.createElement('style');
   css.textContent = `
-  #lw{position:fixed;inset:0;z-index:2147482000;display:none;flex-direction:column;align-items:center;color:#fff;font-family:inherit;overflow:hidden;-webkit-user-select:none;user-select:none;background:linear-gradient(160deg,#101a4d 0,#2a1b6b 55%,#4a1f7a)}
-  #lw,#lw *{box-sizing:border-box}
-  #lw.on{display:flex}#lw button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  #lwl{position:fixed;inset:0;z-index:2147482000;display:none;flex-direction:column;align-items:center;color:#fff;font-family:inherit;overflow:hidden;-webkit-user-select:none;user-select:none;background:linear-gradient(160deg,#101a4d 0,#2a1b6b 55%,#4a1f7a)}
+  #lwl,#lwl *{box-sizing:border-box}
+  #lwl.on{display:flex}#lwl button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .lw-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}.lw-glow.a{width:300px;height:300px;left:-90px;top:8%;background:#2f7bff}.lw-glow.b{width:320px;height:320px;right:-110px;bottom:6%;background:#e5469a}
   .lw-top,.lw-main,.lw-foot{position:relative;z-index:2}
   .lw-top{z-index:30}
   .lw-top{width:min(100%,560px);display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 2px}
   .lw-ib{flex:none;height:38px;min-width:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);backdrop-filter:blur(10px);color:#fff;font-weight:700;font-size:.78rem;transition:transform .15s}
-  #lw .lw-ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;height:38px;min-width:38px;padding:0 14px;white-space:nowrap;line-height:1;box-sizing:border-box}
-  #lw #lw-snd,#lw #lw-mus{width:40px;padding:0}.lw-ig{display:flex;gap:6px;flex:none}.lw-ib svg{display:block;flex:none}
+  #lwl .lw-ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;height:38px;min-width:38px;padding:0 14px;white-space:nowrap;line-height:1;box-sizing:border-box}
+  #lwl #lw-snd,#lwl #lw-mus{width:40px;padding:0}.lw-ig{display:flex;gap:6px;flex:none}.lw-ib svg{display:block;flex:none}
   .lw-ib:active{transform:scale(.92)}
   .lw-logo{flex:1;text-align:center;line-height:1}.lw-logo b{display:block;font-size:1.5rem;font-weight:900;letter-spacing:.08em;background:linear-gradient(90deg,#8ec5ff,#ff8fd0,#ffe27a);-webkit-background-clip:text;background-clip:text;color:transparent}
   .lw-logo small{font-size:.58rem;letter-spacing:.28em;font-weight:700;color:#b8c3f5}
@@ -246,7 +246,7 @@
 
   // ---------- kerangka UI ----------
   const ui = document.createElement('div');
-  ui.id = 'lw';
+  ui.id = 'lwl';   // bukan 'lw': id itu dipakai layar Nonton Bareng (ln-sync-video.js)
   const pc = ci => '<div class="lw-pc off" id="lw-p' + ci + '" data-ci="' + ci + '" style="--c:' + CL[ci].c + ';--l:' + CL[ci].l + ';--d:' + CL[ci].d + '"><div class="lw-nm"><i class="lw-ord"></i><span class="lw-av"></span><div class="t"><b></b><div class="lw-bar"><i></i></div></div><small>0%</small></div>' +
     '<div class="lw-dp"><span class="lw-pn">' + tokSVG(ci) + '</span><span class="lw-dt"><span class="lw-md">' + faceHTML(1) + '</span></span></div></div>';
   ui.innerHTML =
@@ -262,7 +262,7 @@
   const MUS_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>', MUS_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/><path d="M3 3l18 18" stroke="#ff6b8a"/></svg>';
   const SPK_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-linecap="round"/></svg>', SPK_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6" fill="none" stroke-linecap="round"/></svg>';
   const tk = $('lw-tk'), ov = $('lw-ov');
-  const setFace = v => { S.v = v; document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(v); }); };
+  const setFace = v => { S.v = v; document.querySelectorAll('#lwl .lw-md').forEach(m => { m.innerHTML = faceHTML(v); }); };
   // dadu tiap pemain: mini di kartunya; dadu besar di bawah milik kita sendiri
   function faceTo(p, v) {
     p.face = v; const m = document.querySelector('#lw-p' + p.ci + ' .lw-md'); if (m) m.innerHTML = faceHTML(v);
@@ -297,7 +297,7 @@
   }
   function renderFoot() {
     const p = cur(), mine = myTurn(), can = mine && S.stage === 'roll' && !S.busy && !S.q.length;
-    document.querySelectorAll('#lw .lw-dp.can').forEach(d => d.classList.remove('can'));
+    document.querySelectorAll('#lwl .lw-dp.can').forEach(d => d.classList.remove('can'));
     if (can) { const mp = S.players.find(x => x.id === myId()), d = mp && document.querySelector('#lw-p' + mp.ci + ' .lw-dp'); if (d) d.classList.add('can'); }
     let t = '';
     if (inGame() && p) {
@@ -524,7 +524,7 @@
     arr.sort((a, b) => oi(a.id) - oi(b.id) || a.ci - b.ci);   // urutan giliran = hasil kocokan host
     S.players = arr.map(p => ({ id: p.id, n: String(p.n).slice(0, 14), ci: p.ci, bot: !!p.bot, tk: [-1, -1, -1, -1], vis: [-1, -1, -1, -1], six: 0, left: false }));
     S.turn = 0; S.phase = 'play'; S.winner = null; S.msg = 'Urutan main acak: ' + S.players.map(p => p.n).join(' → '); S.stage = 'roll'; S.legal = []; S.startAt = performance.now(); S.idleAt = S.startAt; S.seen = {};
-    setFace(1); document.querySelectorAll('#lw .lw-md').forEach(m => { m.innerHTML = faceHTML(1); }); buildTokens(); render(); if (myTurn()) SFX.turn(); else SFX.pop();
+    setFace(1); document.querySelectorAll('#lwl .lw-md').forEach(m => { m.innerHTML = faceHTML(1); }); buildTokens(); render(); if (myTurn()) SFX.turn(); else SFX.pop();
   }
 
   // ---------- buka / tutup ----------

@@ -254,6 +254,7 @@
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
     updateBubble();
   }
+  function memberCount() { var n = 1; try { n = Object.keys(members || {}).length || 1; } catch (e) {} return n; }
   function roomTitle() {
     var n = $('active-room-code'); return (n && n.textContent) || 'Room';
   }
@@ -285,13 +286,22 @@
   }
   function mkBubble() {
     if (bub) return;
-    bub = el('div', 'position:fixed;z-index:45;display:none;align-items:center;gap:8px;padding:9px 15px 9px 11px;border-radius:999px;background:linear-gradient(135deg,#22d36a,#16a34a);color:#04210f;box-shadow:0 8px 24px rgba(0,0,0,.55);font:700 12.5px system-ui,sans-serif;max-width:210px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab');
+    if (!document.getElementById('ln-bub-css')) {
+      var bst = document.createElement('style'); bst.id = 'ln-bub-css';
+      bst.textContent = '@keyframes lnEq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}#ln-room-bubble .eq i{display:block;width:4px;border-radius:2px;background:#86efac;transform-origin:bottom;animation:lnEq 1s ease-in-out infinite}#ln-room-bubble .eq i:nth-child(2){animation-delay:.2s}#ln-room-bubble .eq i:nth-child(3){animation-delay:.4s}';
+      document.head.appendChild(bst);
+    }
+    bub = el('div', 'position:fixed;z-index:45;display:none;flex-direction:column;align-items:center;gap:7px;width:60px;padding:7px 6px 10px;border-radius:30px;background:linear-gradient(160deg,#14532d,#0a2417 70%);border:1.5px solid rgba(74,222,128,.55);box-shadow:0 10px 28px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);color:#d9fbe5;font:700 13px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab');
     bub.id = 'ln-room-bubble';
-    var bi = el('span', 'display:inline-flex;position:relative;flex-shrink:0'); bi.innerHTML = svg('headphones', 18, 2);
-    bi.appendChild(el('span', 'position:absolute;right:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#4ade80;border:1.5px solid #16a34a'));
+    var bi = el('div', 'width:46px;height:46px;border-radius:50%;border:2px solid rgba(74,222,128,.6);background:radial-gradient(circle at 50% 30%,#1c6b3d,#06140c);display:flex;align-items:center;justify-content:center');
+    bi.innerHTML = '<span class="eq" style="display:flex;align-items:flex-end;gap:3px;height:20px"><i style="height:12px"></i><i style="height:20px"></i><i style="height:8px"></i></span>';
     bub.appendChild(bi);
-    bubLbl = el('span', 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px');
-    bub.appendChild(bubLbl);
+    var bc = el('div', 'display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums');
+    bc.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0z"/></svg>';
+    bubLbl = el('span', '', '1');
+    bc.appendChild(bubLbl);
+    bub.appendChild(bc);
+    setInterval(function () { if (bub && bub.style.display !== 'none') bubLbl.textContent = String(memberCount()); }, 2500);
     document.body.appendChild(bub);
     var sx = 0, sy = 0, ox = 0, oy = 0, drag = false, down = false;
     bub.addEventListener('pointerdown', function (e) {
@@ -324,7 +334,7 @@
   }
   function updateBubble() {
     var show = roomActive() && (isMin() || tabHidden());
-    if (show) { mkBubble(); bubLbl.textContent = roomTitle(); bub.style.display = 'flex'; applyPos(); }
+    if (show) { mkBubble(); bubLbl.textContent = String(memberCount()); bub.title = roomTitle(); bub.style.display = 'flex'; applyPos(); }
     else if (bub) bub.style.display = 'none';
     if (roomActive()) { try { snap = { cr: customRoom }; } catch (e) {} }
     if (ban) {

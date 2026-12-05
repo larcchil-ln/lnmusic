@@ -50,12 +50,14 @@
     if (!u) { if (btn && btn.isConnected) btn.remove(); btn = null; calling = false; return; }
     if (btn && btn.isConnected) { label(); return; }
     var ref = document.querySelector('#room-active-area button[onclick^="copyInviteLink"]');
-    if (!ref || !ref.parentNode) return;
+    var host = ref && ref.parentNode;
+    if (!host) host = document.querySelector('#room-active-area > div:first-child');   // cadangan kalau tata letak header berubah
+    if (!host) return;
     btn = document.createElement('button');
     btn.type = 'button'; btn.id = 'ln-call-btn';
-    btn.style.cssText = 'padding:8px 12px;border-radius:12px;border:0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(22,163,74,.25)';
+    btn.style.cssText = 'height:44px;padding:0 16px;border-radius:999px;border:0;color:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(22,163,74,.25)';
     btn.onclick = onCallClick;
-    ref.parentNode.insertBefore(btn, ref);
+    if (ref) host.insertBefore(btn, ref.nextSibling); else host.appendChild(btn);   // tepat di sebelah "Undang Teman"
     label();
   }
 
@@ -136,7 +138,7 @@
         b.textContent = txt; w.appendChild(b); w.appendChild(document.createTextNode(cap)); row.appendChild(w); return b;
       }
       mk('#dc2626', '✖', 'Tolak').onclick = function () { LP.stopRing().catch(function () {}); hideUI(); };
-      mk('#16a34a', '✔', 'Angkat').onclick = function () { LP.stopRing().catch(function () {}); hideUI(); toast('Tersambung. Ayo ngobrol di room 💚'); };
+      mk('#16a34a', '✔', 'Jawab').onclick = function () { LP.stopRing().catch(function () {}); hideUI(); toast('Tersambung. Ayo ngobrol di room 💚'); };
       [a, t, s, row].forEach(function (x) { ui.appendChild(x); });
       document.body.appendChild(ui);
       uiTimer = setTimeout(hideUI, 45000);
