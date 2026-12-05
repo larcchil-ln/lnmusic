@@ -11,7 +11,8 @@ async function rp(cmds) {
   const x = await fetch(U + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + T }, body: JSON.stringify(cmds) });
   return (await x.json()).map(o => o.result);
 }
-const ip = q => (q.headers['x-real-ip'] || (q.headers['x-forwarded-for'] || '').split(',')[0] || '').trim() || '?';
+// IP klien: pakai header yang diisi Vercel (tidak bisa dipalsukan). Fallback ke x-forwarded-for memakai entri TERAKHIR (ditambahkan proxy), bukan yang pertama (bisa diisi klien).
+const ip = q => String(q.headers['x-real-ip'] || q.headers['x-vercel-forwarded-for'] || (q.headers['x-forwarded-for'] || '').split(',').pop() || '?').trim() || '?';
 const sign = exp => exp + '.' + crypto.createHmac('sha256', SECRET).update(String(exp)).digest('hex');
 function okAdmin(t) {
   if (!SECRET || !t) return false;
