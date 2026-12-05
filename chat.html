@@ -3068,6 +3068,10 @@ var ISPK='<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M1
 var ISPKO='<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg>';
 function lnCall(m,a){var P=native&&lnPlug('LnCall');if(!P||!P[m])return Promise.resolve({});try{return Promise.resolve(P[m](a||{})).catch(function(){return {}})}catch(e){return Promise.resolve({})}}
 function callSvc(){if(!native||!CL)return;CL.svc=1;lnCall('start',{name:CL.peer.name,avatar:CL.peer.av||''})}
+/* "Berdering…" ala WhatsApp: penerima yang aplikasinya aktif mengirim sinyal 'ringing'; kalau tidak ada, penelepon tetap melihat "Memanggil…" */
+function ringCh(id){return new Promise(function(ok){try{var ch=sb.channel('lncallr:'+id,{config:{broadcast:{self:false,ack:false}}}),done=false;ch.on('broadcast',{event:'ringing'},function(){onRinging(id)});var to=setTimeout(function(){if(!done){done=true;ok(ch)}},3000);ch.subscribe(function(s){if(s==='SUBSCRIBED'&&!done){done=true;clearTimeout(to);ok(ch)}})}catch(e){ok(null)}})}
+function onRinging(id){if(CL&&CL.id===id&&CL.dir==='out'&&CL.st==='ring'&&!CL.rg){CL.rg=1;clPaint()}}
+function sendRinging(id){try{var ch=sb.channel('lncallr:'+id,{config:{broadcast:{self:false,ack:false}}});ch.subscribe(function(s){if(s==='SUBSCRIBED'){ch.send({type:'broadcast',event:'ringing',payload:{}});setTimeout(function(){try{sb.removeChannel(ch)}catch(e){}},1500)}})}catch(e){}}
 function toggleSpk(){if(!CL)return;CL.spk=!CL.spk;lnCall('setSpeaker',{on:CL.spk});clPaint()}
 function rid(){return (Date.now().toString(36)+Math.random().toString(36).slice(2,10)).replace(/[^a-z0-9]/g,'')}
 function fmtD(s){s=Math.max(0,s|0);var m=Math.floor(s/60),x=s%60;return (m<10?'0':'')+m+':'+(x<10?'0':'')+x}
@@ -3137,7 +3141,7 @@ function clPaint(){
   if(!CL)return;clBuild();var d=$('cl'),bot=$('clBot'),c=CL;
   d.classList.toggle('ring',c.st==='ring');
   var av=$('clAv');av.innerHTML='';setAv(av,c.peer.name,c.peer.av);$('clNm').textContent=c.peer.name;
-  $('clSt').textContent=c.st==='ring'?(c.dir==='in'?'Panggilan suara masuk':'Memanggil…'):c.rc?'Menyambungkan ulang…':c.st==='conn'?'Menyambungkan…':'Panggilan suara';
+  $('clSt').textContent=c.st==='ring'?(c.dir==='in'?'Panggilan suara masuk':(c.rg?'Berdering…':'Memanggil…')):c.rc?'Menyambungkan ulang…':c.st==='conn'?'Menyambungkan…':'Panggilan suara';
   $('clSub').textContent=c.st==='live'?fmtD((Date.now()-c.t0)/1000):'';
   $('clMiniNm').textContent=c.peer.name;
   $('clMiniSub').textContent=c.st==='live'?fmtD((Date.now()-c.t0)/1000):$('clSt').textContent;
@@ -3261,6 +3265,7 @@ async function startCall(){
   CL={id:id,cid:cid,dir:'out',st:'ring',peer:{name:cur.name,av:cur.av},t0:0,muted:false,pend:[]};
   clPaint();clShow(true);ringOn('out');
   turnWarm();
+  ringCh(id).then(function(rch){if(CL&&CL.id===id)CL.rch=rch;else if(rch){try{sb.removeChannel(rch)}catch(e){}}});   // dengar sinyal 'Berdering…' dari penerima
   var chP=callCh(id);                       // channel sinyal & mikrofon disiapkan bersamaan
   var micP=micFor(id);CL.micP=micP;
   try{await micP}catch(e){rmCh(chP);return endCall('mic')}
@@ -3280,7 +3285,7 @@ function incoming(id,cid,name,auto){
   turnWarm();
   CL.chP=callCh(id).then(function(ch){if(CL&&CL.id===id)CL.ch=ch;else if(ch){try{sb.removeChannel(ch)}catch(e){}}return ch});   // channel sudah siap sebelum tombol Jawab
   try{var P=lnPlug('LnPush');if(P)P.stopRing().catch(function(){})}catch(e){}   // dering pindah ke layar app, hapus notifikasi dering
-  if(auto)acceptCall();else ringOn('in');
+  if(auto)acceptCall();else{ringOn('in');sendRinging(id)}
 }
 async function acceptCall(){
   if(!CL||CL.dir!=='in'||CL.st!=='ring')return;var id=CL.id;
@@ -3298,7 +3303,7 @@ async function acceptCall(){
 }
 function endCall(reason,remote){
   var c=CL;if(!c)return;CL=null;doneCalls[c.id]=1;
-  ringOff();clearTimeout(c.tm);clearTimeout(c.dt);clearInterval(c.ti);clearInterval(c.qi);clearInterval(c.ri);clearInterval(c.oi);try{c.wl&&c.wl.release()}catch(e){}if(c.svc)lnCall('stop');
+  ringOff();clearTimeout(c.tm);clearTimeout(c.dt);clearInterval(c.ti);clearInterval(c.qi);clearInterval(c.ri);clearInterval(c.oi);try{c.wl&&c.wl.release()}catch(e){}if(c.svc)lnCall('stop');try{c.rch&&sb.removeChannel(c.rch)}catch(e){}
   var dur=c.t0?Math.round((Date.now()-c.t0)/1000):0;
   if(!remote){
     if(c.dir==='in'&&reason==='declined'){   // tolak: kirim 'decline' saja (supaya penelepon mencatat 'Panggilan ditolak')
