@@ -3082,7 +3082,7 @@
         myDisplayName = u === 'guest' ? cleanName(guestName) : USERS[u].name;
         currentRoomCode = ROOM_LABEL;
       }
-      usePeerFallback = false; guestIdSalt = ''; lnRestartN = 0; tookOver = false; pendingSelf = null; voiceLocked = false; mutedByAdmin = false;
+      usePeerFallback = false; guestIdSalt = ''; lnRestartN = 0; tookOver = false; pendingSelf = null; voiceLocked = false; mutedByAdmin = false; userMicOff = false; autoMicDenied = false; autoMicTries = 0; autoMicAnnounced = false;
       roomOwnerUid = (u === 'custom' && customRoom && customRoom.ownerUid) || '';
       loadRoster();
       profiles = {}; myProfile = { name: '', bio: '', avatar: '' };
@@ -4117,7 +4117,7 @@
       document.getElementById('sidebar-room-dot').classList.add('hidden');
       setRoomPill('Belum terhubung ke Room', false);
       document.getElementById('fs-context-label').textContent = 'feel your flow';
-      roomOwnerUid = ''; roster = {}; voiceLocked = false; mutedByAdmin = false; tookOver = false; pendingSelf = null; usePeerFallback = false; guestIdSalt = '';
+      roomOwnerUid = ''; roster = {}; voiceLocked = false; mutedByAdmin = false; userMicOff = false; autoMicDenied = false; autoMicTries = 0; autoMicAnnounced = false; tookOver = false; pendingSelf = null; usePeerFallback = false; guestIdSalt = '';
       clearInterval(hbTimer); closeRoomRename();
       try { updateAdminUI(); renderLastRoom(); } catch (e) {}
       showToast(wasCustom ? 'Keluar dari room' : 'Keluar dari akun');
@@ -4932,6 +4932,7 @@
     // 12. VOICE ROOM, SPLASH SCREEN, HITS SHELVES & VIDEO CALL
     // =========================================================================
     let voiceOn = false, voiceMuted = false, localStream = null;
+    let userMicOff = false; // true hanya kalau KAMU sendiri yang mematikan mic lewat tombol
     const voiceCalls = {};
     // ===== Kualitas & ketahanan panggilan =====
     // Video call memakai mesh P2P: tiap orang mengirim video ke SEMUA peserta lain. Karena itu bitrate per
@@ -5143,7 +5144,7 @@
       if (!voiceOn) {
         try { localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
         catch (e) { return showToast('Izin mikrofon ditolak atau tidak tersedia'); }
-        voiceOn = true; voiceMuted = voiceLocked; mutedByAdmin = false;
+        voiceOn = true; voiceMuted = voiceLocked; mutedByAdmin = voiceLocked;
         if (voiceMuted) setMicTracks(false);
         watchLevel(peer.id, localStream);
         new Set([...Object.keys(members), ...connections.map(c => c.peer)]).forEach(id => id !== peer.id && callPeer(id));
@@ -5152,6 +5153,7 @@
         if (voiceMuted && voiceLocked) return showToast('Mic kamu di-mute Admin. Minta Admin membukanya ya 🔇');
         voiceMuted = !voiceMuted; mutedByAdmin = false;
         localStream.getAudioTracks().forEach(t => t.enabled = !voiceMuted);
+        userMicOff = voiceMuted;
       }
       updateVoiceUI(); announceMic();
     }
@@ -5185,6 +5187,37 @@
       const t = !voiceOn ? 'Voice: Mati' : (voiceMuted ? 'Mic Mute' : 'Mic Aktif');
       document.querySelectorAll('.voice-btn').forEach(b => b.textContent = t);
     }
+
+    // ===== Mic otomatis aktif begitu duduk di room =====
+    // Mic hanya tidak aktif kalau dimatikan manual oleh diri sendiri (tombol mic) atau di-mute Admin.
+    let autoMicBusy = false, autoMicDenied = false, autoMicTries = 0, autoMicAnnounced = false;
+    async function autoMic() {
+      if (autoMicBusy || userMicOff || vcOn) return;
+      if (!(isRoomConnected && typeof peer !== 'undefined' && peer && peer.id && peer.open && !peer.destroyed)) return;
+      autoMicBusy = true;
+      try {
+        let tr = localStream ? localStream.getAudioTracks() : [];
+        // mic mati sendiri (HP pindah aplikasi, headset dicabut, dll) -> ambil ulang
+        if (voiceOn && (!tr.length || tr.every(t => t.readyState === 'ended'))) { try { stopVoice(); } catch (e) {} }
+        if (!voiceOn) {
+          if (autoMicDenied) return;
+          await toggleVoice();
+          if (!voiceOn) { autoMicDenied = true; autoMicTries++; }
+          else if (!autoMicAnnounced) { autoMicAnnounced = true; showToast(voiceMuted ? '🔇 Mic kamu di-mute Admin' : '🎙️ Mic otomatis aktif'); }
+        } else if (voiceMuted && !voiceLocked) {
+          // ter-mute bukan karena kamu dan bukan karena Admin -> nyalakan lagi
+          voiceMuted = false; mutedByAdmin = false; setMicTracks(true); updateVoiceUI(); announceMic();
+        } else if (!voiceMuted && tr.some(t => !t.enabled)) {
+          setMicTracks(true);
+        }
+      } catch (e) {} finally { autoMicBusy = false; }
+    }
+    setInterval(autoMic, 2500);
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => {
+      if (autoMicDenied && autoMicTries < 3) { autoMicDenied = false; autoMic(); }
+    }, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoMic(); });
+    try { navigator.mediaDevices?.addEventListener?.('devicechange', () => setTimeout(autoMic, 800)); } catch (e) {}
 
     function enterFullscreen() {
       const el = document.documentElement;
@@ -5471,8 +5504,8 @@
       if (!s) return showToast(denied ? 'Izin kamera atau mikrofon ditolak' : 'Kamera/mikrofon tidak bisa dipakai (mungkin sedang dipakai aplikasi lain)');
       try { s.getVideoTracks().forEach(t => { t.contentHint = 'motion'; }); } catch (e) {}
       if (voiceOn) _stopVoice();
-      vcRaw = s; localStream = new MediaStream([...s.getAudioTracks(), ...s.getVideoTracks()]); voiceOn = true; voiceMuted = false; vcOn = true;
-      if (voiceLocked) { voiceMuted = true; mutedByAdmin = false; setMicTracks(false); try { vcBtn('vc-b-mic', true, 'mic-off', 'mic'); } catch (e) {} }
+      vcRaw = s; localStream = new MediaStream([...s.getAudioTracks(), ...s.getVideoTracks()]); voiceOn = true; voiceMuted = false; vcOn = true; userMicOff = false;
+      if (voiceLocked) { voiceMuted = true; mutedByAdmin = true; setMicTracks(false); try { vcBtn('vc-b-mic', true, 'mic-off', 'mic'); } catch (e) {} }
       const sv = document.getElementById('vc-self'); sv.srcObject = localStream; vcFacing = 'user'; vcMirUI(); vcFxUI(); vcApply();
       watchLevel(peer.id, s);
       const targets = Array.from(new Set([...Object.keys(members), ...connections.map(c => c.peer)])).filter(id => id !== peer.id).slice(0, VC_MAX_USERS - 1);
@@ -5551,7 +5584,7 @@
       });
     }
     function vcMin() { switchTab(vcPrev === 'videocall' ? 'together' : vcPrev); }
-    function vcMic() { if (!localStream) return; if (voiceMuted && voiceLocked) return showToast('Mic kamu di-mute Admin. Minta Admin membukanya ya 🔇'); voiceMuted = !voiceMuted; mutedByAdmin = false; localStream.getAudioTracks().forEach(t => t.enabled = !voiceMuted); vcBtn('vc-b-mic', voiceMuted, 'mic-off', 'mic'); updateVoiceUI(); announceMic(); }
+    function vcMic() { if (!localStream) return; if (voiceMuted && voiceLocked) return showToast('Mic kamu di-mute Admin. Minta Admin membukanya ya 🔇'); voiceMuted = !voiceMuted; mutedByAdmin = false; userMicOff = voiceMuted; localStream.getAudioTracks().forEach(t => t.enabled = !voiceMuted); vcBtn('vc-b-mic', voiceMuted, 'mic-off', 'mic'); updateVoiceUI(); announceMic(); }
     function vcCamT() { if (!localStream) return; const t = localStream.getVideoTracks()[0]; if (!t) return; const on = !t.enabled; t.enabled = on; vcRaw?.getVideoTracks().forEach(x => x.enabled = on); vcBtn('vc-b-cam', !on, 'video-off', 'video'); }
     function vcBtn(id, off, a, b) { const el = document.getElementById(id); el.classList.toggle('off', off); el.innerHTML = '<i data-lucide="' + (off ? a : b) + '"></i>'; lucide.createIcons(); }
     function vcLayout() {
