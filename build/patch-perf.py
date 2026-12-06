@@ -126,6 +126,30 @@ if "ln-perf-css" not in h:
     else:
         print("::warning::patch-perf: </head> tidak ditemukan, CSS blur dilewati")
 
+# ---------------------------------------------------------------- Beranda: cache-dulu (stale-while-revalidate)
+# Sebelumnya hanya ada di APK. Di web, data trending/rak yang cache-nya lewat 10 menit / 6 jam membuat beranda kosong
+# ('Memuat lagu trending...') lalu digambar ulang berkali-kali. Sekarang data lama tampil dulu, data baru menyusul sekali.
+if "/*ln-swr*/" not in h:
+    E = [
+     ("try { const c = JSON.parse(localStorage.getItem('lnmusic_top50v3') || 'null'); if (c && Date.now() - c.t < 10 * 60e3 && c.d.id.length) { top50 = c.d; return renderShelves(); } } catch (e) {}",
+      "let hit = false; /*ln-swr*/ try { const c = JSON.parse(localStorage.getItem('lnmusic_top50v3') || 'null'); if (c && c.d && c.d.id.length && Date.now() - c.t < 3 * 864e5) { top50 = c.d; hit = true; renderShelves(); if (Date.now() - c.t < 10 * 60e3) return; } } catch (e) {}"),
+     ("top50 = { id: a, west: b }; renderShelves();",
+      "if (!a.length && hit) return; top50 = { id: a, west: b }; renderShelves();"),
+     ("try { const c = JSON.parse(localStorage.getItem('lnmusic_shelves3') || 'null'); if (c && Date.now() - c.t < 6 * 3600e3) { shelves = c.d; return renderShelves(); } } catch (e) {}\n      renderShelves();\n      const out = [];",
+      "let hit = false; try { const c = JSON.parse(localStorage.getItem('lnmusic_shelves3') || 'null'); if (c && c.d && c.d.length && Date.now() - c.t < 3 * 864e5) { shelves = c.d; hit = true; renderShelves(); if (Date.now() - c.t < 6 * 3600e3) return; } } catch (e) {}\n      if (!hit) renderShelves();\n      const out = [];"),
+     ("if (tracks.length) { out[idx] = { title, icon, tracks }; shelves = [...out]; renderShelves(); }",
+      "if (tracks.length) { out[idx] = { title, icon, tracks }; if (!hit) { shelves = [...out]; renderShelves(); } }"),
+     ("if (out.filter(Boolean).length) { try { localStorage.setItem('lnmusic_shelves3',",
+      "if (hit && out.filter(Boolean).length) { shelves = [...out]; renderShelves(); }\n      if (out.filter(Boolean).length) { try { localStorage.setItem('lnmusic_shelves3',"),
+    ]
+    miss = [a[:70] for a, b in E if a not in h]
+    if miss:
+        print("::warning::patch-perf: pola cache Beranda tidak cocok, dilewati: %s" % miss)
+    else:
+        for a, b in E:
+            h = h.replace(a, b, 1)
+        index.write_text(h, encoding="utf-8")
+
 if h != index.read_text(encoding="utf-8"):
     index.write_text(h, encoding="utf-8")
 print("patch-perf: index.html %d -> %d byte" % (n0, len(h)))
