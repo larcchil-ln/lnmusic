@@ -1119,7 +1119,7 @@ function addMsg(m){
         else{ob.textContent='Foto sekali lihat';os.textContent='Ketuk untuk membuka';o.onclick=function(){openOnce(m)}}
         d.classList.add('oncb');
         d.appendChild(o);
-      }else{d.classList.add('img');if(!m.body&&!rq)d.classList.add('nc');d.appendChild(pic(m))}
+      }else{d.classList.add('img');if(/^stk-/.test(m.file_name||''))d.classList.add('stk');if(!m.body&&!rq)d.classList.add('nc');d.appendChild(pic(m))}
     }else if(isVn(m)){d.appendChild(vnEl(m))}else if(isVNote(m)){d.classList.add('vnb');if(!rq)d.classList.add('nc');d.appendChild(vnoteEl(m))}else if(isVid(m)){d.classList.add('img');d.appendChild(vidEl(m))}else if(m.kind==='file'){
       d.appendChild(docBub(m));
     }
@@ -3582,13 +3582,70 @@ function onLong(el,fn){
   el.addEventListener('contextmenu',function(e){e.preventDefault()});
 }
 
+
+/* ---------- stiker bawaan (tanpa impor) ---------- */
+var BI=(function(){
+  var K='#3b2a14',S=' stroke="'+K+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+  function svg(x){return '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">'+x+'</svg>'}
+  function dot(x,y,r){return '<circle cx="'+x+'" cy="'+y+'" r="'+(r||6)+'" fill="'+K+'"/>'}
+  function ln(d,f){return '<path d="'+d+'" fill="'+(f||'none')+'"'+S+'/>'}
+  function face(bg,inner){return svg('<circle cx="64" cy="64" r="56" fill="'+bg+'"'+S+'/>'+inner)}
+  function lbl(t,bg,fg,sz){return svg('<rect x="6" y="32" width="116" height="64" rx="24" fill="'+bg+'"'+S+'/><text x="64" y="'+(64+sz*.36)+'" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="'+sz+'" fill="'+fg+'">'+t+'</text>')}
+  var heart='M44 64C28 52 28 38 38 38C43 38 44 42 44 44C44 42 45 38 50 38C60 38 60 52 44 64Z';
+  var tear='<path d="M{x} 66q-7 10 0 14q7-4 0-14z" fill="#4fc3f7"/>';
+  var L=[
+    ['Senang',face('#ffd54f',dot(44,52)+dot(84,52)+ln('M38 76Q64 104 90 76'))],
+    ['Ngakak',face('#ffd54f',ln('M34 56Q44 42 54 56')+ln('M74 56Q84 42 94 56')+ln('M36 72Q64 118 92 72Z','#8b1e1e')+tear.replace('{x}','30')+tear.replace('{x}','98'))],
+    ['Sedih',face('#ffd54f',dot(44,52)+dot(84,52)+ln('M42 94Q64 72 86 94')+tear.replace('{x}','44'))],
+    ['Marah',face('#ff8a65',ln('M30 38L54 50')+ln('M98 38L74 50')+dot(44,58)+dot(84,58)+ln('M44 92Q64 76 84 92'))],
+    ['Kaget',face('#ffd54f','<circle cx="44" cy="52" r="12" fill="#fff"'+S+'/><circle cx="84" cy="52" r="12" fill="#fff"'+S+'/>'+dot(44,52,4)+dot(84,52,4)+'<ellipse cx="64" cy="92" rx="10" ry="14" fill="#8b1e1e"'+S+'/>')],
+    ['Cinta',face('#ffd54f','<path d="'+heart+'" fill="#e53935"/><path d="'+heart+'" fill="#e53935" transform="translate(40 0)"/>'+ln('M38 80Q64 108 90 80'))],
+    ['Keren',face('#ffd54f',ln('M24 46h34v12q0 10-10 10h-14q-10 0-10-10z','#222')+ln('M70 46h34v12q0 10-10 10h-14q-10 0-10-10z','#222')+ln('M58 50h12')+ln('M42 86Q66 100 90 80'))],
+    ['Mikir',face('#ffd54f',dot(44,56)+dot(84,56)+ln('M70 38L98 32')+ln('M48 88h32')+'<text x="104" y="30" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="26" fill="'+K+'">?</text>')],
+    ['Ngantuk',face('#ffd54f',ln('M32 56h22')+ln('M74 56h22')+'<ellipse cx="64" cy="90" rx="8" ry="6" fill="#8b1e1e"'+S+'/><text x="96" y="34" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="24" fill="'+K+'">Z</text>')],
+    ['Malu',face('#ffd54f','<ellipse cx="30" cy="74" rx="10" ry="7" fill="#ff8fab"/><ellipse cx="98" cy="74" rx="10" ry="7" fill="#ff8fab"/>'+ln('M34 54Q44 64 54 54')+ln('M74 54Q84 64 94 54')+ln('M50 86Q64 96 78 86'))],
+    ['Wkwk',lbl('WKWK','#ffd54f',K,30)],
+    ['Oke',lbl('OKE','#81c784',K,38)],
+    ['Siap',lbl('SIAP!','#4fc3f7',K,32)],
+    ['Makasih',lbl('MAKASIH','#f48fb1',K,19)],
+    ['Mantap',lbl('MANTAP','#ffb74d',K,22)],
+    ['Semangat',lbl('SEMANGAT','#ba68c8','#fff',17)]
+  ];
+  return L.map(function(a,i){return{id:'bi'+i,name:a[0],uri:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a[1])}});
+})();
+function biBlob(it){return new Promise(function(ok,no){
+  var im=new Image();
+  im.onload=function(){var c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,0,0,512,512);c.toBlob(function(b){b?ok(b):no()},'image/png')};
+  im.onerror=no;im.src=it.uri;
+})}
+function sendBi(it){biBlob(it).then(function(b){sendSt({id:it.id,blob:b,type:'image/png'})}).catch(function(){toast('Gagal mengirim stiker')})}
+
+/* ---------- paket default dari stickers/default.zip (otomatis, tanpa impor) ---------- */
+async function seedDefault(){
+  try{
+    var r=await fetch('stickers/default.zip',{cache:'no-cache'});
+    if(!r.ok)return;
+    var ct=r.headers.get('content-type')||'';if(/text\/html/i.test(ct))return;
+    var bl=await r.blob();if(!bl.size)return;
+    var ver=bl.size+'-'+(r.headers.get('etag')||r.headers.get('last-modified')||''),k='ln-stk-seed';
+    if(localStorage.getItem(k)===ver)return;
+    var old=(await all('stk')).filter(function(s){return s.pack==='def'});
+    await Promise.all(old.map(function(s){return del('stk',s.id)}));
+    await del('packs','def');
+    var n=await importFile(new File([bl],'default.zip'),'def');
+    if(n)localStorage.setItem(k,ver);
+    if(!emo.hidden&&tab==='st')render();
+  }catch(e){}
+}
+seedDefault();
+
 /* ---------- tampilan daftar stiker ---------- */
 async function render(){
   var packs,list;
   try{packs=await all('packs');list=await all('stk')}catch(e){stg.innerHTML='<div class="stk-e">Penyimpanan stiker tidak tersedia di perangkat ini.</div>';return}
   urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];
   packs.sort(function(a,b){return a.ts-b.ts});
-  if(pack!=='all'&&!packs.some(function(p){return p.id===pack}))pack='all';
+  if(pack!=='all'&&pack!=='bi'&&!packs.some(function(p){return p.id===pack}))pack='all';
   stp.innerHTML='';
   function chip(label,id,p){
     var b=document.createElement('button');b.type='button';b.textContent=label;if(pack===id)b.className='on';
@@ -3596,10 +3653,15 @@ async function render(){
     if(p)onLong(b,function(){if(confirm('Hapus paket "'+p.name+'" beserta isinya?'))delPack(p.id)});
     stp.appendChild(b);
   }
-  chip('Semua','all');packs.forEach(function(p){chip(p.name,p.id,p)});
+  chip('Semua','all');chip('Bawaan','bi');packs.forEach(function(p){chip(p.name,p.id,p)});
   var add=document.createElement('button');add.type='button';add.textContent='+ Impor';add.className='add';add.onclick=pickImport;stp.appendChild(add);
-  list=list.filter(function(s){return pack==='all'||s.pack===pack}).sort(function(a,b){return a.ts-b.ts});
+  list=pack==='bi'?[]:list.filter(function(s){return pack==='all'||s.pack===pack}).sort(function(a,b){return a.ts-b.ts});
   stg.innerHTML='';
+  if(pack==='all'||pack==='bi')BI.forEach(function(it){
+    var b=document.createElement('button'),im=document.createElement('img');
+    im.src=it.uri;im.alt=it.name;b.type='button';b.appendChild(im);b.onclick=function(){sendBi(it)};stg.appendChild(b);
+  });
+  if(!list.length&&(pack==='all'||pack==='bi'))return;
   if(!list.length){stg.innerHTML='<div class="stk-e">Belum ada stiker.<br>Ketuk <b>+ Impor</b> lalu pilih paket stiker WhatsApp (.wastickers / .zip) atau gambar .webp / .png.</div>';return}
   list.forEach(function(s){
     var b=document.createElement('button'),im=document.createElement('img'),u=URL.createObjectURL(s.blob);
@@ -3674,7 +3736,7 @@ async function ensurePack(id,name){
   if(!l.some(function(p){return p.id===id}))await put('packs',{id:id,name:name,ts:Date.now()});
   return id;
 }
-async function importFile(f){
+async function importFile(f,fid){
   var buf=await f.arrayBuffer(),u=new Uint8Array(buf),t=sniff(u),n=0,i=0;
   if(t==='zip'){
     if(typeof DecompressionStream==='undefined')throw new Error('zip-unsupported');
@@ -3683,7 +3745,7 @@ async function importFile(f){
     if(!imgs.length)imgs=en.filter(function(e){return/\.(png|gif)$/i.test(e.name)&&!/tray/i.test(e.name)});
     if(!imgs.length)return 0;
     var nm=(title?new TextDecoder().decode(title.data).trim():'')||f.name.replace(/\.[^.]+$/,'')||'Paket stiker';
-    var pid=await ensurePack('p'+Date.now().toString(36),nm.slice(0,24));
+    var pid=await ensurePack(fid||'p'+Date.now().toString(36),nm.slice(0,24));
     for(i=0;i<imgs.length;i++){
       var ty=sniff(imgs[i].data);if(!ty||ty==='zip')continue;
       n+=await addStk(pid,new Blob([imgs[i].data],{type:ty}),i);
@@ -3956,6 +4018,13 @@ try{var _prev=prev;prev=function(m){return isSt(m)?'Stiker':_prev.apply(this,arg
 .b.stk .pic{width:min(170px,44vw);height:auto;min-height:0;max-height:170px;object-fit:contain;border-radius:0;background:none}
 .b.stk .cap{display:none}
 .b.stk>i{padding:0 4px 2px;opacity:.75}
+/* stiker tanpa bingkai */
+.b.stk .pic{background:transparent!important;min-height:0!important;border-radius:0!important;box-shadow:none!important}
+.b.stk.img.nc>i{position:static;display:flex;justify-content:flex-end;margin:0;padding:0 4px;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:inherit;opacity:.7}
+.b.stk.img.nc .rx{position:static;padding:0 4px}
+.b.stk.img.nc.hr{margin-bottom:0}
+.b.stk.pend,.b.stk.up{opacity:1}
+.b.stk>.upo{background:none;border-radius:0}
 </style>
 </body>
 </html>
