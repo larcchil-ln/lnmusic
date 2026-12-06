@@ -11,7 +11,7 @@ const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' 
 // Jenis pesan ('mt') ikut dikirim ke aplikasi Android supaya ikon status bar-nya menyesuaikan (foto / stiker / video / ...).
 // Kalau trigger database ikut mengirim `kind` + `file_name` (lihat sql/chat-push-sticker.sql), stiker dikenali pasti.
 const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
-const EM = { photo: '🖼️', sticker: '🏷️', video: '🎬', vnote: '🎥', voice: '🎙️', audio: '🎵', file: '📎' };
+const EM = { photo: '˖°📷 ༘', sticker: '˖°🏷️ ༘', video: '🎬', vnote: '🎥', voice: '🎙️', audio: '🎵', file: '📎' };
 const isImg = n => /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(n);
 // -> { mt, text }
 function describe(b) {
