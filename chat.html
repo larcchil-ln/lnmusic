@@ -855,11 +855,21 @@ var llT=0,llW=[];
 /* preview chat terakhir di daftar: server mengirim '📎 nama-file' untuk semua file, jadi jenisnya dikenali dari nama file */
 function lastTxt(b){
   b=b||'';var x=/^📎 (.+)$/.exec(b),y;
+  if(/^🏷\uFE0F?\s*Stiker$/.test(b))return {k:'stk',t:'Stiker'};
+  if(y=/^(📷|🎥|🎤|🎬|🎵|📄)\s*(.*)$/.exec(b)){
+    var z=y[1],r2=y[2],q;
+    if(z==='📷')return {k:'img',t:'Foto'};
+    if(z==='🎬')return {k:'vid',t:'Video'};
+    if(z==='🎥')return {k:'vnote',t:r2||'Catatan video'};
+    if(z==='🎤')return {k:'mic',t:r2||'Pesan suara'};
+    return {k:'file',t:r2||'File'};
+  }
   if(!x){var c=/^📞 (.+)$/.exec(b);return c?{k:'call',t:c[1]}:{k:'',t:b}}
   var n=x[1];
   if(y=/^vnote-(\d+)\./.exec(n))return {k:'vnote',t:'Catatan video '+mmss(+y[1])};
   if(y=/^vn-(\d+)\.(webm|ogg|m4a|mp4|mp3|wav|aac)$/i.exec(n))return {k:'mic',t:'Pesan suara '+mmss(+y[1])};
   if(/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(n))return {k:'vid',t:'Video'};
+  if(/^stk-/.test(n))return {k:'stk',t:'Stiker'};
   if(/\.(jpe?g|png|gif|webp|bmp)$/i.test(n))return {k:'img',t:n};
   return {k:'file',t:n};
 }
@@ -923,7 +933,8 @@ var lastDay='',mm={},rx={},urlc={},reply=null,pm={},rc=null,rb=false,pl={mid:nul
 function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},2600)}
 /* ikon preview (SVG) — menggantikan emoji supaya tampil konsisten & rapi di semua perangkat */
 var PI={
-  img:'<path d="M5.5 4.5h13A2.5 2.5 0 0 1 21 7v10a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17V7a2.5 2.5 0 0 1 2.5-2.5z"/><circle cx="8.8" cy="9.6" r="1.5"/><path d="m3.5 16.5 4.6-4.4 3.6 3.3 2.7-2.5 6.1 5.4"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="4.8"/><circle cx="9" cy="9.4" r="1.7" fill="currentColor" stroke="none"/><path d="m3.6 17.4 4.6-4.7a1.7 1.7 0 0 1 2.4-.1l2.6 2.5 1.9-1.8a1.7 1.7 0 0 1 2.3 0l3 3"/>',
+  stk:'<path d="M20.5 12.2V8A4.5 4.5 0 0 0 16 3.5H8A4.5 4.5 0 0 0 3.5 8v8A4.5 4.5 0 0 0 8 20.5h4.2a4.5 4.5 0 0 0 3.2-1.3l4.8-4.8a4.5 4.5 0 0 0 .3-2.2z"/><path d="M20.3 12.5h-3a3.8 3.8 0 0 0-3.8 3.8v3.2"/><circle cx="9" cy="9.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.6" cy="9.6" r="1.1" fill="currentColor" stroke="none"/><path d="M8.6 13.3c1 1.2 2.2 1.8 3.4 1.8"/>',
   vid:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10.6 4.6-2.7v8.2L16 13.4"/>',
   vnote:'<circle cx="12" cy="12" r="9"/><path d="M10.2 8.8v6.4l5.1-3.2z"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -934,9 +945,9 @@ var PI={
 function pico(k){return '<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">'+(PI[k]||'')+'</svg>'}
 /* tampilkan [ikon] + teks pada elemen (teks lewat textNode, aman dari HTML) */
 function pvRaw(el,k,t){el.textContent='';if(k){var s=document.createElement('span');s.innerHTML=pico(k);el.appendChild(s.firstChild)}el.appendChild(document.createTextNode(t||''))}
-function pk(m){return m.deleted?'del':isVn(m)?'mic':isVNote(m)?'vnote':isVid(m)?'vid':m.kind==='image'?'img':m.kind==='file'?(isImgFile(m)?'img':'file'):(m.body&&RXCALL.test(m.body)?'call':'')}
+function pk(m){return m.deleted?'del':isVn(m)?'mic':isVNote(m)?'vnote':isVid(m)?'vid':m.kind==='image'?(!m.once&&/^stk-/.test(m.file_name||'')?'stk':'img'):m.kind==='file'?(isImgFile(m)?'img':'file'):(m.body&&RXCALL.test(m.body)?'call':'')}
 function prev(m){   // teks polos tanpa emoji (dipakai juga untuk notifikasi)
-  return m.deleted?'Pesan ditarik':isVn(m)?'Pesan suara '+mmss(vnDur(m)):isVNote(m)?'Catatan video '+mmss(vnoteDur(m)):isVid(m)?'Video':m.kind==='image'?'Foto':m.kind==='file'?(m.file_name||'File'):(m.body&&RXCALL.test(m.body)?m.body.replace(/^📞 /,''):m.body)
+  return m.deleted?'Pesan ditarik':isVn(m)?'Pesan suara '+mmss(vnDur(m)):isVNote(m)?'Catatan video '+mmss(vnoteDur(m)):isVid(m)?'Video':m.kind==='image'?(!m.once&&/^stk-/.test(m.file_name||'')?'Stiker':'Foto'):m.kind==='file'?(m.file_name||'File'):(m.body&&RXCALL.test(m.body)?m.body.replace(/^📞 /,''):m.body)
 }
 function pvSet(el,m){pvRaw(el,pk(m),prev(m)||'')}
 function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
@@ -1119,7 +1130,7 @@ function addMsg(m){
         else{ob.textContent='Foto sekali lihat';os.textContent='Ketuk untuk membuka';o.onclick=function(){openOnce(m)}}
         d.classList.add('oncb');
         d.appendChild(o);
-      }else{d.classList.add('img');if(/^stk-/.test(m.file_name||''))d.classList.add('stk');if(!m.body&&!rq)d.classList.add('nc');d.appendChild(pic(m))}
+      }else{d.classList.add('img');if(/^stk-/.test(m.file_name||''))d.classList.add('stk');if((!m.body||/^stk-/.test(m.file_name||''))&&!rq)d.classList.add('nc');d.appendChild(pic(m))}
     }else if(isVn(m)){d.appendChild(vnEl(m))}else if(isVNote(m)){d.classList.add('vnb');if(!rq)d.classList.add('nc');d.appendChild(vnoteEl(m))}else if(isVid(m)){d.classList.add('img');d.appendChild(vidEl(m))}else if(m.kind==='file'){
       d.appendChild(docBub(m));
     }
@@ -3541,11 +3552,24 @@ document.addEventListener('click',function(e){if(!e.target.closest('.search'))$(
 (function(){
 if(window.__lnStk)return;
 window.__lnStk=1;
-var emo=$('emo'),emt=document.createElement('div'),stk=document.createElement('div'),tab='emoji',pack='all',urls=[],dbp=null;
-emt.id='emt';emt.hidden=true;emt.innerHTML='<button type="button" data-t="emoji" class="on">Emoji</button><button type="button" data-t="st">Stiker</button>';
-stk.id='stk';stk.hidden=true;stk.innerHTML='<div class="stp"></div><div class="stg"></div>';
-emo.parentNode.insertBefore(emt,emo);emo.parentNode.insertBefore(stk,emo);
-var stp=stk.querySelector('.stp'),stg=stk.querySelector('.stg');
+var emo=$('emo'),bEm=$('bEm'),TXT=$('txt'),tab=(function(){try{return localStorage.getItem('ln-emo-tab')==='emoji'?'emoji':'st'}catch(e){return'st'}})(),pack='',lastPack=null,urls=[],dbp=null;
+var ICX={
+  smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><circle cx="9" cy="10" r=".6"/><circle cx="15" cy="10" r=".6"/>',
+  kbd:'<rect x="2.5" y="6" width="19" height="12" rx="3.2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  star:'<path d="m12 3.6 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.7-5 2.7 1-5.6-4.1-4 5.6-.8z"/>',
+  starx:'<path d="m12 3.6 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.7-5 2.7 1-5.6-4.1-4 5.6-.8z"/><path d="M4 4l16 16"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  imp:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4.5h6V7"/>',
+  grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
+  send:'<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>'
+};
+function ico(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICX[k]||PI[k]||'')+'</svg>'}
+emo.innerHTML='<div class="ep-top"><div class="ep-seg"><button type="button" data-t="emoji" aria-label="Emoji">'+ico('smile')+'</button><button type="button" data-t="st" aria-label="Stiker">'+ico('stk')+'</button></div><button type="button" class="ep-mg">Kelola</button></div><div class="ep-body"></div><div class="ep-bot"></div>';
+var seg=emo.querySelector('.ep-seg'),mg=emo.querySelector('.ep-mg'),bd=emo.querySelector('.ep-body'),bt=emo.querySelector('.ep-bot');
+bEm.innerHTML=ico('stk');
 
 /* ---------- penyimpanan lokal (IndexedDB): stiker ada di perangkat, bukan di server ---------- */
 function db(){return dbp||(dbp=new Promise(function(ok,no){
@@ -3561,17 +3585,44 @@ function all(s){return dbop(s,'readonly',function(o){return o.getAll()})}
 function put(s,v){return dbop(s,'readwrite',function(o){return o.put(v)})}
 function del(s,id){return dbop(s,'readwrite',function(o){return o.delete(id)})}
 
-/* ---------- tab Emoji / Stiker ---------- */
+/* ---------- favorit & terbaru (disimpan di perangkat) ---------- */
+function mget(){try{var m=JSON.parse(localStorage.getItem('ln-stk-meta')||'{}');return{fav:m.fav||[],rc:m.rc||[]}}catch(e){return{fav:[],rc:[]}}}
+function mset(m){try{localStorage.setItem('ln-stk-meta',JSON.stringify(m))}catch(e){}}
+function isFav(id){return mget().fav.indexOf(id)>-1}
+function toggleFav(id){var m=mget(),i=m.fav.indexOf(id);if(i>-1)m.fav.splice(i,1);else m.fav.unshift(id);mset(m);return i<0}
+function bump(id){var m=mget();m.rc=[id].concat(m.rc.filter(function(x){return x!==id})).slice(0,30);mset(m)}
+function purge(ids){var m=mget();m.fav=m.fav.filter(function(x){return ids.indexOf(x)<0});m.rc=m.rc.filter(function(x){return ids.indexOf(x)<0});mset(m)}
+
+/* ---------- panel emoji / stiker (di bawah kolom ketik, seperti WhatsApp) ---------- */
 function sync(){
-  var open=!emo.hidden;emt.hidden=!open;stk.hidden=!(open&&tab==='st');
-  emo.classList.toggle('stx',tab==='st');
-  if(open&&tab==='st')render();
+  var open=!emo.hidden;
+  bEm.innerHTML=ico(open?'kbd':'stk');bEm.setAttribute('aria-label',open?'Keyboard':'Emoji dan stiker');
+  if(open)paint();
 }
 new MutationObserver(sync).observe(emo,{attributes:true,attributeFilter:['hidden']});
-emt.onclick=function(e){
-  var b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
-  [].forEach.call(emt.children,function(x){x.classList.toggle('on',x===b)});sync();
+bEm.onclick=function(){
+  if(emo.hidden){try{TXT.blur()}catch(e){}emo.hidden=false}
+  else{emo.hidden=true;try{TXT.focus()}catch(e){}}
 };
+TXT.addEventListener('focus',function(){if(!emo.hidden)emo.hidden=true});
+seg.onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
+  try{localStorage.setItem('ln-emo-tab',tab)}catch(x){}
+  paint();
+};
+function paint(){
+  [].forEach.call(seg.children,function(x){x.classList.toggle('on',x.dataset.t===tab)});
+  mg.hidden=bt.hidden=tab!=='st';
+  if(tab==='emoji')paintEmoji();else render();
+}
+function paintEmoji(){
+  bd.className='ep-body ep-em';bd.innerHTML='';lastPack=null;
+  EM.forEach(function(e){
+    var b=document.createElement('button');b.type='button';b.textContent=e;
+    b.onclick=function(){TXT.setRangeText(e,TXT.selectionStart,TXT.selectionEnd,'end');TXT.dispatchEvent(new Event('input',{bubbles:true}))};
+    bd.appendChild(b);
+  });
+}
 
 /* tekan lama */
 function onLong(el,fn){
@@ -3639,51 +3690,246 @@ async function seedDefault(){
 }
 seedDefault();
 
-/* ---------- tampilan daftar stiker ---------- */
+/* ---------- daftar stiker ---------- */
+function tsort(a,b){return a.ts-b.ts}
+function sendAny(s){if(!cur)return;bump(s.id);if(s.uri)sendBi(s);else sendSt(s)}
 async function render(){
   var packs,list;
-  try{packs=await all('packs');list=await all('stk')}catch(e){stg.innerHTML='<div class="stk-e">Penyimpanan stiker tidak tersedia di perangkat ini.</div>';return}
+  try{packs=await all('packs');list=await all('stk')}catch(e){bd.className='ep-body';bd.innerHTML='<div class="stk-e">Penyimpanan stiker tidak tersedia di perangkat ini.</div>';return}
+  if(emo.hidden||tab!=='st')return;
   urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];
-  packs.sort(function(a,b){return a.ts-b.ts});
-  if(pack!=='all'&&pack!=='bi'&&!packs.some(function(p){return p.id===pack}))pack='all';
-  stp.innerHTML='';
-  function chip(label,id,p){
-    var b=document.createElement('button');b.type='button';b.textContent=label;if(pack===id)b.className='on';
-    b.onclick=function(){if(b._lp)return;pack=id;render()};
-    if(p)onLong(b,function(){if(confirm('Hapus paket "'+p.name+'" beserta isinya?'))delPack(p.id)});
-    stp.appendChild(b);
-  }
-  chip('Semua','all');chip('Bawaan','bi');packs.forEach(function(p){chip(p.name,p.id,p)});
-  var add=document.createElement('button');add.type='button';add.textContent='+ Impor';add.className='add';add.onclick=pickImport;stp.appendChild(add);
-  list=pack==='bi'?[]:list.filter(function(s){return pack==='all'||s.pack===pack}).sort(function(a,b){return a.ts-b.ts});
-  stg.innerHTML='';
-  if(pack==='all'||pack==='bi')BI.forEach(function(it){
+  packs.sort(tsort);list.sort(tsort);
+  var byId={},m=mget();
+  list.forEach(function(x){byId[x.id]=x});BI.forEach(function(x){byId[x.id]=x});
+  var rcL=m.rc.filter(function(i){return byId[i]}).map(function(i){return byId[i]});
+  var faL=m.fav.filter(function(i){return byId[i]}).map(function(i){return byId[i]});
+  var valid=pack==='recent'||pack==='fav'||pack==='bi'||packs.some(function(q){return q.id===pack});
+  if(!valid)pack=rcL.length?'recent':packs.some(function(q){return q.id==='def'})?'def':packs.length?packs[0].id:'bi';
+  /* baris paket di bawah */
+  bt.innerHTML='';
+  function chip(id,label){var b=document.createElement('button');b.type='button';b.className='ep-c'+(pack===id?' on':'');b.setAttribute('aria-label',label);b.onclick=function(){pack=id;render()};bt.appendChild(b);return b}
+  chip('recent','Terbaru').innerHTML=ico('clock');
+  chip('fav','Favorit').innerHTML=ico('star');
+  chip('bi','Bawaan').innerHTML='<img src="'+BI[0].uri+'" alt="">';
+  packs.forEach(function(q){
+    var b=chip(q.id,q.name),f=list.filter(function(x){return x.pack===q.id})[0];
+    if(f){var u=URL.createObjectURL(f.blob);urls.push(u);var im=document.createElement('img');im.src=u;im.alt='';b.appendChild(im)}
+    else b.textContent=(q.name||'?').slice(0,1).toUpperCase();
+  });
+  var ad=document.createElement('button');ad.type='button';ad.className='ep-c add';ad.setAttribute('aria-label','Impor stiker');ad.innerHTML=ico('imp');ad.onclick=pickImport;bt.appendChild(ad);
+  var on=bt.querySelector('.on');if(on&&on.scrollIntoView){try{on.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}}
+  /* isi */
+  var items=pack==='recent'?rcL:pack==='fav'?faL:pack==='bi'?BI:list.filter(function(x){return x.pack===pack});
+  var keep=lastPack===pack?bd.scrollTop:0;lastPack=pack;
+  bd.className='ep-body ep-st';bd.innerHTML='';
+  var t=document.createElement('button');t.type='button';t.className='ep-add';t.innerHTML='<span>'+ico('plus')+'</span><b>Buat stiker</b>';t.onclick=openSM;bd.appendChild(t);
+  items.forEach(function(x){
     var b=document.createElement('button'),im=document.createElement('img');
-    im.src=it.uri;im.alt=it.name;b.type='button';b.appendChild(im);b.onclick=function(){sendBi(it)};stg.appendChild(b);
+    if(x.blob){var u=URL.createObjectURL(x.blob);urls.push(u);im.src=u}else im.src=x.uri;
+    im.alt='Stiker';im.loading='lazy';b.type='button';b.appendChild(im);
+    b.onclick=function(){if(b._lp)return;sendAny(x)};
+    onLong(b,function(){openPv(x,{packs:packs,list:list})});
+    bd.appendChild(b);
   });
-  if(!list.length&&(pack==='all'||pack==='bi'))return;
-  if(!list.length){stg.innerHTML='<div class="stk-e">Belum ada stiker.<br>Ketuk <b>+ Impor</b> lalu pilih paket stiker WhatsApp (.wastickers / .zip) atau gambar .webp / .png.</div>';return}
-  list.forEach(function(s){
-    var b=document.createElement('button'),im=document.createElement('img'),u=URL.createObjectURL(s.blob);
-    urls.push(u);im.src=u;im.alt='Stiker';im.loading='lazy';b.type='button';b.appendChild(im);
-    b.onclick=function(){if(b._lp)return;sendSt(s)};
-    onLong(b,function(){if(confirm('Hapus stiker ini?'))del('stk',s.id).then(render)});
-    stg.appendChild(b);
-  });
+  if(!items.length){
+    var e=document.createElement('div');e.className='stk-e';
+    e.textContent=pack==='recent'?'Belum ada stiker terbaru. Stiker yang kamu kirim akan muncul di sini.':pack==='fav'?'Belum ada favorit. Tekan lama sebuah stiker lalu pilih Tambah ke Favorit.':'Paket ini kosong.';
+    bd.appendChild(e);
+  }
+  bd.scrollTop=keep;
 }
 async function delPack(id){
-  var l=await all('stk');
-  await Promise.all(l.filter(function(s){return s.pack===id}).map(function(s){return del('stk',s.id)}));
-  await del('packs',id);pack='all';render();
+  var l=await all('stk'),mine=l.filter(function(x){return x.pack===id});
+  await Promise.all(mine.map(function(x){return del('stk',x.id)}));
+  await del('packs',id);purge(mine.map(function(x){return x.id}));pack='';render();
 }
+mg.onclick=async function(){
+  var packs=[];try{packs=await all('packs')}catch(e){}
+  packs.sort(tsort);
+  var items=[['Buat stiker',openSM,ico('plus')],['Impor stiker',pickImport,ico('imp')]];
+  packs.forEach(function(q){items.push(['Hapus paket "'+q.name+'"',function(){if(confirm('Hapus paket "'+q.name+'" beserta isinya?'))delPack(q.id)},ico('trash'),true])});
+  sheet(items,null,'Kelola stiker');
+};
+
+/* ---------- pratinjau stiker (tekan lama) ---------- */
+var pv=document.createElement('div');pv.id='stv';pv.hidden=true;document.body.appendChild(pv);
+function closePv(){pv.hidden=true;pv.innerHTML='';if(pv._u){URL.revokeObjectURL(pv._u);pv._u=null}}
+pv.onclick=function(e){if(e.target===pv)closePv()};
+function openPv(x,ctx){
+  var bi=!!x.uri,pk=bi?null:ctx.packs.filter(function(q){return q.id===x.pack})[0];
+  var cnt=bi?BI.length:ctx.list.filter(function(y){return y.pack===x.pack}).length;
+  pv.innerHTML='<div class="stv-c"><button type="button" class="stv-x" aria-label="Tutup">'+ico('x')+'</button><div class="stv-i"><img alt="Stiker"></div><div class="stv-t"></div><div class="stv-s"></div><div class="stv-l"></div></div>';
+  var im=pv.querySelector('img');
+  if(x.blob){pv._u=URL.createObjectURL(x.blob);im.src=pv._u}else im.src=x.uri;
+  pv.querySelector('.stv-t').textContent=bi?'Stiker bawaan':(pk?pk.name:'Stiker');
+  pv.querySelector('.stv-s').textContent=cnt+' stiker';
+  pv.querySelector('.stv-x').onclick=closePv;
+  var L=pv.querySelector('.stv-l');
+  function act(k,label,fn,dg){var b=document.createElement('button');b.type='button';b.className='stv-a'+(dg?' dg':'');b.innerHTML=ico(k);b.appendChild(document.createTextNode(label));b.onclick=fn;L.appendChild(b)}
+  if(cur)act('send','Kirim stiker',function(){closePv();sendAny(x)});
+  var fv=isFav(x.id);
+  act(fv?'starx':'star',fv?'Hapus dari Favorit':'Tambah ke Favorit',function(){var on=toggleFav(x.id);closePv();toast(on?'Ditambahkan ke Favorit':'Dihapus dari Favorit');if(pack==='fav')render()});
+  act('grid','Lihat paket stiker',function(){closePv();pack=bi?'bi':x.pack;render()});
+  if(!bi)act('trash','Hapus stiker',function(){if(!confirm('Hapus stiker ini?'))return;closePv();del('stk',x.id).then(function(){purge([x.id]);render()})},true);
+  pv.hidden=false;
+}
+
+/* ---------- pembuat stiker (di dalam browser, tanpa server) ---------- */
+var SM=document.createElement('div');SM.id='stm';SM.hidden=true;
+SM.innerHTML='<div class="stm-h"><button type="button" class="stm-x" aria-label="Tutup">'+ico('x')+'</button><b>Buat stiker</b><button type="button" class="stm-ok">Simpan</button></div>'
++'<div class="stm-st"><canvas width="512" height="512"></canvas><div class="stm-em"><button type="button" class="stm-pick">Pilih foto</button><span>Foto dijadikan stiker, bisa dipotong, diberi teks, dan dihapus latarnya.</span></div></div>'
++'<div class="stm-t">'
++'<div class="stm-r"><span>Bentuk</span><div class="stm-g" data-k="shape"><button type="button" data-v="asli">Asli</button><button type="button" data-v="kotak">Kotak</button><button type="button" data-v="bulat">Bulat</button></div></div>'
++'<div class="stm-r"><span>Zoom</span><input type="range" class="z" min="50" max="400" value="100"></div>'
++'<div class="stm-r"><span>Efek</span><div class="stm-g"><button type="button" class="o on">Garis putih</button><button type="button" class="er">Hapus latar</button><button type="button" class="un" hidden>Urungkan</button></div></div>'
++'<div class="stm-r stm-tl" hidden><span>Toleransi</span><input type="range" class="tol" min="5" max="90" value="35"></div>'
++'<div class="stm-hint" hidden>Ketuk bagian latar yang mau dihapus. Geser dan cubit untuk mengatur foto.</div>'
++'<div class="stm-r"><span>Teks</span><input type="text" class="tx" placeholder="Tambah teks" maxlength="40" autocomplete="off"></div>'
++'<div class="stm-r"><span>Warna</span><div class="stm-sw"></div></div>'
++'<div class="stm-r"><span>Ukuran</span><input type="range" class="ts" min="30" max="160" value="84"></div>'
++'<div class="stm-r"><span>Posisi</span><div class="stm-g" data-k="tp"><button type="button" data-v="a">Atas</button><button type="button" data-v="t">Tengah</button><button type="button" data-v="b">Bawah</button></div></div>'
++'<div class="stm-r"><span></span><div class="stm-g"><button type="button" class="stm-pick">Ganti foto</button></div></div>'
++'</div>';
+document.body.appendChild(SM);
+var smF=document.createElement('input');smF.type='file';smF.accept='image/*';smF.hidden=true;document.body.appendChild(smF);
+var cv=SM.querySelector('canvas'),zr=SM.querySelector('.z'),src=null,undo=[],G={dx:0,dy:0,k:1},fr=0;
+var S={shape:'kotak',zoom:1,ox:0,oy:0,outline:true,erase:false,text:'',tc:0,ts:84,tp:'b',tol:35};
+var SW=[{f:'#ffffff',s:'#111111'},{f:'#111111',s:'#ffffff'},{f:'#ffd54f',s:'#111111'},{f:'#ff5252',s:'#ffffff'},{f:'#4fc3f7',s:'#111111'},{f:'#69f0ae',s:'#111111'}];
+var lay=document.createElement('canvas'),sil=document.createElement('canvas');lay.width=lay.height=sil.width=sil.height=512;
+var swb=SM.querySelector('.stm-sw');
+SW.forEach(function(w,i){var b=document.createElement('button');b.type='button';b.style.background=w.f;b.setAttribute('aria-label','Warna '+(i+1));b.onclick=function(){S.tc=i;uiSync();sched()};swb.appendChild(b)});
+function uiSync(){
+  [].forEach.call(SM.querySelectorAll('.stm-g[data-k]'),function(g){[].forEach.call(g.children,function(b){b.classList.toggle('on',b.dataset.v===S[g.dataset.k])})});
+  [].forEach.call(swb.children,function(b,i){b.classList.toggle('on',i===S.tc)});
+  SM.querySelector('.o').classList.toggle('on',S.outline);
+  SM.querySelector('.er').classList.toggle('on',S.erase);
+  SM.querySelector('.stm-tl').hidden=SM.querySelector('.un').hidden=SM.querySelector('.stm-hint').hidden=!S.erase;
+  SM.querySelector('.un').disabled=!undo.length;
+  zr.value=Math.round(S.zoom*100);
+}
+function layout(){var st=SM.querySelector('.stm-st'),r=st.getBoundingClientRect(),n=Math.max(120,Math.floor(Math.min(r.width,r.height)-16));cv.style.width=cv.style.height=n+'px'}
+function sched(){if(fr)return;fr=requestAnimationFrame(function(){fr=0;draw()})}
+function draw(){
+  var c=cv.getContext('2d');c.clearRect(0,0,512,512);
+  if(!src)return;
+  var ins=S.outline?24:8,B=512-ins*2,lc=lay.getContext('2d');lc.clearRect(0,0,512,512);
+  var base=S.shape==='asli'?Math.min(B/src.width,B/src.height):Math.max(B/src.width,B/src.height),k=base*S.zoom,dw=src.width*k,dh=src.height*k,dx=256-dw/2+S.ox,dy=256-dh/2+S.oy;
+  G={dx:dx,dy:dy,k:k};
+  lc.save();lc.beginPath();
+  if(S.shape==='bulat')lc.arc(256,256,B/2,0,Math.PI*2);
+  else if(S.shape==='kotak'){var r=B*.16,x=ins,y=ins;lc.moveTo(x+r,y);lc.arcTo(x+B,y,x+B,y+B,r);lc.arcTo(x+B,y+B,x,y+B,r);lc.arcTo(x,y+B,x,y,r);lc.arcTo(x,y,x+B,y,r);lc.closePath()}
+  else lc.rect(0,0,512,512);
+  lc.clip();lc.imageSmoothingQuality='high';lc.drawImage(src,dx,dy,dw,dh);lc.restore();
+  if(S.outline){
+    var sc=sil.getContext('2d');sc.globalCompositeOperation='source-over';sc.clearRect(0,0,512,512);sc.drawImage(lay,0,0);
+    sc.globalCompositeOperation='source-in';sc.fillStyle='#fff';sc.fillRect(0,0,512,512);sc.globalCompositeOperation='source-over';
+    [[10,24],[5,12]].forEach(function(q){for(var i=0;i<q[1];i++){var a=i/q[1]*Math.PI*2;c.drawImage(sil,Math.cos(a)*q[0],Math.sin(a)*q[0])}});
+  }
+  c.drawImage(lay,0,0);
+  if(S.text){
+    var w=SW[S.tc],sz=S.ts;c.font='900 '+sz+'px "Arial Black",Arial,sans-serif';
+    var wd=c.measureText(S.text).width;if(wd>470){sz=Math.max(16,Math.floor(sz*470/wd));c.font='900 '+sz+'px "Arial Black",Arial,sans-serif'}
+    var y=S.tp==='a'?sz*.7+16:S.tp==='t'?256:512-sz*.7-16;
+    c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=Math.max(6,sz*.2);c.strokeStyle=w.s;c.strokeText(S.text,256,y);c.fillStyle=w.f;c.fillText(S.text,256,y);
+  }
+}
+async function loadSM(f){
+  try{
+    var bm=await createImageBitmap(f),k=Math.min(1,1024/Math.max(bm.width,bm.height));
+    var w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k));
+    src=document.createElement('canvas');src.width=w;src.height=h;src.getContext('2d').drawImage(bm,0,0,w,h);
+    undo=[];S.zoom=1;S.ox=S.oy=0;S.erase=false;SM.querySelector('.stm-em').hidden=true;uiSync();draw();
+  }catch(e){toast('Foto ini tidak bisa dibuka')}
+}
+smF.onchange=function(){var f=smF.files&&smF.files[0];if(f)loadSM(f)};
+[].forEach.call(SM.querySelectorAll('.stm-pick'),function(b){b.onclick=function(){smF.value='';smF.click()}});
+function openSM(){
+  src=null;undo=[];S.shape='kotak';S.zoom=1;S.ox=S.oy=0;S.outline=true;S.erase=false;S.text='';S.tc=0;S.ts=84;S.tp='b';
+  SM.querySelector('.tx').value='';SM.querySelector('.ts').value=84;SM.querySelector('.stm-em').hidden=false;
+  SM.hidden=false;uiSync();layout();draw();smF.value='';smF.click();
+}
+function closeSM(){SM.hidden=true;src=null;undo=[]}
+window.addEventListener('resize',function(){if(!SM.hidden)layout()});
+SM.querySelector('.stm-x').onclick=closeSM;
+[].forEach.call(SM.querySelectorAll('.stm-g[data-k]'),function(g){g.onclick=function(e){var b=e.target.closest('button');if(!b)return;S[g.dataset.k]=b.dataset.v;uiSync();sched()}});
+zr.oninput=function(){S.zoom=zr.value/100;sched()};
+SM.querySelector('.o').onclick=function(){S.outline=!S.outline;uiSync();sched()};
+SM.querySelector('.er').onclick=function(){S.erase=!S.erase;uiSync()};
+SM.querySelector('.tol').oninput=function(){S.tol=+this.value};
+SM.querySelector('.tx').oninput=function(){S.text=this.value;sched()};
+SM.querySelector('.ts').oninput=function(){S.ts=+this.value;sched()};
+SM.querySelector('.un').onclick=function(){if(!src||!undo.length)return;src.getContext('2d').putImageData(undo.pop(),0,0);uiSync();sched()};
+/* hapus latar: ketuk area, warna yang mirip dan tersambung jadi transparan */
+function eraseAt(cx,cy){
+  if(!src)return;
+  var r=cv.getBoundingClientRect(),px=(cx-r.left)*512/r.width,py=(cy-r.top)*512/r.height;
+  var sx=Math.floor((px-G.dx)/G.k),sy=Math.floor((py-G.dy)/G.k),w=src.width,h=src.height;
+  if(sx<0||sy<0||sx>=w||sy>=h)return;
+  var sc=src.getContext('2d'),id=sc.getImageData(0,0,w,h),d=id.data,i0=(sy*w+sx)*4;
+  if(d[i0+3]===0)return;
+  undo.push(new ImageData(new Uint8ClampedArray(d),w,h));if(undo.length>6)undo.shift();
+  var R=d[i0],Gc=d[i0+1],Bc=d[i0+2],T=S.tol*3,seen=new Uint8Array(w*h),st=[sy*w+sx],er=[];seen[sy*w+sx]=1;
+  while(st.length){
+    var q=st.pop(),p=q*4;
+    if(d[p+3]===0||Math.abs(d[p]-R)+Math.abs(d[p+1]-Gc)+Math.abs(d[p+2]-Bc)>T)continue;
+    d[p+3]=0;er.push(q);
+    var x=q%w,y=(q-x)/w,n;
+    if(x>0&&!seen[n=q-1]){seen[n]=1;st.push(n)}
+    if(x<w-1&&!seen[n=q+1]){seen[n]=1;st.push(n)}
+    if(y>0&&!seen[n=q-w]){seen[n]=1;st.push(n)}
+    if(y<h-1&&!seen[n=q+w]){seen[n]=1;st.push(n)}
+  }
+  for(var i=0;i<er.length;i++){   // haluskan tepi 1px supaya tidak bergerigi
+    var e=er[i],ex=e%w,ey=(e-ex)/w,ns=[ex>0?e-1:-1,ex<w-1?e+1:-1,ey>0?e-w:-1,ey<h-1?e+w:-1];
+    for(var j=0;j<4;j++){var m=ns[j];if(m>=0&&d[m*4+3]>170)d[m*4+3]=170}
+  }
+  sc.putImageData(id,0,0);uiSync();sched();
+}
+/* geser, cubit-zoom, ketuk */
+var ptrs={},drag=null,pinch=null,moved=0;
+function pd(){var k=Object.keys(ptrs);if(k.length<2)return 1;var a=ptrs[k[0]],b=ptrs[k[1]];return Math.hypot(a.x-b.x,a.y-b.y)||1}
+cv.style.touchAction='none';
+cv.onpointerdown=function(e){
+  try{cv.setPointerCapture(e.pointerId)}catch(x){}
+  ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  var n=Object.keys(ptrs).length;
+  if(n===1){drag={x:e.clientX,y:e.clientY,ox:S.ox,oy:S.oy};moved=0}
+  else if(n===2){pinch={d:pd(),z:S.zoom};drag=null;moved=99}
+};
+cv.onpointermove=function(e){
+  if(!ptrs[e.pointerId])return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(pinch&&Object.keys(ptrs).length>=2){S.zoom=Math.max(.5,Math.min(4,pinch.z*pd()/pinch.d));zr.value=Math.round(S.zoom*100);sched()}
+  else if(drag){var r=cv.getBoundingClientRect(),f=512/r.width,dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));S.ox=drag.ox+dx*f;S.oy=drag.oy+dy*f;sched()}
+};
+function pend(e){
+  var had=ptrs[e.pointerId];delete ptrs[e.pointerId];var k=Object.keys(ptrs);
+  if(!k.length){if(S.erase&&had&&drag&&moved<8&&e.type==='pointerup')eraseAt(e.clientX,e.clientY);drag=null;pinch=null}
+  else if(k.length===1){var o=ptrs[k[0]];drag={x:o.x,y:o.y,ox:S.ox,oy:S.oy};pinch=null;moved=99}
+}
+cv.onpointerup=cv.onpointercancel=pend;
+cv.addEventListener('wheel',function(e){e.preventDefault();S.zoom=Math.max(.5,Math.min(4,S.zoom*(e.deltaY<0?1.08:.93)));zr.value=Math.round(S.zoom*100);sched()},{passive:false});
+SM.querySelector('.stm-ok').onclick=function(){
+  if(!src){toast('Pilih foto dulu');return}
+  draw();
+  cv.toBlob(async function(b){
+    if(!b){toast('Gagal membuat stiker');return}
+    try{
+      var pid=await ensurePack('mine','Stiker saya'),ok=await addStk(pid,b,0);
+      if(!ok){toast('Stiker terlalu besar');return}
+      closeSM();pack='mine';tab='st';try{localStorage.setItem('ln-emo-tab','st')}catch(x){}
+      if(emo.hidden)emo.hidden=false;else paint();
+      toast('Stiker disimpan');
+    }catch(e){toast('Gagal menyimpan stiker')}
+  },'image/webp',.92);
+};
 
 /* ---------- kirim ---------- */
 function sendSt(s){
   if(!cur)return;
   var rp=reply,ext=s.type==='image/png'?'png':s.type==='image/gif'?'gif':'webp';
-  clearReply();emo.hidden=true;
+  clearReply();
   outStart({conv:cur.id,blob:s.blob,ext:ext,ctype:s.type,
-    row:{body:'',kind:'image',file_name:'stk-'+s.id+'.'+ext,file_size:s.blob.size,mime:s.type,once:false,reply_to:rp?rp.id:null}});
+    row:{body:'🏷️ Stiker',kind:'image',file_name:'stk-'+s.id+'.'+ext,file_size:s.blob.size,mime:s.type,once:false,reply_to:rp?rp.id:null}});
 }
 
 /* ---------- impor ---------- */
@@ -3761,9 +4007,9 @@ inp.onchange=async function(){
   toast('Mengimpor stiker…');var n=0,err='';
   for(var i=0;i<fs.length;i++){try{n+=await importFile(fs[i])}catch(e){err=e&&e.message==='zip-unsupported'?'Peramban/WebView ini belum bisa membuka .zip':'Ada file yang gagal dibaca'}}
   toast(n?n+' stiker ditambahkan':(err||'Tidak ada stiker yang bisa diimpor'));
-  if(tab!=='st'){tab='st';[].forEach.call(emt.children,function(x){x.classList.toggle('on',x.dataset.t==='st')});}
-  if(emo.hidden)emo.hidden=false;else sync();
-  render();
+  try{var ls=(await all('stk')).sort(tsort);if(n&&ls.length)pack=ls[ls.length-1].pack}catch(e){}
+  tab='st';try{localStorage.setItem('ln-emo-tab','st')}catch(x){}
+  if(emo.hidden)emo.hidden=false;else paint();
 };
 
 /* ---------- stiker di dalam chat ---------- */
@@ -4000,20 +4246,71 @@ try{var _prev=prev;prev=function(m){return isSt(m)?'Stiker':_prev.apply(this,arg
   });
 })();</script>
 <style id="ln-sticker-css">
-#emt{display:flex;gap:6px;padding:6px 10px 0;background:var(--p1);border-top:1px solid var(--ln)}
-#emt[hidden],#stk[hidden]{display:none}
-#emt button{flex:1;padding:8px 0;border-radius:10px;font:600 13px system-ui,sans-serif;color:inherit;background:none;border:0;opacity:.6}
-#emt button.on{opacity:1;background:var(--p3)}
-#emo.stx{display:none}
-#stk{background:var(--p1);padding:8px;max-height:230px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#stk .stp{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
-#stk .stp button{flex:none;padding:6px 12px;border-radius:99px;font:600 12px system-ui,sans-serif;background:var(--p3);color:inherit;border:0;white-space:nowrap}
-#stk .stp button.on{outline:1.5px solid currentColor}
-#stk .stg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-#stk .stg button{aspect-ratio:1;padding:4px;border-radius:12px;background:none;border:0}
-#stk .stg button:active{background:var(--p3)}
-#stk .stg img{width:100%;height:100%;object-fit:contain;pointer-events:none}
-#stk .stk-e{grid-column:1/-1;padding:18px 8px;text-align:center;font:13px/1.5 system-ui,sans-serif;opacity:.75}
+#emo{display:flex;flex-direction:column;grid-template-columns:none;gap:0;padding:0;height:min(46vh,350px);max-height:none;overflow:hidden;background:var(--p1);border-top:1px solid var(--ln)}
+#emo[hidden]{display:none!important}
+#emo .ep-top{display:flex;align-items:center;gap:10px;padding:8px 12px 6px;flex:none}
+#emo .ep-seg{display:flex;flex:none;border:1px solid var(--ln);border-radius:99px;overflow:hidden;background:var(--p2)}
+#emo .ep-seg button{width:62px;height:38px;display:grid;place-items:center;color:var(--mu);padding:0;border-radius:0;font-size:inherit;background:none}
+#emo .ep-seg button.on{background:var(--p3);color:inherit}
+#emo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#emo .ep-mg{margin-left:auto;padding:8px 4px;font:600 14px system-ui,sans-serif;color:var(--g);background:none}
+#emo .ep-mg[hidden],#emo .ep-bot[hidden]{display:none!important}
+#emo .ep-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 10px 10px}
+#emo .ep-em{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;align-content:start}
+#emo .ep-em button{font-size:24px;padding:6px 0;border-radius:10px;background:none}
+#emo .ep-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;align-content:start}
+#emo .ep-st>button{aspect-ratio:1;padding:4px;border-radius:12px;background:none;border:0;font-size:inherit}
+#emo .ep-st>button img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#emo .ep-st>.ep-add{background:var(--p2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:inherit}
+#emo .ep-add span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--p3)}
+#emo .ep-add b{font:600 12px/1.2 system-ui,sans-serif;text-align:center}
+#emo .stk-e{grid-column:1/-1;padding:22px 10px;text-align:center;font:13px/1.5 system-ui,sans-serif;opacity:.7}
+#emo .ep-bot{flex:none;display:flex;gap:4px;align-items:center;overflow-x:auto;padding:6px 8px;border-top:1px solid var(--ln);scrollbar-width:none}
+#emo .ep-bot::-webkit-scrollbar{display:none}
+#emo .ep-c{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--mu);padding:0;background:none;font:700 15px system-ui,sans-serif}
+#emo .ep-c.on{background:var(--p3);color:inherit}
+#emo .ep-c img{width:30px;height:30px;object-fit:contain;pointer-events:none}
+#stm{position:fixed;inset:0;z-index:2100;display:flex;flex-direction:column;background:var(--p1);color:inherit;padding-top:env(safe-area-inset-top,0px)}
+#stm[hidden]{display:none}
+#stm svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#stm .stm-h{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln)}
+#stm .stm-h b{flex:1;font:700 16px system-ui,sans-serif}
+#stm .stm-x{width:42px;height:42px;display:grid;place-items:center;background:none;border:0;color:inherit}
+#stm .stm-ok{padding:9px 18px;border-radius:99px;background:var(--g);color:#04180c;font:700 14px system-ui,sans-serif;border:0}
+#stm .stm-st{flex:1;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}
+#stm canvas{border-radius:16px;background:conic-gradient(#3a3f3c 25%,#2c312e 0 50%,#3a3f3c 0 75%,#2c312e 0) 0 0/20px 20px;touch-action:none;max-width:100%}
+#stm .stm-em{position:absolute;inset:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font:13px/1.5 system-ui,sans-serif;opacity:.95;pointer-events:none}
+#stm .stm-em[hidden]{display:none}
+#stm .stm-em button{pointer-events:auto;padding:12px 26px;border-radius:99px;background:var(--g);color:#04180c;font:700 15px system-ui,sans-serif;border:0}
+#stm .stm-em span{opacity:.7;max-width:260px}
+#stm .stm-t{flex:none;max-height:44vh;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ln);display:grid;gap:10px}
+#stm .stm-r{display:flex;align-items:center;gap:10px;min-height:36px}
+#stm .stm-r>span{flex:none;width:58px;font:600 12px system-ui,sans-serif;opacity:.65}
+#stm .stm-r[hidden],#stm .stm-hint[hidden]{display:none}
+#stm .stm-g{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+#stm .stm-g button{padding:8px 14px;border-radius:99px;background:var(--p3);color:inherit;border:1.5px solid transparent;font:600 13px system-ui,sans-serif}
+#stm .stm-g button.on{border-color:var(--g)}
+#stm .stm-g button:disabled{opacity:.4}
+#stm input[type=range]{flex:1;min-width:0;accent-color:var(--g)}
+#stm .tx{flex:1;min-width:0;padding:10px 14px;border-radius:12px;background:var(--p2);border:1px solid var(--ln);color:inherit;font:15px system-ui,sans-serif;outline:0}
+#stm .stm-sw{display:flex;gap:10px;flex:1}
+#stm .stm-sw button{width:28px;height:28px;border-radius:50%;border:2px solid var(--ln);padding:0}
+#stm .stm-sw button.on{border-color:var(--g);box-shadow:0 0 0 2px var(--p1),0 0 0 4px var(--g)}
+#stm .stm-hint{font:12px/1.4 system-ui,sans-serif;opacity:.7;padding-left:68px}
+#stv{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#stv[hidden]{display:none}
+#stv .stv-c{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--p1);border-radius:26px 26px 0 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));animation:stvup .2s ease-out}
+@keyframes stvup{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
+#stv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#stv .stv-x{width:40px;height:40px;display:grid;place-items:center;background:none;border:0;color:inherit}
+#stv .stv-i{display:flex;justify-content:center;padding:2px 0 14px}
+#stv .stv-i img{width:min(54vw,230px);height:auto;max-height:240px;object-fit:contain}
+#stv .stv-t{text-align:center;font:700 16px system-ui,sans-serif}
+#stv .stv-s{text-align:center;font:13px system-ui,sans-serif;opacity:.65;margin:3px 0 10px}
+#stv .stv-l{border-top:1px solid var(--ln);margin-top:6px}
+#stv .stv-a{display:flex;align-items:center;gap:20px;width:100%;padding:16px 6px;font:500 16px system-ui,sans-serif;color:inherit;background:none;border:0;text-align:left}
+#stv .stv-a svg{opacity:.75}
+#stv .stv-a.dg{color:#ff6b6b}
 .b.stk{background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
 .b.stk .pic{width:min(170px,44vw);height:auto;min-height:0;max-height:170px;object-fit:contain;border-radius:0;background:none}
 .b.stk .cap{display:none}
