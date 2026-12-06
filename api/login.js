@@ -82,23 +82,25 @@ module.exports = async (req, res) => {
   // Belum dikonfigurasi → 501 supaya klien boleh memakai cadangan lokal.
   if (!HASHES.nuki() && !HASHES.nana()) return res.status(501).json({ ok: false, error: 'not_configured' });
 
+  const cred = require('./_cred');
+  try {
+    // form login bertanya dulu: apakah nama ini milik Nuki/Nana (atau nama barunya)? Tanpa password, tidak dihitung gagal.
+    if (body.probe) return res.status(200).json({ ok: true, known: await cred.isKnown(user) });
+  } catch (e) { return res.status(503).json({ ok: false, error: 'unavailable' }); }
+
   const ip = require('./_auth').clientIp(req);
   const key = 'ln:login:fail:' + ip;
-
   if ((await failCount(key)) >= MAX_FAILS) return res.status(429).json({ ok: false, error: 'rate_limited' });
 
-  let ok = false;
-  const getHash = HASHES[user];
-  if (getHash && getHash() && pass.length > 0 && pass.length < 200) {
-    const h = crypto.createHash('sha256').update(`lnmusic|${user}|${pass}`).digest('hex');
-    ok = safeEqualHex(h, getHash().trim().toLowerCase());
-  }
+  let slot = null;
+  try { slot = pass.length > 0 && pass.length < 200 ? await cred.verifyLogin(user, pass) : null; }
+  catch (e) { return res.status(503).json({ ok: false, error: 'unavailable' }); }
 
-  if (!ok) {
+  if (!slot) {
     await addFail(key);
     await new Promise(r => setTimeout(r, 400)); // memperlambat tebak-tebakan
     return res.status(401).json({ ok: false });
   }
   await clearFail(key);
-  return res.status(200).json({ ok: true });
+  return res.status(200).json({ ok: true, slot });
 };

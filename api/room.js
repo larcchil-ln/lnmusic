@@ -18,6 +18,7 @@ module.exports = async (q, s) => {
   if (pw.length < 6 || pw.length > 72) return bad(400, 'Password minimal 6 karakter');
   if (b.action === 'register') {
     if (['nuki', 'nana', 'admin', 'guest', 'tamu'].includes(u)) return bad(400, 'Username ini tidak tersedia');
+    if (await r('GET', 'lncred:alias:' + u)) return bad(400, 'Username ini tidak tersedia');
     const name = clean(b.name, 20); if (name.length < 2) return bad(400, 'Nama tampilan minimal 2 huruf');
     const rk = 'lnreg:' + ip(q), n = await r('INCR', rk); if (n === 1) await r('EXPIRE', rk, 3600);
     if (n > 5) return bad(429, 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti.');

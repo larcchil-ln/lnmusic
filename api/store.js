@@ -17,7 +17,8 @@ const redis = new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL,
   token: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
 });
-const { configured, verify, checkLogin, issue, sha, same, clientIp } = require('./_auth');
+const { configured, verify, issue, sha, same, clientIp } = require('./_auth');
+const cred = require('./_cred');
 
 module.exports = async (req, res) => {
   applyCors(req, res);
@@ -34,7 +35,7 @@ module.exports = async (req, res) => {
       const n = await redis.incr('ln:rl:auth:' + ip);
       if (n === 1) await redis.expire('ln:rl:auth:' + ip, 600);
       if (n > 20) return res.status(429).json({ error: 'terlalu banyak percobaan' });
-      const u = checkLogin(b.user, b.pass);
+      const u = await cred.verifyLogin(b.user, b.pass);
       if (!u) return res.status(401).json({ error: 'salah' });
       return res.json({ token: issue(u, 7) }); // 7 hari (sebelumnya 30)
     }
@@ -74,6 +75,10 @@ module.exports = async (req, res) => {
 
     const user = verify(b.token);
     if (!user) return res.status(401).json({ error: 'token tidak valid' });
+    if (b.action === 'cred_set') {   // ganti username login / password Nuki & Nana (wajib password saat ini)
+      const out = await cred.setCred(user, req, b);
+      return res.status(out.code).json(out.code === 200 ? { ok: true, login: out.login } : { error: out.error });
+    }
     const key = String(b.key || '');
     const shared = ['chat', 'state', 'playlists'].includes(key);
     if (!shared && key !== 'profile:' + user) return res.status(400).json({ error: 'key tidak diizinkan' });
