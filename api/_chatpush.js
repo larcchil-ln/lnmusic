@@ -14,6 +14,7 @@ function nice(b) {
   if (!x) return b;
   const n = x[1].trim();
   let y;
+  if (/^stk-/i.test(n)) return '🏷️ Stiker';
   if ((y = /^vnote-(\d+)\./i.exec(n))) return '🎥 Catatan video · ' + mmss(+y[1]);
   if ((y = /^vn-(\d+)\.(webm|ogg|m4a|mp4|mp3|wav|aac)$/i.exec(n))) return '🎤 Pesan suara · ' + mmss(+y[1]);
   if (/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(n)) return '🎬 Video';
