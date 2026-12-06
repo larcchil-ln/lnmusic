@@ -49,7 +49,7 @@
 #ln-auth .lna-tabs.up .lna-ind{transform:translateX(100%)}
 #ln-auth .lna-tabs button{position:relative;z-index:1;flex:1;height:40px;border:0;background:none;color:#8da196;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;transition:color .25s}
 #ln-auth .lna-tabs button[aria-selected=true]{color:#fff}
-#ln-auth .lna-up{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.3,.9,.3,1)}
+#ln-auth .lna-up{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s cubic-bezier(.3,.9,.3,1)}
 #ln-auth .lna-up.on{grid-template-rows:1fr}
 #ln-auth .lna-up>div{min-height:0;overflow:hidden}
 #ln-auth .lna-up .lna-f:first-child{margin-top:0}
@@ -75,7 +75,7 @@
 #ln-auth .lna-btn:hover{filter:brightness(1.06)}
 #ln-auth .lna-btn:active{transform:scale(.98)}
 #ln-auth .lna-btn[disabled]{cursor:default;filter:none}
-#ln-auth .lna-btn span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .3s,opacity .3s}
+#ln-auth .lna-btn span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .18s,opacity .18s}
 #ln-auth .lna-btn .s,#ln-auth .lna-btn .ok{opacity:0;transform:translateY(14px)}
 #ln-auth .lna-btn.busy .t{opacity:0;transform:translateY(-14px)}#ln-auth .lna-btn.busy .s{opacity:1;transform:none}
 #ln-auth .lna-btn.done .t,#ln-auth .lna-btn.done .s{opacity:0}#ln-auth .lna-btn.done .ok{opacity:1;transform:none}
@@ -231,6 +231,13 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
   // ---- Supabase (akun yang sama dengan LNChat) ----
   function loadCfg() {
     if (cfgP) return cfgP;
+    var c0 = null; try { c0 = JSON.parse(localStorage.getItem('ln_chat_cfg') || 'null'); } catch (e) {}
+    var net = loadCfgNet();
+    if (c0 && c0.url && c0.key) { net.catch(function () {}); cfgP = Promise.resolve({ url: String(c0.url).replace(/\/+$/, ''), key: c0.key }); return cfgP; }
+    return net;
+  }
+  function loadCfgNet() {
+    if (cfgP) return cfgP;
     var p = (async function () {
       var c = null, urls = [];
       try { if (typeof lnApiUrl === 'function') urls.push(lnApiUrl('/api/chat-config')); } catch (e) {}
@@ -332,7 +339,7 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
         var us = $('lna-user').value.trim().toLowerCase(), nm = $('lna-name').value.trim();
         if (nm.length < 2) return bad('n', 'Isi nama tampilan (min. 2 karakter)', 'lna-name');
         if (!/^[a-z0-9_]{3,20}$/.test(us)) return bad('u', '3–20 karakter: huruf kecil, angka, atau _', 'lna-user');
-        var ch = await Promise.all([avail(sb, 'u', us), avail(sb, 'n', nm)]);
+        var ch = await Promise.all([$('lna-hu').classList.contains('ok') ? true : avail(sb, 'u', us), $('lna-hn').classList.contains('ok') ? true : avail(sb, 'n', nm)]);
         if (ch[1] === false) return bad('n', 'Nama sudah dipakai, pilih nama lain', 'lna-name');
         if (ch[0] === false) return bad('u', 'Username sudah dipakai', 'lna-user');
         var r = await sb.auth.signUp({ email: mail, password: pw, options: { data: { username: us, display_name: nm } } });
@@ -353,10 +360,12 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
     var md = (ses && ses.user && ses.user.user_metadata) || {}, name = md.display_name || md.username || '';
     closeTimer = setTimeout(function () {
       hide(); b.classList.remove('done'); b.disabled = false; busy = false;
+      setTimeout(function () {
       // LNChat memuat ulang supaya langsung membaca sesi yang baru tersimpan
       try { var f = $('ln-chat-frame'); if (f && f.getAttribute('src')) f.contentWindow.location.reload(); } catch (e) {}
+      }, 500);
       try { if (window.showToast) showToast(name ? 'Selamat datang, ' + name : 'Berhasil masuk'); } catch (e) {}
-    }, 800);
+    }, 450);
   }
 
   function show(instant) {
@@ -365,7 +374,11 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
     if (instant === true) { root.classList.add('inst'); void root.offsetWidth; setTimeout(function () { root.classList.remove('inst'); }, 800); }
     root.classList.add('on'); root.setAttribute('aria-hidden', 'false');
     try { document.documentElement.classList.add('ln-authopen'); } catch (e) {}
-    setTimeout(function () { if (root.classList.contains('on')) getClient().catch(function () {}); }, 1500);   // muat Supabase sebelum mulai mengetik, bukan saat mengetik
+    setTimeout(function () {
+      if (!root.classList.contains('on')) return;
+      loadCfg().then(function (c) { try { var l = document.createElement('link'); l.rel = 'preconnect'; l.href = c.url; l.crossOrigin = ''; document.head.appendChild(l); } catch (e) {} }).catch(function () {});
+      getClient().catch(function () {});
+    }, 350);   // muat Supabase sebelum mulai mengetik, bukan saat mengetik / menekan tombol
     setTimeout(ungate, 60);
     cancelAnimationFrame(raf); raf = 0; kick();
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;   // HP: keyboard tidak langsung menutupi layar
