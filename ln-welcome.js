@@ -184,10 +184,11 @@
 
   // Setiap refresh/buka ulang di web HP/tablet: sentuhan PERTAMA di mana saja langsung masuk layar penuh.
   // (Browser melarang fullscreen otomatis tanpa sentuhan, jadi ini cara paling dekat dengan "otomatis".)
+  var AUTO_FULL = false;   // ubah ke true kalau ingin layar penuh otomatis di sentuhan pertama
   (function autoFull() {
     var ok = false;
     try { ok = matchMedia('(pointer: coarse)').matches && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); } catch (e) {}
-    if (!ok) return;
+    if (!ok || !AUTO_FULL) return;
     function fire() {
       var d = document;
       if (d.fullscreenElement || d.webkitFullscreenElement) return off();

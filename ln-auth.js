@@ -377,7 +377,15 @@
     }, 450);
   }
 
+  // Web biasa: login ada di halaman sendiri (/login) supaya ringan. Overlay ini hanya dipakai di APK / lokal.
+  function isNative() { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) || location.hostname === 'localhost' || location.protocol === 'file:' || location.protocol === 'capacitor:'; } catch (e) { return false; } }
+  function toLogin() {
+    if (isNative() || guestInvite()) return false;
+    try { var c = +sessionStorage.getItem('ln_lr') || 0; if (c >= 3) return false; sessionStorage.setItem('ln_lr', String(c + 1)); } catch (e) {}
+    try { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search + location.hash)); return true; } catch (e) { return false; }
+  }
   function show(instant) {
+    if (!isOpen() && toLogin()) return;
     build(); wrapBack(); clearTimeout(closeTimer);
     if (!isOpen()) { $('lna-pass').value = ''; say(''); }
     if (instant === true) { root.classList.add('inst'); void root.offsetWidth; setTimeout(function () { root.classList.remove('inst'); }, 800); }
@@ -595,8 +603,9 @@
   function guestInvite() { var q = new URLSearchParams(location.search); return !!(q.get('room') || q.get('join') === '1'); }
   function arm() {
     if (guestInvite()) { ungate(); return; }          // tamu dari link undangan room tidak perlu akun
-    if (hasSession()) { ungate(); return; }
+    if (hasSession()) { ungate(); try { sessionStorage.removeItem('ln_lr'); } catch (e) {} return; }
     if (authOff) { ungate(); loadSwitch(); return; }            // login sedang dimatikan admin; tetap cek kalau sudah dinyalakan lagi
+    if (toLogin()) return;
     build();
     show(true);                                       // langsung menutup beranda, tanpa menunggu 'load'
     getClient().catch(function () {});                // siapkan lebih awal supaya tombol langsung responsif
