@@ -13,7 +13,7 @@
   var LIBS = ['./vendor/supabase.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];   // lokal (hasil build) dulu, CDN cadangan
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
   var root, cv, ctx, raf = 0, energy = 0, mode = 'in', busy = false, client = null, cfgP = null, libP = null, closeTimer = 0;
-  var seq = { u: 0, n: 0 }, timers = {};
+  var seq = { u: 0, n: 0 }, timers = {}, lastT = 0, grad = null, gradH = 0, typing = false;
 
   function $(id) { return document.getElementById(id); }
   function ungate() { try { document.documentElement.classList.remove('ln-gate'); } catch (e) {} }
@@ -30,7 +30,7 @@
 #ln-auth .lna-eq{position:fixed;left:0;right:0;bottom:0;width:100%;height:42%;pointer-events:none;opacity:.5;
   -webkit-mask-image:linear-gradient(to top,#000 20%,transparent);mask-image:linear-gradient(to top,#000 20%,transparent)}
 #ln-auth .lna-card{position:relative;z-index:1;width:100%;max-width:400px;margin:auto;padding:28px 24px 22px;border-radius:28px;
-  background:rgba(14,22,18,.66);border:1px solid rgba(255,255,255,.09);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  background:rgba(12,20,16,.92);border:1px solid rgba(255,255,255,.09);
   box-shadow:0 30px 80px -20px rgba(0,0,0,.7);
   transform:translateY(28px) scale(.97);opacity:0;transition:transform .6s cubic-bezier(.2,.9,.25,1) .08s,opacity .5s ease .08s}
 #ln-auth.on .lna-card{transform:none;opacity:1}
@@ -55,8 +55,8 @@
 #ln-auth .lna-up .lna-f:first-child{margin-top:0}
 #ln-auth .lna-f{position:relative;margin-bottom:12px}
 #ln-auth .lna-f input{width:100%;height:56px;padding:22px 16px 6px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
-  background:rgba(0,0,0,.35);color:#fff;font-weight:500;font-size:16px;font-family:inherit;outline:0;transition:border-color .2s,box-shadow .2s,background .2s}
-#ln-auth .lna-f input:focus{border-color:rgb(${G});box-shadow:0 0 0 4px rgba(${G},.16);background:rgba(0,0,0,.5)}
+  background:rgba(0,0,0,.35);color:#fff;font-weight:500;font-size:16px;font-family:inherit;outline:0;transition:border-color .15s,box-shadow .15s}
+#ln-auth .lna-f input:focus{border-color:rgb(${G});box-shadow:0 0 0 4px rgba(${G},.16)}
 #ln-auth .lna-f label{position:absolute;left:16px;top:18px;font-size:16px;max-width:calc(100% - 60px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7f9187;pointer-events:none;transform-origin:left;transition:transform .2s,color .2s}
 #ln-auth .lna-f input:focus+label,#ln-auth .lna-f input:not(:placeholder-shown)+label{transform:translateY(-11px) scale(.76)}
 #ln-auth .lna-f input:focus+label{color:rgb(${G})}
@@ -83,6 +83,10 @@
 @keyframes lnaSpin{to{transform:rotate(360deg)}}
 #ln-auth .lna-note{margin:16px 0 0;font-size:12px;line-height:1.5;color:#6f8177;text-align:center}
 #ln-auth button:focus-visible{outline:3px solid rgba(${G},.6);outline-offset:2px}
+#ln-auth.foc .lna-mark i{animation-play-state:paused}
+#ln-auth .lna-eq{will-change:transform;transform:translateZ(0)}
+#ln-auth input,#ln-auth button{touch-action:manipulation}
+html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-acc):not(#toast){visibility:hidden!important}
 @media (max-width:380px){#ln-auth .lna-card{padding:24px 18px 18px}#ln-auth h2{font-size:23px}}
 @media (prefers-reduced-motion:reduce){#ln-auth,#ln-auth .lna-card{transition:opacity .2s}#ln-auth .lna-card{transform:none}
   #ln-auth .lna-mark i{animation:none;transform:scaleY(.7)}#ln-auth .lna-card.shake{animation:none}
@@ -149,7 +153,9 @@
       var v = this.value.toLowerCase().replace(/\s/g, ''); if (v !== this.value) this.value = v; live('u');
     });
     $('lna-name').addEventListener('input', function () { live('n'); });
-    root.addEventListener('input', function () { energy = Math.min(1, energy + 0.5); });
+    root.addEventListener('input', function () { energy = Math.min(1, energy + 0.35); kick(); });
+    root.addEventListener('focusin', function (e) { if (e.target.tagName === 'INPUT') { typing = true; root.classList.add('foc'); } });
+    root.addEventListener('focusout', function () { setTimeout(function () { if (!root.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') { typing = false; root.classList.remove('foc'); kick(); } }, 60); });
     root.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
       var ids = (mode === 'up' ? ['lna-name', 'lna-user'] : []).concat(['lna-mail', 'lna-pass']), i = ids.indexOf(e.target.id);
@@ -157,7 +163,12 @@
     });
     root.addEventListener('focusin', function (e) {
       var t = e.target; if (t.tagName !== 'INPUT') return;
-      setTimeout(function () { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 320);
+      setTimeout(function () {
+        try {
+          var vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight, r = t.getBoundingClientRect();
+          if (r.bottom > vh - 16 || r.top < 8) t.scrollIntoView({ block: 'center' });
+        } catch (x) {}
+      }, 380);
     });
   }
 
@@ -188,26 +199,34 @@
 
   // ---- equalizer latar ----
   function draw(ts) {
-    if (!reduce) raf = requestAnimationFrame(draw);
-    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+    raf = 0;
+    if (!cv || !root || !root.classList.contains('on')) return;
+    var w = cv.clientWidth, h = cv.clientHeight;
     if (!w || !h) return;
-    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    var still = reduce || (typing && energy < 0.03);   // sedang mengetik: berhenti menggambar supaya keyboard & ketikan tetap licin
+    if (!still) raf = requestAnimationFrame(draw);
+    if (!still && ts - lastT < 32) return;             // ~30 fps cukup untuk latar
+    lastT = ts;
+    var dpr = 1;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); grad = null; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    var g = ctx.createLinearGradient(0, h, 0, 0);
-    g.addColorStop(0, 'rgba(' + G + ',.95)'); g.addColorStop(1, 'rgba(' + G + ',.08)');
-    ctx.fillStyle = g;
+    if (!grad || gradH !== h) {
+      grad = ctx.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0, 'rgba(' + G + ',.95)'); grad.addColorStop(1, 'rgba(' + G + ',.08)'); gradH = h;
+    }
+    ctx.fillStyle = grad;
     var gap = Math.max(3, w / BARS * 0.28), bw = w / BARS - gap;
-    energy *= 0.93;
+    energy *= 0.9;
     for (var i = 0; i < BARS; i++) {
       var v = reduce ? 0.32 : 0.26 + 0.17 * Math.sin(ts / 900 + i * 0.45) + 0.1 * Math.sin(ts / 430 + i * 0.9);
       v += energy * (0.45 + 0.5 * Math.sin(ts / 85 + i * 1.7));
       v = Math.max(0.06, Math.min(1, v));
       var bh = v * h * 0.92, x = i * (bw + gap) + gap / 2;
-      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, h - bh, bw, bh, Math.min(bw / 2, 8)); ctx.fill(); }
-      else ctx.fillRect(x, h - bh, bw, bh);
+      ctx.fillRect(x, h - bh, bw, bh);
     }
   }
+  function kick() { if (!raf && root && root.classList.contains('on')) raf = requestAnimationFrame(draw); }
 
   // ---- Supabase (akun yang sama dengan LNChat) ----
   function loadCfg() {
@@ -345,14 +364,17 @@
     if (!isOpen()) { $('lna-pass').value = ''; say(''); }
     if (instant === true) { root.classList.add('inst'); void root.offsetWidth; setTimeout(function () { root.classList.remove('inst'); }, 800); }
     root.classList.add('on'); root.setAttribute('aria-hidden', 'false');
+    try { document.documentElement.classList.add('ln-authopen'); } catch (e) {}
+    setTimeout(function () { if (root.classList.contains('on')) getClient().catch(function () {}); }, 1500);   // muat Supabase sebelum mulai mengetik, bukan saat mengetik
     setTimeout(ungate, 60);
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
+    cancelAnimationFrame(raf); raf = 0; kick();
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;   // HP: keyboard tidak langsung menutupi layar
     setTimeout(function () { var m = $('lna-mail'); if (m && root.classList.contains('on')) m.focus(); }, 500);
   }
   function hide() {
     if (!root) return;
     root.classList.remove('on'); root.setAttribute('aria-hidden', 'true');
+    try { document.documentElement.classList.remove('ln-authopen'); } catch (e) {}
     setTimeout(function () { if (!root.classList.contains('on')) cancelAnimationFrame(raf); }, 400);
     if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur();
   }
