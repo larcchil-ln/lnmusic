@@ -65,7 +65,9 @@ async function sendOne(fcm, data) {
   const x = await fetch('https://fcm.googleapis.com/v1/projects/' + s.project_id + '/messages:send', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: { token: fcm, data, android: { priority: 'HIGH', ttl: '86400s' } } })
+    body: JSON.stringify({ message: { token: fcm, data, android: { priority: 'HIGH', ttl: '86400s' },
+      // Web/iPhone (PWA): urgensi tinggi; panggilan hanya berlaku 60 detik supaya tidak berdering telat
+      webpush: { headers: { Urgency: 'high', TTL: data.type === 'sbcall' ? '60' : '86400' } } } })
   });
   if (x.ok) return 'ok';
   let j = {}; try { j = await x.json(); } catch (e) {}
