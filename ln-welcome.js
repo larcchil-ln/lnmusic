@@ -202,7 +202,8 @@
   // Web dan APK: sekali selamanya.
   var touch = false;
   try { touch = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); } catch (e) {}
-  if (touch && !seen()) {
+  // Layar sambutan dimatikan: pengunjung baru langsung ke halaman login (ln-auth.js). lnShowWelcome() manual tetap ada.
+  if (false && touch && !seen()) {
     // tunggu splash peluncuran APK (#ln-launch) selesai supaya tidak menumpuk
     var wait = function () { if (document.getElementById('ln-launch')) setTimeout(wait, 200); else show(); };
     // jangan tunggu DOMContentLoaded (baru terjadi setelah library CDN selesai): cukup <body> sudah ada

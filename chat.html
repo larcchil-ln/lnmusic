@@ -3466,8 +3466,15 @@ setInterval(function(){if(me)pushReg()},300000);
 (function(){var P=native&&lnPlug('LnCall');if(P)try{var r=P.addListener('hangup',function(){if(CL)endCall(CL.st==='ring'&&CL.dir==='out'?'cancel':'done')});if(r&&r.catch)r.catch(function(){})}catch(e){}})();
 
 /* ---------- mulai ---------- */
+/* Belum login: pakai gerbang Masuk/Daftar BARU milik halaman induk (ln-auth.js), bukan login lama di sini.
+   Tamu dari link undangan room tetap memakai login lama (gerbang baru tidak punya tombol tutup). */
+function newGate(){try{
+  if(window.parent===window||typeof window.parent.lnShowAuth!=='function')return false;
+  var q=new URLSearchParams(window.parent.location.search);if(q.get('room')||q.get('join')==='1')return false;
+  window.parent.lnShowAuth();return true;
+}catch(e){return false}}
 async function enter(session){
-  if(!session){me=null;cur=null;presStop();sb.removeAllChannels();clearAuth(true);cclear();setMode('in');view('auth');return}
+  if(!session){me=null;cur=null;presStop();sb.removeAllChannels();clearAuth(true);cclear();setMode('in');if(newGate()){view('');return}view('auth');return}
   me=session.user;clearAuth(true);
   var cp=await cget(uk('prof')),cc=await cget(uk('clr'));
   if(cc)clr=cc;
