@@ -309,3 +309,6 @@ html.ln-chat-callfs #ln-mnav, html.ln-chat-callfs #ln-mini { display: none !impo
 html[data-ln-tab="together"] #ln-appbar .ln-hd-theme, html[data-ln-tab="together"] #ln-appbar .ln-hd-out,
 html[data-ln-tab="videocall"] #ln-appbar .ln-hd-theme, html[data-ln-tab="videocall"] #ln-appbar .ln-hd-out,
 html[data-ln-tab="playlists"] #ln-appbar .ln-hd-theme, html[data-ln-tab="playlists"] #ln-appbar .ln-hd-out { display: none !important; }
+
+/* Mini player (web): sembunyi otomatis sampai ada lagu; tetap tampil saat dijeda (ln-miniauto.js menambah .ln-has-track) */
+html:not(.ln-android) #ln-mini:not(.ln-has-track) { display: none !important; }
