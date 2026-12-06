@@ -27,10 +27,17 @@
   if (typeof window.doLogin === 'function') {
     var origLogin = window.doLogin;
     window.doLogin = async function (e) {
+      if (e && e.preventDefault) e.preventDefault();
       var u = ($('login-user').value || '').trim().toLowerCase(), known = false;
       try { known = !!USERS[u]; } catch (x) {}
-      if (known) return origLogin.apply(this, arguments);
-      if (e && e.preventDefault) e.preventDefault();
+      if (!known && u && /^[a-z0-9_]{3,20}$/.test(u)) {   // username Nuki/Nana bisa sudah diganti: tanya server (tanpa password)
+        try {
+          var pr = await fetch((function (p) { try { return typeof lnApiUrl === 'function' ? lnApiUrl(p) : p; } catch (x) { return p; } })('/api/login'),
+            { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: u, probe: true }) });
+          if (pr.ok) known = !!((await pr.json()).known);
+        } catch (x) {}
+      }
+      if (known) return origLogin.call(this, e);
       var pw = $('login-pass').value;
       if (!u || !pw) return loginError('Isi username dan password');
       try { var a = await post({ action: 'login', user: u, pass: pw }); $('login-pass').value = ''; loginError(''); enter(a); }

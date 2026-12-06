@@ -2743,6 +2743,7 @@
     // lalu ubah ke false dan hapus baris `hash:` di USERS supaya hash tidak lagi ada di kode.
     const LOCAL_LOGIN_FALLBACK = false;
 
+    let lastLoginSlot = null;   // 'nuki' | 'nana' dari server (username login bisa sudah diganti)
     async function verifyLoginOnServer(u, pw) {
       try {
         const r = await fetch(lnApiUrl('/api/login'), {
@@ -2750,7 +2751,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ user: u, pass: pw })
         });
-        if (r.ok) return 'ok';
+        if (r.ok) { try { const j = await r.json(); lastLoginSlot = (j && j.slot) || null; } catch (e) { lastLoginSlot = null; } return 'ok'; }
         if (r.status === 401) return 'bad';
         if (r.status === 429) return 'limited';
       } catch (err) { /* offline atau API tidak ada */ }
@@ -2761,21 +2762,24 @@
       if (e) e.preventDefault();
       const u = document.getElementById('login-user').value.trim().toLowerCase();
       const pw = document.getElementById('login-pass').value;
-      const user = USERS[u];
-      if (!user) return loginError('Username atau password salah');
+      if (!u || !pw) return loginError('Username atau password salah');
+      lastLoginSlot = null;
       let result = await verifyLoginOnServer(u, pw);
       if (result === 'unavailable') {
-        if (!LOCAL_LOGIN_FALLBACK || !user.hash) return loginError('Server login tidak bisa dihubungi. Cek koneksi lalu coba lagi.');
-        try { result = (await sha256Hex(`lnmusic|${u}|${pw}`)) === user.hash ? 'ok' : 'bad'; }
+        const user = USERS[u];
+        if (!LOCAL_LOGIN_FALLBACK || !user || !user.hash) return loginError('Server login tidak bisa dihubungi. Cek koneksi lalu coba lagi.');
+        try { result = (await sha256Hex(`lnmusic|${u}|${pw}`)) === user.hash ? 'ok' : 'bad'; lastLoginSlot = u; }
         catch (err) { return loginError('Browser tidak mendukung login. Buka lewat alamat https://.'); }
       }
       if (result === 'limited') return loginError('Terlalu banyak percobaan. Coba lagi sekitar 10 menit lagi.');
       if (result !== 'ok') return loginError('Username atau password salah');
+      const slot = USERS[lastLoginSlot] ? lastLoginSlot : (USERS[u] ? u : null);   // nuki / nana, walau username login sudah diganti
+      if (!slot) return loginError('Username atau password salah');
       loginError('');
       document.getElementById('login-pass').value = '';
-      try { localStorage.setItem(SESSION_KEY, u); } catch (err) {}
+      try { localStorage.setItem(SESSION_KEY, slot); localStorage.setItem('ln_login_name', u); } catch (err) {}
       await DBX.auth(u, pw);
-      enterRoom(u);
+      enterRoom(slot);
     }
 
     // Custom Public Room Support (Siapapun bisa bikin room baru / gabung kode)
@@ -4195,9 +4199,48 @@
     function closeProfile() {
       const m = document.getElementById('profile-modal');
       if (m) m.classList.add('hidden');
-      profileEditing = false;
+      profileEditing = false; credEditing = false;
     }
     let editName = '';
+    // ---- Ganti username login & password (khusus Nuki / Nana) ----
+    let credEditing = false, credBusy = false, credMsg = '', credOk = false, credF = { login: '', cur: '', n1: '', n2: '' };
+    const canEditCred = () => session === 'nuki' || session === 'nana';
+    function startCredEdit() {
+      let cur = ''; try { cur = localStorage.getItem('ln_login_name') || ''; } catch (e) {}
+      credF = { login: cur || session, cur: '', n1: '', n2: '' };
+      credEditing = true; credMsg = ''; credOk = false;
+      renderProfileModal();
+    }
+    function cancelCredEdit() { credEditing = false; credMsg = ''; credF.cur = credF.n1 = credF.n2 = ''; renderProfileModal(); }
+    async function saveCred() {
+      if (credBusy) return;
+      const login = credF.login.trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(login)) { credMsg = 'Username 3-20 karakter: huruf kecil, angka, atau _'; credOk = false; return renderProfileModal(); }
+      if (!credF.cur) { credMsg = 'Isi password saat ini'; credOk = false; return renderProfileModal(); }
+      if (credF.n1 || credF.n2) {
+        if (credF.n1.length < 6) { credMsg = 'Password baru minimal 6 karakter'; credOk = false; return renderProfileModal(); }
+        if (credF.n1 !== credF.n2) { credMsg = 'Ulangi password baru: belum sama'; credOk = false; return renderProfileModal(); }
+      }
+      if (!DBX.tok) { credMsg = 'Sesi habis. Keluar lalu login ulang dulu.'; credOk = false; return renderProfileModal(); }
+      credBusy = true; credMsg = 'Menyimpan...'; credOk = true; renderProfileModal();
+      let j = null, status = 0;
+      try {
+        const r = await fetch(lnApiUrl('/api/store'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'cred_set', token: DBX.tok, curPass: credF.cur, newLogin: login, newPass: credF.n1 }) });
+        status = r.status; j = await r.json().catch(() => ({}));
+      } catch (e) { status = 0; }
+      credBusy = false;
+      if (status === 200 && j && j.ok) {
+        try { localStorage.setItem('ln_login_name', j.login || login); } catch (e) {}
+        const changedPw = !!credF.n1;
+        credEditing = false; credF = { login: '', cur: '', n1: '', n2: '' }; credMsg = '';
+        renderProfileModal();
+        return showToast(changedPw ? 'Username & password diperbarui' : 'Akun login diperbarui');
+      }
+      credOk = false;
+      credMsg = status === 0 ? 'Server tidak bisa dihubungi' : status === 401 ? 'Sesi habis. Keluar lalu login ulang dulu.' : (j && j.error) || 'Gagal menyimpan';
+      renderProfileModal();
+    }
     function startProfileEdit() {
       profileEditing = true;
       editName = myDisplayName;
@@ -4283,6 +4326,24 @@
         : '<span class="px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 text-[10px] font-bold">Tamu</span>' + (m.ctl ? ' <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">Boleh Play</span>' : '')) + lockBadge;
             const close = '<button onclick="closeProfile()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/10 text-zinc-300 text-sm">✕</button>';
 
+      if (own && credEditing && canEditCred()) {
+        const inp = (label, key, type, ph, extra) => `<div class="w-full text-left"><label class="text-[11px] text-zinc-400">${label}</label><input type="${type}" ${extra || ''} value="${esc(credF[key])}" oninput="credF.${key}=this.value" placeholder="${ph}" autocomplete="off" autocapitalize="none" class="mt-1 w-full bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:border-rose-500 focus:outline-none" /></div>`;
+        body.innerHTML = `<div class="relative">${close}
+          <h3 class="text-base font-extrabold mb-1">Akun Login</h3>
+          <p class="text-[11px] text-zinc-400 mb-3">Ganti username dan/atau password untuk masuk ke Room Kita. Kosongkan password baru kalau hanya mau ganti username.</p>
+          <div class="flex flex-col items-center gap-2.5">
+            ${inp('Username login (huruf kecil/angka/_)', 'login', 'text', 'username', 'maxlength="20"')}
+            ${inp('Password saat ini', 'cur', 'password', 'wajib diisi', 'maxlength="200"')}
+            ${inp('Password baru (opsional, min. 6)', 'n1', 'password', 'kosongkan kalau tidak diganti', 'maxlength="72"')}
+            ${inp('Ulangi password baru', 'n2', 'password', 'ulangi password baru', 'maxlength="72"')}
+            <div class="w-full text-[11px] min-h-[16px] ${credOk ? 'text-emerald-300' : 'text-rose-300'}">${esc(credMsg)}</div>
+            <div class="flex gap-2 w-full">
+              <button onclick="cancelCredEdit()" class="flex-1 py-2.5 rounded-xl bg-white/5 text-xs font-semibold text-zinc-300">Batal</button>
+              <button onclick="saveCred()" ${credBusy ? 'disabled' : ''} class="flex-1 py-2.5 rounded-xl bg-rose-600 text-xs font-bold text-white disabled:opacity-60">Simpan</button>
+            </div>
+          </div></div>`;
+        return;
+      }
       if (own && profileEditing) {
         body.innerHTML = `<div class="relative">${close}
           <h3 class="text-base font-extrabold mb-4">Edit Profil</h3>
@@ -4311,7 +4372,7 @@
       const sfx = `<label class="flex items-center gap-2 text-[11px] text-zinc-400 mt-3"><input type="checkbox" ${sfxOn ? 'checked' : ''} onchange="setSfx(this.checked)" /> 🔊 Efek suara emote</label>`;
       let extra;
       if (own) {
-        extra = `<button onclick="startProfileEdit()" class="mt-4 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">✏️ Edit Nama, Foto &amp; Bio</button>${sfx}`;
+        extra = `<button onclick="startProfileEdit()" class="mt-4 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">✏️ Edit Nama, Foto &amp; Bio</button>${canEditCred() ? `<button onclick="startCredEdit()" class="mt-2 w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200">🔐 Ganti Username &amp; Password Login</button>` : ''}${sfx}`;
       } else {
         const k = esc(key);
         const abtn = (cls, fn, icon, label) => `<button onclick="${fn}" class="mt-2 w-full py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cls}"><i data-lucide="${icon}" class="w-4 h-4"></i> ${label}</button>`;
