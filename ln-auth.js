@@ -16,6 +16,7 @@
   var seq = { u: 0, n: 0 }, timers = {};
 
   function $(id) { return document.getElementById(id); }
+  function ungate() { try { document.documentElement.classList.remove('ln-gate'); } catch (e) {} }
 
   var CSS = `
 #ln-auth{position:fixed;inset:0;z-index:2147481900;display:flex;overflow-y:auto;overscroll-behavior:contain;color:#f4f4f6;
@@ -344,6 +345,7 @@
     if (!isOpen()) { $('lna-pass').value = ''; say(''); }
     if (instant === true) { root.classList.add('inst'); void root.offsetWidth; setTimeout(function () { root.classList.remove('inst'); }, 800); }
     root.classList.add('on'); root.setAttribute('aria-hidden', 'false');
+    setTimeout(ungate, 60);
     cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;   // HP: keyboard tidak langsung menutupi layar
     setTimeout(function () { var m = $('lna-mail'); if (m && root.classList.contains('on')) m.focus(); }, 500);
@@ -548,9 +550,9 @@
   }
   function guestInvite() { var q = new URLSearchParams(location.search); return !!(q.get('room') || q.get('join') === '1'); }
   function arm() {
-    if (guestInvite()) return;                        // tamu dari link undangan room tidak perlu akun
-    if (hasSession()) return;
-    if (authOff) { loadSwitch(); return; }            // login sedang dimatikan admin; tetap cek kalau sudah dinyalakan lagi
+    if (guestInvite()) { ungate(); return; }          // tamu dari link undangan room tidak perlu akun
+    if (hasSession()) { ungate(); return; }
+    if (authOff) { ungate(); loadSwitch(); return; }            // login sedang dimatikan admin; tetap cek kalau sudah dinyalakan lagi
     build();
     show(true);                                       // langsung menutup beranda, tanpa menunggu 'load'
     getClient().catch(function () {});                // siapkan lebih awal supaya tombol langsung responsif
