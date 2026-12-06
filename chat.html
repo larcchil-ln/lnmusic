@@ -857,7 +857,7 @@ var llT=0,llW=[];
 /* preview chat terakhir di daftar: server mengirim '📎 nama-file' untuk semua file, jadi jenisnya dikenali dari nama file */
 function lastTxt(b){
   b=b||'';var x=/^📎 (.+)$/.exec(b),y;
-  if(/^🏷\uFE0F?\s*Stiker$/.test(b))return {k:'stk',t:'Stiker'};
+  if(/^(📷\s*)?🏷\uFE0F?\s*Stiker$/.test(b)||/^📷\s*Stiker$/.test(b))return {k:'stk',t:'Stiker'};
   if(y=/^(📷|🎥|🎤|🎬|🎵|📄)\s*(.*)$/.exec(b)){
     var z=y[1],r2=y[2],q;
     if(z==='📷')return {k:'img',t:'Foto'};
@@ -874,6 +874,19 @@ function lastTxt(b){
   if(/^stk-/.test(n))return {k:'stk',t:'Stiker'};
   if(/\.(jpe?g|png|gif|webp|bmp)$/i.test(n))return {k:'img',t:n};
   return {k:'file',t:n};
+}
+/* server (my_chats) hanya mengirim '📷 Foto' untuk semua gambar, jadi stiker ikut tampil 'Foto'. Cek pesan terakhirnya: kalau file stk-*, ganti jadi Stiker */
+var stkMemo={};
+function fixStk(c,el){
+  var key=c.id+'|'+c.last_at,hit=stkMemo[key];
+  if(hit===1){pvRaw(el,'stk','Stiker');return}
+  if(hit===0||hit===2)return;
+  stkMemo[key]=2;
+  Promise.resolve(sb.from('messages').select('id,kind,file_name,once,deleted').eq('conversation_id',c.id).order('id',{ascending:false}).limit(1)).then(function(r){
+    var m=r&&r.data&&r.data[0],ok=!!m&&m.kind==='image'&&!m.once&&!m.deleted&&/^stk-/.test(m.file_name||'');
+    stkMemo[key]=ok?1:0;
+    if(ok&&el&&el.isConnected)pvRaw(el,'stk','Stiker');
+  }).catch(function(){stkMemo[key]=undefined});
 }
 function loadList(){return new Promise(function(ok){llW.push(ok);clearTimeout(llT);llT=setTimeout(function(){var w=llW;llW=[];var f=function(){w.forEach(function(x){x()})};loadListNow().then(f,f)},160)})}
 async function loadListNow(){
@@ -895,6 +908,7 @@ async function loadListNow(){
     setAv(d.querySelector('.av'),c.other_name,c.other_avatar);
     d.querySelector('b').textContent=c.other_name;
     var lt0=gone?{k:'',t:'@'+c.other_username}:lastTxt(c.last_body);pvRaw(d.querySelector('.inf span'),lt0.k,lt0.t||'@'+c.other_username);
+    if(!gone&&lt0.k==='img')fixStk(c,d.querySelector('.inf span'));
     d.querySelector('.meta div').textContent=!gone&&c.last_at?fmt(c.last_at):'';
     if(c.unread>0&&!gone&&!(cur&&cur.id===c.id&&seen())){tot+=c.unread;var bd=document.createElement('span');bd.className='badge';bd.textContent=c.unread;d.querySelector('.meta').appendChild(bd)}
     var lt=null,fired=false;
