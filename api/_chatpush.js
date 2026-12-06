@@ -47,6 +47,30 @@ function describe(b) {
   return { mt: 'text', text: raw };
 }
 
+
+// Foto / stiker di notifikasi: bucket 'chat' bersifat privat, jadi server membuat tautan bertanda tangan SEMENTARA (10 menit)
+// yang langsung diunduh aplikasi saat notifikasi masuk. Butuh env Vercel SUPABASE_SERVICE_ROLE_KEY (+ SUPABASE_URL yang sudah ada).
+// Gagal / belum diisi -> notifikasi tetap tampil, hanya tanpa gambar. Foto "sekali lihat" TIDAK PERNAH dipratinjau.
+async function signedImage(path) {
+  const base = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  path = String(path || '');
+  if (!base || !key || !path || path.length > 300 || path.includes('..') || !/^[A-Za-z0-9_\-./]+$/.test(path)) return '';
+  const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000);
+  try {
+    const x = await fetch(base + '/storage/v1/object/sign/chat/' + path.split('/').map(encodeURIComponent).join('/'), {
+      method: 'POST', signal: ac.signal,
+      headers: { Authorization: 'Bearer ' + key, apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 600 })
+    });
+    if (!x.ok) return '';
+    const j = await x.json();
+    const u = String(j.signedURL || j.signedUrl || '');
+    if (!u) return '';
+    return u.startsWith('http') ? u : base + '/storage/v1' + (u.startsWith('/') ? '' : '/') + u;
+  } catch (e) { return ''; } finally { clearTimeout(tm); }
+}
+
 let SA = null;
 function serviceAccount() {
   if (SA) return SA;
@@ -121,6 +145,11 @@ module.exports = async (q, s) => {
   if (!tokens.length || (type === 'sbchat' && !body)) return s.json({ ok: true, sent: 0 });
   const data = { type, name: title, body, cid: clip(b.cid, 64), ts: String(Date.now()) };
   if (type === 'sbchat' && info.mt) data.mt = info.mt;   // jenis pesan -> ikon notifikasi Android
+  // pratinjau gambar (hanya foto & stiker biasa, bukan sekali-lihat)
+  if (type === 'sbchat' && (info.mt === 'photo' || info.mt === 'sticker') && b.path && !(b.once === true || b.once === 'true')) {
+    const img = await signedImage(b.path);
+    if (img) data.img = img;
+  }
   if (type === 'sbcall') data.id = clip(b.id, 64);
   let sent = 0; const dead = [];
   try {
