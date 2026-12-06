@@ -7,20 +7,44 @@ const crypto = require('crypto');
 const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
-// Trigger database mengirim '📎 nama-file' untuk semua lampiran; di notifikasi dibuat rapi seperti aplikasi chat modern.
+// Trigger database mengirim '📎 nama-file' / '📷 Foto' untuk lampiran; di notifikasi dibuat rapi seperti aplikasi chat modern.
+// Jenis pesan ('mt') ikut dikirim ke aplikasi Android supaya ikon status bar-nya menyesuaikan (foto / stiker / video / ...).
+// Kalau trigger database ikut mengirim `kind` + `file_name` (lihat sql/chat-push-sticker.sql), stiker dikenali pasti.
 const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
-function nice(b) {
-  const x = /^📎\s*(.+)$/.exec(String(b == null ? '' : b).trim());
-  if (!x) return b;
-  const n = x[1].trim();
+const EM = { photo: '🖼️', sticker: '🏷️', video: '🎬', vnote: '🎥', voice: '🎙️', audio: '🎵', file: '📎' };
+const isImg = n => /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(n);
+// -> { mt, text }
+function describe(b) {
+  const raw = String(b.body == null ? '' : b.body).trim();
+  const fn = String(b.file_name || b.file || '').trim();
+  const kind = String(b.kind || '').toLowerCase();
+  const out = (mt, label) => ({ mt, text: EM[mt] + ' ' + label });
+  // 1) petunjuk pasti dari trigger
+  if (/^stk-/i.test(fn)) return out('sticker', 'Stiker');
+  if (b.sticker === true || b.sticker === 'true') return out('sticker', 'Stiker');
+  // 2) teks bawaan trigger / klien
+  const t = raw.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D\s]+/u, '').trim();   // buang emoji di depan
+  const em = raw !== t;   // teks biasa yang kebetulan 'foto' / 'video' tidak boleh diubah; hanya yang berawalan emoji dari sistem
+  if (em && /^stiker$/i.test(t)) return out('sticker', 'Stiker');
+  const att = /^📎\s*(.+)$/.exec(raw);
+  const n = att ? att[1].trim() : (fn || '');
   let y;
-  if (/^stk-/i.test(n)) return '🏷️ Stiker';
-  if ((y = /^vnote-(\d+)\./i.exec(n))) return '🎥 Catatan video · ' + mmss(+y[1]);
-  if ((y = /^vn-(\d+)\.(webm|ogg|m4a|mp4|mp3|wav|aac)$/i.exec(n))) return '🎤 Pesan suara · ' + mmss(+y[1]);
-  if (/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(n)) return '🎬 Video';
-  if (/\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(n)) return '📷 Foto';
-  if (/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(n)) return '🎵 Audio';
-  return '📄 ' + n;
+  if (att || (fn && kind !== 'text')) {
+    if (/^stk-/i.test(n)) return out('sticker', 'Stiker');
+    if ((y = /^vnote-(\d+)\./i.exec(n))) return out('vnote', 'Catatan video · ' + mmss(+y[1]));
+    if ((y = /^vn-(\d+)\.(webm|ogg|m4a|mp4|mp3|wav|aac)$/i.exec(n))) return out('voice', 'Pesan suara · ' + mmss(+y[1]));
+    if (/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(n)) return out('video', 'Video');
+    if (isImg(n)) return out('photo', 'Foto');
+    if (/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(n)) return out('audio', 'Audio');
+    return { mt: 'file', text: EM.file + ' ' + n };
+  }
+  if (em && /^foto$/i.test(t)) return out('photo', 'Foto');
+  if (em && /^foto sekali lihat$/i.test(t)) return { mt: 'photo', text: '🔥 Foto sekali lihat' };
+  if (em && /^video$/i.test(t)) return out('video', 'Video');
+  if (em && (y = /^catatan video(?:\s*·?\s*(\d+:\d{2}))?$/i.exec(t))) return out('vnote', 'Catatan video' + (y[1] ? ' · ' + y[1] : ''));
+  if (em && (y = /^pesan suara(?:\s*·?\s*(\d+:\d{2}))?$/i.exec(t))) return out('voice', 'Pesan suara' + (y[1] ? ' · ' + y[1] : ''));
+  if (em && /^audio$/i.test(t)) return out('audio', 'Audio');
+  return { mt: 'text', text: raw };
 }
 
 let SA = null;
@@ -92,9 +116,11 @@ module.exports = async (q, s) => {
   const tokens = (Array.isArray(b.tokens) ? b.tokens : []).map(String).filter(t => t.length >= 20 && t.length <= 400 && !/\s/.test(t)).slice(0, 20);
   // type: 'sbchat' (pesan, default) | 'sbcall' (dering telepon suara) | 'sbcancel' (panggilan dibatalkan / tak terjawab)
   const type = ['sbchat', 'sbcall', 'sbcancel'].includes(b.type) ? b.type : 'sbchat';
-  const body = clip(type === 'sbchat' ? nice(b.body) : b.body, 140), title = clip(b.title, 60) || (type === 'sbchat' ? 'Pesan baru' : 'Pasanganmu');
+  const info = type === 'sbchat' ? describe(b) : { mt: '', text: b.body };
+  const body = clip(info.text, 140), title = clip(b.title, 60) || (type === 'sbchat' ? 'Pesan baru' : 'Pasanganmu');
   if (!tokens.length || (type === 'sbchat' && !body)) return s.json({ ok: true, sent: 0 });
   const data = { type, name: title, body, cid: clip(b.cid, 64), ts: String(Date.now()) };
+  if (type === 'sbchat' && info.mt) data.mt = info.mt;   // jenis pesan -> ikon notifikasi Android
   if (type === 'sbcall') data.id = clip(b.id, 64);
   let sent = 0; const dead = [];
   try {
