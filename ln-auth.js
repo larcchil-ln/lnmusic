@@ -15,7 +15,9 @@
   var root, cv, ctx, raf = 0, energy = 0, mode = 'in', busy = false, client = null, cfgP = null, libP = null, closeTimer = 0;
   var seq = { u: 0, n: 0 }, timers = {}, lastT = 0, grad = null, gradH = 0, typing = false;
 
-  function $(id) { return document.getElementById(id); }
+  var sr = null;   // Shadow DOM: perubahan class di dalamnya tidak dipantau Tailwind (CDN) -> tidak memicu kompilasi ulang CSS tiap ketukan
+  function $(id) { return (sr && sr.getElementById(id)) || document.getElementById(id); }
+  function actEl() { return (sr || document).activeElement; }
   function ungate() { try { document.documentElement.classList.remove('ln-gate'); } catch (e) {} }
 
   var CSS = `
@@ -86,7 +88,7 @@
 #ln-auth.foc .lna-mark i{animation-play-state:paused}
 #ln-auth .lna-eq{will-change:transform;transform:translateZ(0)}
 #ln-auth input,#ln-auth button{touch-action:manipulation}
-html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-acc):not(#toast){visibility:hidden!important}
+#ln-auth button{-webkit-appearance:none;appearance:none}#ln-auth input,#ln-auth button{margin:0}
 @media (max-width:380px){#ln-auth .lna-card{padding:24px 18px 18px}#ln-auth h2{font-size:23px}}
 @media (prefers-reduced-motion:reduce){#ln-auth,#ln-auth .lna-card{transition:opacity .2s}#ln-auth .lna-card{transform:none}
   #ln-auth .lna-mark i{animation:none;transform:scaleY(.7)}#ln-auth .lna-card.shake{animation:none}
@@ -103,7 +105,14 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
 
   function build() {
     if (root) return;
-    var st = document.createElement('style'); st.id = 'ln-auth-css'; st.textContent = CSS; document.head.appendChild(st);
+    var host = null;
+    try { host = document.createElement('div'); host.id = 'ln-auth'; sr = host.attachShadow({ mode: 'open' }); } catch (e) { host = null; sr = null; }
+    var st = document.createElement('style'); st.id = 'ln-auth-css'; st.textContent = CSS;
+    if (!sr) { var gs = document.createElement('style'); document.head.appendChild(st); }
+    else sr.appendChild(st);
+    var gst = document.createElement('style'); gst.id = 'ln-auth-gate-css';
+    gst.textContent = 'html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-acc):not(#toast){visibility:hidden!important}';
+    document.head.appendChild(gst);
     root = document.createElement('div');
     root.id = 'ln-auth';
     root.setAttribute('role', 'dialog');
@@ -135,7 +144,7 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
         '</form>' +
         '<p class="lna-note">Akun yang sama otomatis dipakai di LNChat.</p>' +
       '</div>';
-    document.body.appendChild(root);
+    if (sr) { sr.appendChild(root); document.body.appendChild(host); } else document.body.appendChild(root);
     cv = root.querySelector('.lna-eq'); ctx = cv.getContext('2d');
     setMode('in', true);
 
@@ -155,7 +164,7 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
     $('lna-name').addEventListener('input', function () { live('n'); });
     root.addEventListener('input', function () { energy = Math.min(1, energy + 0.35); kick(); });
     root.addEventListener('focusin', function (e) { if (e.target.tagName === 'INPUT') { typing = true; root.classList.add('foc'); } });
-    root.addEventListener('focusout', function () { setTimeout(function () { if (!root.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') { typing = false; root.classList.remove('foc'); kick(); } }, 60); });
+    root.addEventListener('focusout', function () { setTimeout(function () { if (!root.contains(actEl()) || actEl().tagName !== 'INPUT') { typing = false; root.classList.remove('foc'); kick(); } }, 60); });
     root.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
       var ids = (mode === 'up' ? ['lna-name', 'lna-user'] : []).concat(['lna-mail', 'lna-pass']), i = ids.indexOf(e.target.id);
@@ -389,7 +398,7 @@ html.ln-authopen body>*:not(#ln-auth):not(#ln-launch):not(#ln-welcome):not(#ln-a
     root.classList.remove('on'); root.setAttribute('aria-hidden', 'true');
     try { document.documentElement.classList.remove('ln-authopen'); } catch (e) {}
     setTimeout(function () { if (!root.classList.contains('on')) cancelAnimationFrame(raf); }, 400);
-    if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur();
+    if (actEl() && root.contains(actEl())) actEl().blur();
   }
   // ---- tombol Back Android: jangan sampai menggerakkan app di belakang gerbang ----
   var backAt = 0, wrapped = false;
