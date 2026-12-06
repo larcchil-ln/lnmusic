@@ -484,6 +484,12 @@
         return r;
       };
     });
+    // Tandai tab aktif di <html data-ln-tab> (dipakai CSS untuk menyembunyikan tombol tema & keluar di header pada tab tertentu)
+    var tabMark = function () { try { document.documentElement.setAttribute('data-ln-tab', cur()); } catch (e) {} };
+    tabMark();
+    window.lnWrapOnce('switchTab', 'ln-tab-attr', function (o) {
+      return function () { var r = o.apply(this, arguments); tabMark(); return r; };
+    });
     try { if (window.lucide) lucide.createIcons(); } catch (e) {}
   }
 

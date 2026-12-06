@@ -307,3 +307,8 @@ html.ln-android #mob-nav-chat, html.ln-android #nav-chat, html.ln-android #tab-c
 /* panggilan suara fullscreen: tab Chat menutup seluruh layar (menu, sidebar, mini player) */
 html.ln-chat-callfs #tab-chat { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; z-index: 9990 !important; }
 html.ln-chat-callfs #ln-mnav, html.ln-chat-callfs #ln-mini { display: none !important; }
+
+/* Header atas: sembunyikan tombol tema (bulan) & keluar akun di tab Bareng, Call, dan Playlist */
+html[data-ln-tab="together"] #ln-appbar .ln-hd-theme, html[data-ln-tab="together"] #ln-appbar .ln-hd-out,
+html[data-ln-tab="videocall"] #ln-appbar .ln-hd-theme, html[data-ln-tab="videocall"] #ln-appbar .ln-hd-out,
+html[data-ln-tab="playlists"] #ln-appbar .ln-hd-theme, html[data-ln-tab="playlists"] #ln-appbar .ln-hd-out { display: none !important; }
