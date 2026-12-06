@@ -1,5 +1,5 @@
 /* LNMusic — Grid "Semua game" di dalam room Bareng.
-   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey, Block Buster, Elang Tempur, LUDOW) ke satu grid kartu bercover,
+   Mengumpulkan card game (Tebak Gambar, Flappy Face, Pernah Nggak?, Ular Tangga, Photobooth Berdua, Air Hockey, Block Buster, Z Fruit, Elang Tempur, LUDOW) ke satu grid kartu bercover,
    bukan lagi baris panjang bertumpuk. Logika tiap game tidak diubah: card aslinya hanya dipindah & ditata ulang.
    Status ajakan ("X mengajak main", "sedang berjalan") otomatis muncul sebagai lencana di cover. */
 (function () {
@@ -17,6 +17,7 @@
     { id: 'pb-card', meta: '3 menit · Kamera nyala', col: '255,163,143', badge: 'BARU' },
     { id: 'hk-card', meta: '4 menit · Suara nyala', col: '74,163,255', badge: 'BARU' },
     { id: 'bb-card', meta: 'Solo · Tanpa batas waktu', col: '86,140,255', badge: 'BARU' },
+    { id: 'zf-card', meta: 'Solo · 30 level', col: '120,220,90', badge: 'BARU' },
     { id: 'pw-card', meta: 'Solo · 10 map & bos', col: '255,170,60', badge: 'BARU' },
     { id: 'td2-card', meta: 'Solo · Lokasi opsional', col: '79,163,255', badge: 'BARU' },
     { id: 'jy-card', meta: 'Solo · Mic nyala', col: '255,122,190', badge: 'BARU' },
@@ -37,6 +38,18 @@
     } });
     o += '<rect x="' + x0 + '" y="' + (y0 + 6 * s) + '" width="' + (8 * s) + '" height="' + (2 * s) + '" fill="url(#gg8r)" opacity=".28"/>';
     o += T(40, 112, 26, '🧱', -12) + T(280, 46, 22, '✨') + T(272, 170, 26, '💥', 10) + T(46, 160, 20, '⭐');
+    return o;
+  })();
+  // cover Z Fruit: papan mini 6x6 berisi buah bulat berwarna + satu kilau
+  const ZFCOVER = (() => {
+    const C = ['#ef3b4f', '#f78a1d', '#f7d62a', '#8a4fd0', '#33a853', '#3f6fe0'];
+    const rows = ['013452', '240135', '532014', '014523', '325140', '451302'];
+    const s = 24, x0 = 92, y0 = 30; let o = '';
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+      const k = +rows[r][c], cx = x0 + c * s + s / 2, cy = y0 + r * s + s / 2;
+      o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (s * .4) + '" fill="' + C[k] + '"/><ellipse cx="' + (cx - 4) + '" cy="' + (cy - 5) + '" rx="4" ry="2.4" fill="#fff" opacity=".5" transform="rotate(-30 ' + (cx - 4) + ' ' + (cy - 5) + ')"/>';
+    }
+    o += '<rect x="' + (x0 + 2 * s) + '" y="' + (y0 + 2 * s) + '" width="' + (3 * s) + '" height="' + s + '" rx="10" fill="#fff" opacity=".28"/>';
     return o;
   })();
   const ART = {
@@ -101,6 +114,12 @@
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a82"/><stop offset="1" stop-color="#4f6fd0"/></linearGradient><linearGradient id="gg8r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5d8f"/><stop offset=".25" stop-color="#ffd45c"/><stop offset=".5" stop-color="#5dff9e"/><stop offset=".75" stop-color="#5dc8ff"/><stop offset="1" stop-color="#b07cff"/></linearGradient></defs>' +
       '<rect width="320" height="200" fill="url(#gg8)"/><g opacity=".14" fill="#fff"><circle cx="34" cy="28" r="44"/><circle cx="296" cy="184" r="56"/></g>' +
       '<rect x="86" y="22" width="148" height="156" rx="12" fill="#161b44" stroke="#3a4690" stroke-width="2"/>' + BBCOVER + '</svg>',
+    'zf-card':
+      '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gg11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6ff"/><stop offset=".55" stop-color="#b9ec96"/><stop offset="1" stop-color="#4fb43a"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#gg11)"/><ellipse cx="60" cy="210" rx="130" ry="46" fill="#3a9a34" opacity=".7"/><ellipse cx="280" cy="214" rx="120" ry="50" fill="#2f8a3a" opacity=".7"/>' +
+      '<rect x="84" y="22" width="152" height="152" rx="12" fill="#17476a" stroke="#c4932f" stroke-width="3"/>' +
+      '<g>' + ZFCOVER + '</g>' +
+      T(40, 56, 26, '🍓', -12) + T(282, 52, 24, '🍋', 10) + T(278, 164, 26, '🍊', -8) + T(44, 158, 22, '⭐') + '</svg>',
     'pw-card':
       '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><rect width="320" height="200" fill="#d99a55"/>' +
       '<g fill="#a9573a"><path d="M0 0 H46 L30 34 L52 70 L26 110 L48 150 L22 200 H0Z"/><path d="M320 0 H272 L292 40 L266 82 L294 122 L270 162 L296 200 H320Z"/></g>' +
