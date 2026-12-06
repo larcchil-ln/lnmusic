@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#050706;--p1:#0a0e0c;--p2:#101612;--p3:#161d19;--ln:rgba(255,255,255,.07);--tx:#eef4f0;--mu:#8b9a91;--g:#2ee07a;--g2:#18b45c;--gd:#0d3d24}
+:root{--bg:#000;--p1:#080808;--p2:#0e0e0e;--p3:#151515;--ln:rgba(255,255,255,.07);--tx:#eef4f0;--mu:#8b9a91;--g:#2ee07a;--g2:#18b45c;--gd:#0d3d24}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
@@ -40,7 +40,7 @@ input:disabled{opacity:.55}
 .au-b.vn{display:flex;align-items:center;gap:9px;min-width:170px}
 .au-b.vn i{flex:1;height:18px;background:repeating-linear-gradient(90deg,var(--mu) 0 2px,transparent 2px 5px);-webkit-mask:linear-gradient(90deg,#000 55%,rgba(0,0,0,.35) 55%);mask:linear-gradient(90deg,#000 55%,rgba(0,0,0,.35) 55%);border-radius:2px}
 .au-b.vn small{font-size:11px;color:var(--mu)}
-.au-pane{display:grid;place-items:center;padding:32px 20px;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));background:radial-gradient(70% 40% at 50% 0,rgba(46,224,122,.09),transparent 70%)}
+.au-pane{display:grid;place-items:center;padding:32px 20px;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));background:var(--bg)}
 .au-card{width:100%;max-width:400px;display:grid;gap:20px}
 .au-mlogo{display:none;font-weight:800;font-size:26px;letter-spacing:-.8px}.au-mlogo b{color:var(--g)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:4px}
@@ -108,7 +108,7 @@ input:disabled{opacity:.55}
 .badge{background:var(--g);color:#04180c;font-weight:800;font-size:11.5px;border-radius:99px;min-width:20px;padding:1px 7px;text-align:center}
 #chats{flex:1;overflow:auto;padding-bottom:12px}
 .empty{color:var(--mu);text-align:center;padding:48px 24px;font-size:14px}
-#conv{flex:1;display:flex;flex-direction:column;min-width:0;background:radial-gradient(110% 50% at 50% 0,rgba(46,224,122,.06),transparent 65%),var(--bg)}
+#conv{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
 .ch{display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(10,14,12,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--ln);cursor:pointer}
 .ch .av{width:42px;height:42px;font-size:16px}
 .back{display:none;font-size:22px;padding:4px 8px;color:var(--mu)}
@@ -183,7 +183,7 @@ input:disabled{opacity:.55}
 .ib svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #snd{flex:none;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--g),var(--g2));color:#04180c;font-size:19px;font-weight:800;box-shadow:0 8px 20px -6px rgba(46,224,122,.55)}
 #snd:active{transform:scale(.93)}
-#ph{flex:1;display:grid;place-items:center;color:var(--mu);text-align:center;background:radial-gradient(60% 40% at 50% 40%,rgba(46,224,122,.07),transparent 70%),var(--bg);line-height:1.7}
+#ph{flex:1;display:grid;place-items:center;color:var(--mu);text-align:center;background:var(--bg);line-height:1.7}
 #sh{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
 #sh>div{width:100%;max-width:440px;background:var(--p1);border:1px solid var(--ln);border-radius:26px 26px 0 0;padding:8px 8px calc(14px + env(safe-area-inset-bottom,0px))}
 #sh button{display:block;width:100%;padding:15px;text-align:left;font-size:16px;border-radius:14px}#sh button:hover{background:var(--p2)}#sh .mu{color:var(--mu)}
@@ -2990,7 +2990,7 @@ function pat(a,b,c){
 }
 var WP=[
   {k:'0',n:'Bawaan',v:'',t:'g',c:''},
-  {k:'1',n:'Hijau',v:'radial-gradient(90% 60% at 50% 0%,rgba(46,224,122,.24),transparent 70%)',t:'g',c:'#050706'},
+  {k:'1',n:'Hijau',v:'radial-gradient(90% 60% at 50% 0%,rgba(46,224,122,.24),transparent 70%)',t:'g',c:'#000'},
   {k:'2',n:'Senja',v:'radial-gradient(80% 55% at 15% 0%,rgba(190,90,255,.36),transparent 65%),radial-gradient(70% 50% at 90% 100%,rgba(255,90,160,.28),transparent 65%)',t:'g',c:'#0c0714'},
   {k:'3',n:'Laut',v:'linear-gradient(170deg,#0e3550,#06121c 75%)',t:'g',c:'#06121c'},
   {k:'4',n:'Silver',v:'radial-gradient(70% 50% at 50% 28%,rgba(225,230,240,.24),transparent 70%)',t:'g',c:'#0a0a0c'},
@@ -3023,7 +3023,7 @@ async function wpRemote(scope,o,upload){
         var u=await sb.storage.from('wallpapers').upload(path,b,{upsert:true,contentType:'image/jpeg'});
         if(u.error)throw u.error;
       }
-      cfg.path=path;cfg.ts=o.ts;cfg.c=o.c||'#050706';
+      cfg.path=path;cfg.ts=o.ts;cfg.c=o.c||'#000';
     }
     await sb.from('chat_wallpapers').upsert({user_id:me.id,scope:String(scope),cfg:cfg,updated_at:new Date().toISOString()},{onConflict:'user_id,scope'});
   }catch(e){}
@@ -3041,7 +3041,7 @@ async function wpPull(){
         else{
           var d=await sb.storage.from('wallpapers').download(cfg.path);
           if(d.error||!d.data)continue;
-          o={k:'img',t:'i',c:cfg.c||'#050706',dim:cfg.dim||0,ts:cfg.ts,v:'url("'+(await blobURL(d.data))+'")'};
+          o={k:'img',t:'i',c:cfg.c||'#000',dim:cfg.dim||0,ts:cfg.ts,v:'url("'+(await blobURL(d.data))+'")'};
         }
       }else{
         var p=WP.filter(function(x){return x.k===cfg.k})[0];
@@ -3073,7 +3073,7 @@ function wpSheet(){
   up.onclick=function(){$('wpF').value='';$('wpF').click()};g.appendChild(up);
   $('wpF').onchange=async function(){
     var f=this.files[0];if(!f)return;
-    try{var d=await wpImg(f);var dm=+sl.value||30;sl.value=dm;o={k:'img',v:'url("'+d+'")',t:'i',c:'#050706',dim:dm,ts:Date.now()};commit(true)}
+    try{var d=await wpImg(f);var dm=+sl.value||30;sl.value=dm;o={k:'img',v:'url("'+d+'")',t:'i',c:'#000',dim:dm,ts:Date.now()};commit(true)}
     catch(e){toast('Gambar tidak bisa dibuka')}
   };
   sl.oninput=function(){o.dim=+this.value;wpApply(o)};

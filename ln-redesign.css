@@ -12,10 +12,7 @@ html {
 }
 html:not(.ln-android) body {
   background-color: var(--lr-bg);
-  background-image:
-    radial-gradient(ellipse 55% 45% at 0% 100%, rgba(34, 211, 106, .12), transparent 70%),
-    radial-gradient(ellipse 45% 35% at 100% 0%, rgba(34, 211, 106, .06), transparent 70%);
-  background-attachment: fixed;
+  background-image: none;
 }
 html:not(.ln-android) .glass { background: var(--lr-panel) !important; border-color: var(--lr-line) !important; }
 
@@ -265,8 +262,8 @@ html.ln-ui #ln-appbar { z-index: 45 !important; }                      /* konten
 #room-chat-messages { overscroll-behavior: contain; contain: content; }
 
 /* ---------- Tab Chat (web): halaman LN Chat tampil penuh di dalam aplikasi ---------- */
-#tab-chat { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 5; background: #050706; overflow: hidden; }
-#tab-chat iframe { display: block; width: 100%; height: 100%; border: 0; background: #050706; }
+#tab-chat { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 5; background: #000; overflow: hidden; }
+#tab-chat iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
 html.ln-chat-on, html.ln-chat-on body { overflow: hidden; }
 html.ln-chat-on #ln-appbar { display: none !important; }
 @media (min-width: 1024px) { html:not(.ln-android) #tab-chat { left: var(--lr-side); } }

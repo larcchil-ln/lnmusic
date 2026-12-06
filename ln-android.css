@@ -2,9 +2,9 @@
    (kelas html.ln-ui dipasang otomatis). Web di browser tidak berubah. */
 
 html.ln-ui {
-  --a-bg: #0b0b0e;
-  --a-surface: #15151a;
-  --a-surface2: #1d1d24;
+  --a-bg: #000;
+  --a-surface: #0f0f0f;
+  --a-surface2: #181818;
   --a-surface3: #26262f;
   --a-primary: #22d36a;
   --a-on-primary: #04210f;

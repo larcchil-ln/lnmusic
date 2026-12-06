@@ -18,7 +18,7 @@
   function lock(msg) {
     if (!box) {
       box = document.createElement('div');
-      box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#060609;color:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:12px;font-family:system-ui,sans-serif';
+      box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;color:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:12px;font-family:system-ui,sans-serif';
       document.body.appendChild(box);
       try { teardownPeer(); } catch (e) {} try { ytPlayer.pauseVideo(); } catch (e) {}
     }
