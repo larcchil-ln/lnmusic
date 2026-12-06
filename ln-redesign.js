@@ -292,9 +292,20 @@
   }
   // Spanduk pesan masuk + notifikasi sistem
   var ctT = null;
+  // Pesan ke iframe chat ditahan sampai iframe selesai dimuat (mis. app dibuka dari ketukan notifikasi saat tertutup)
+  var chatQ = [], chatLoaded = false;
+  function chatSend(o) {
+    var fr = $('ln-chat-frame');
+    if (chatLoaded && fr && fr.contentWindow) { try { fr.contentWindow.postMessage(o, location.origin); } catch (x) {} }
+    else chatQ.push(o);
+  }
   function chatOpenConv(cid) {
     try { switchTab('chat'); } catch (x) {}
-    var fr = $('ln-chat-frame'); if (fr && fr.contentWindow) fr.contentWindow.postMessage({ ln: 'chat-in', open: cid }, location.origin);
+    chatSend({ ln: 'chat-in', open: cid });
+  }
+  function chatOpenCall(c) {
+    try { switchTab('chat'); } catch (x) {}
+    chatSend({ ln: 'chat-in', call: c });
   }
   function chatToast(d) {
     var el = $('ln-ctoast');
@@ -422,7 +433,12 @@
       callPill();
     }
     function post(o) { try { if (fr.contentWindow) fr.contentWindow.postMessage(o, location.origin); } catch (x) {} }
-    fr.addEventListener('load', function () { post({ ln: 'chat-in', shown: !tab.classList.contains('hidden') }); });
+    fr.addEventListener('load', function () {
+      chatLoaded = true;
+      post({ ln: 'chat-in', shown: !tab.classList.contains('hidden') });
+      var q = chatQ; chatQ = [];
+      if (q.length) setTimeout(function () { q.forEach(function (o) { post(o); }); }, 2500);   // beri waktu chat masuk ke akunnya
+    });
     new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', place);
     window.addEventListener('message', function (e) {
@@ -438,7 +454,17 @@
       if (e.target.closest && e.target.closest('#mob-nav-chat, #nav-chat, .lr-sb[data-t="chat"]')) chatAskPerm();
     }, true);
     // Ketuk notifikasi sistem -> buka percakapan
-    try { navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.ln === 'chat-open') chatOpenConv(d.cid); }); } catch (x) {}
+    try { navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.ln === 'chat-open') chatOpenConv(d.cid); else if (d.ln === 'chat-call' && d.call) chatOpenCall(d.call); }); } catch (x) {}
+    // Dibuka dari ketukan notifikasi saat app tertutup: SW membuka /?lnc=<cid>[&lni=<id panggilan>&lnn=<nama>&lnt=<waktu>]
+    try {
+      var uq = new URL(location.href), qc = uq.searchParams.get('lnc');
+      if (qc) {
+        var qi = uq.searchParams.get('lni'), qn = uq.searchParams.get('lnn') || '', qt = +uq.searchParams.get('lnt') || Date.now();
+        ['lnc', 'lni', 'lnn', 'lnt'].forEach(function (k) { uq.searchParams.delete(k); });
+        history.replaceState(null, '', uq.pathname + uq.search + uq.hash);
+        setTimeout(function () { if (qi) chatOpenCall({ id: qi, cid: qc, name: qn, ts: qt }); else chatOpenConv(qc); }, 800);
+      }
+    } catch (x) {}
     // Sudah pernah masuk? siapkan chat diam-diam supaya lencana & status online langsung aktif
     try {
       var signed = Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); });

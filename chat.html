@@ -3404,6 +3404,64 @@ function pushUnreg(){
   return Promise.race([sb.rpc('unregister_push_token',{t:t}),new Promise(function(ok){setTimeout(ok,1500)})]).catch(function(){});
 }
 (function(){var P=native&&lnPlug('LnPush');if(P)try{P.addListener('token',function(){pushTok='';pushReg()})}catch(e){}})();
+/* ---------- notifikasi web (iPhone & browser): FCM Web Push lewat service worker (sw.js) ---------- */
+/* iPhone: butuh iOS 16.4+ dan LNMusic dipasang ke Layar Utama. Token disimpan lewat RPC yang sama dengan APK. */
+var wpCfg=null,wpBusy=false,wpTok='',wpLib=null;
+function wpOK(){return !native&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function wpIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function wpStandalone(){try{return window.navigator.standalone===true||(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))}catch(e){return false}}
+function wpScript(u){return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=u;sc.onload=function(){ok()};sc.onerror=function(){no(new Error('sdk'))};document.head.appendChild(sc)})}
+function wpLoad(){
+  if(window.firebase&&firebase.messaging)return Promise.resolve();
+  if(wpLib)return wpLib;
+  var B='https://www.gstatic.com/firebasejs/10.14.1/';
+  wpLib=wpScript(B+'firebase-app-compat.js').then(function(){return wpScript(B+'firebase-messaging-compat.js')}).catch(function(e){wpLib=null;throw e});
+  return wpLib;
+}
+function wpReg(){
+  if(!wpOK()||!me||wpBusy||!wpCfg)return;
+  if(wpIOS()&&!wpStandalone())return;
+  if(Notification.permission!=='granted')return;
+  wpBusy=true;
+  wpLoad().then(function(){
+    if(!firebase.apps.length)firebase.initializeApp(wpCfg.fb);
+    return navigator.serviceWorker.ready;
+  }).then(function(reg){
+    return firebase.messaging().getToken({vapidKey:wpCfg.vapid,serviceWorkerRegistration:reg});
+  }).then(function(t){
+    if(!t||(t===wpTok&&t===pushTok))return;
+    return sb.rpc('register_push_token',{t:t}).then(function(x){if(!x.error){wpTok=t;pushTok=t;pushRk=''}});
+  }).catch(function(){}).then(function(){wpBusy=false});
+}
+function wpBar(txt,btn,fn,key){
+  if(document.getElementById('wpBar'))return;
+  var b=document.createElement('div');b.id='wpBar';
+  b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);max-width:440px;margin:0 auto;z-index:9998;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:rgba(20,20,28,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.6);color:#fff;font:13px/1.4 system-ui,sans-serif';
+  var t=document.createElement('span');t.style.flex='1';t.textContent=txt;b.appendChild(t);
+  function mk(label,main,go){var x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='border:0;border-radius:999px;padding:8px 14px;font-weight:700;font-size:12px;color:#fff;background:'+(main?'#16a34a':'rgba(255,255,255,.12)');x.onclick=function(){b.remove();try{localStorage.setItem(key,String(Date.now()))}catch(e){}if(go)go()};b.appendChild(x)}
+  if(btn)mk(btn,true,fn);
+  mk(btn?'Nanti':'Tutup',false,null);
+  document.body.appendChild(b);
+}
+function wpSeen(k,days){try{var v=+localStorage.getItem(k)||0;return v&&Date.now()-v<days*864e5}catch(e){return false}}
+function wpInit(){
+  if(!wpOK()||!me)return;
+  if(wpIOS()&&!wpStandalone()){
+    if(!wpSeen('ln_wp_ios',7))wpBar('Biar dapat notifikasi di iPhone: ketuk tombol Bagikan di Safari, pilih "Tambahkan ke Layar Utama", lalu buka LNMusic dari ikon itu.','',null,'ln_wp_ios');
+    return;
+  }
+  if(!wpCfg)return;
+  if(Notification.permission==='default'){
+    if(!wpSeen('ln_wp_ask',3))wpBar('Aktifkan notifikasi supaya pesan dan panggilan masuk terlihat walau aplikasi ditutup.','Aktifkan',function(){
+      try{var p=Notification.requestPermission();(p&&p.then?p:Promise.resolve(Notification.permission)).then(function(r){if(r==='granted')wpReg()})}catch(e){}
+    },'ln_wp_ask');
+    return;
+  }
+  wpReg();
+}
+setInterval(function(){if(me)wpReg()},300000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&me)wpReg()});
+
 setInterval(function(){if(me)pushReg()},300000);
 (function(){var P=native&&lnPlug('LnCall');if(P)try{var r=P.addListener('hangup',function(){if(CL)endCall(CL.st==='ring'&&CL.dir==='out'?'cancel':'done')});if(r&&r.catch)r.catch(function(){})}catch(e){}})();
 
@@ -3416,7 +3474,7 @@ async function enter(session){
   var pr=Promise.resolve(sb.from('profiles').select('display_name,username,bio,avatar_url').eq('id',me.id).single()).then(function(p){if(p&&p.data){prof=p.data;paintMe();cset(uk('prof'),p.data)}else if(!cp)prof={}}).catch(function(){if(!cp)prof={}});
   if(cp){prof=cp;paintMe()}else await pr;
   var cl=clrLoad(true);if(!cp)await cl;
-  view('app');pushReg();loadList();sb.removeAllChannels();listen();presStart();callListen();sb.rpc('mark_delivered');wpPull();obFlush();setTimeout(turnWarm,1200);
+  view('app');pushReg();wpInit();loadList();sb.removeAllChannels();listen();presStart();callListen();sb.rpc('mark_delivered');wpPull();obFlush();setTimeout(turnWarm,1200);
   if(pendCall){var pc0=pendCall;pendCall=null;callFromNative(pc0)}
 }
 (async function boot(){
@@ -3441,10 +3499,11 @@ async function enter(session){
   try{
     var c=null;
     c=await cfgGet();if(!c&&!/^server:/.test(werr))why='net'
-    if(c&&c.url&&c.key){try{localStorage.setItem('ln_chat_cfg',JSON.stringify({url:c.url,key:c.key}))}catch(e){}}
+    if(c&&c.url&&c.key){try{localStorage.setItem('ln_chat_cfg',JSON.stringify({url:c.url,key:c.key,fb:c.fb||null,vapid:c.vapid||''}))}catch(e){}}
     else{try{c=JSON.parse(localStorage.getItem('ln_chat_cfg')||'null')}catch(e){c=null}}
     if(!c||!c.url||!c.key)throw 0;
     sbCfg={url:String(c.url).replace(/\/+$/,''),key:c.key};
+    wpCfg=(c.fb&&c.vapid)?{fb:c.fb,vapid:c.vapid}:null;
     if(!window.supabase||!window.supabase.createClient){why='lib';
       await new Promise(function(ok){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';sc.onload=sc.onerror=function(){ok()};document.head.appendChild(sc)});
       if(!window.supabase||!window.supabase.createClient)throw 1;

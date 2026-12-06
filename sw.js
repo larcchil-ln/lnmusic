@@ -5,7 +5,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v73-theme';
+const VERSION = 'v74-webpush';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -175,3 +175,63 @@ function networkFirst(req, cacheName) {
     })
     .catch(() => caches.match(req, { ignoreSearch: true }));
 }
+
+
+/* ===== Web Push (FCM): pesan & panggilan LNChat saat aplikasi tertutup (iPhone: harus dipasang ke Layar Utama) =====
+ * Server (api/_chatpush.js) mengirim pesan data-only: { type: sbchat | sbcall | sbcancel, name, body, cid, id, ts }.
+ * iOS mewajibkan SETIAP push berujung notifikasi kalau tidak ada jendela app yang terlihat, jadi sbcancel pun menampilkan "tak terjawab".
+ */
+const LN_ICON = '/icons/icon-192.png', LN_BADGE = '/icons/favicon-48.png';
+
+self.addEventListener('push', event => {
+  let j = {};
+  try { j = event.data ? event.data.json() : {}; } catch (e) { j = {}; }
+  const d = (j && (j.data || j.notification)) || j || {};
+  const type = ['sbchat', 'sbcall', 'sbcancel'].includes(d.type) ? d.type : 'sbchat';
+  const cid = String(d.cid || ''), name = String(d.name || 'LNChat'), body = String(d.body || '');
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const seen = wins.some(w => w.visibilityState === 'visible');   // app sedang dibuka: realtime di dalam app yang menangani
+    if (type === 'sbcancel') {
+      const old = await self.registration.getNotifications({ tag: 'lncall-' + cid });
+      old.forEach(n => n.close());
+      if (seen) return;
+      return self.registration.showNotification(name, {
+        body: 'Panggilan tak terjawab', tag: 'lnmiss-' + cid, icon: LN_ICON, badge: LN_BADGE,
+        data: { type: 'sbcancel', cid }
+      });
+    }
+    if (seen) return;
+    if (type === 'sbcall') {
+      return self.registration.showNotification(name, {
+        body: '📞 Panggilan suara masuk · ketuk untuk menjawab', tag: 'lncall-' + cid, renotify: true,
+        requireInteraction: true, vibrate: [400, 200, 400, 200, 400], icon: LN_ICON, badge: LN_BADGE,
+        data: { type: 'sbcall', cid, id: String(d.id || ''), name, ts: String(d.ts || '') }
+      });
+    }
+    return self.registration.showNotification(name, {
+      body: body || 'Pesan baru', tag: 'lnchat-' + cid, renotify: true, icon: LN_ICON, badge: LN_BADGE,
+      data: { type: 'sbchat', cid }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  const n = event.notification, d = n.data || {};
+  n.close();
+  if (!d.type) return;   // notifikasi lain (bukan dari push chat): perilaku bawaan
+  const isCall = d.type === 'sbcall' && d.id;
+  const call = isCall ? { id: d.id, cid: d.cid, name: d.name, ts: +d.ts || Date.now() } : null;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) {
+      if ('focus' in w) {
+        try { w.postMessage(call ? { ln: 'chat-call', call } : { ln: 'chat-open', cid: d.cid }); } catch (e) {}
+        return w.focus();
+      }
+    }
+    let u = '/?lnc=' + encodeURIComponent(d.cid || '');
+    if (call) u += '&lni=' + encodeURIComponent(call.id) + '&lnn=' + encodeURIComponent(call.name || '') + '&lnt=' + encodeURIComponent(String(call.ts));
+    return self.clients.openWindow(u);
+  })());
+});
