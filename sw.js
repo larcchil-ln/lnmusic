@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v81-swr';
+const VERSION = 'v82-swr';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -125,6 +125,12 @@ self.addEventListener('fetch', event => {
   // Belum ada cache (buka pertama) -> jaringan; jaringan mati -> cache.
   if (req.mode === 'navigate') {
     const isLogin = /^\/login/.test(url.pathname);
+    // Halaman lain (Chat di dalam iframe, admin) JANGAN dijawab dengan index.html: kalau dijawab index.html,
+    // iframe chat berisi aplikasi lagi (menu bawah & mini player jadi dobel) dan cache index.html tertimpa halaman chat.
+    if (/^\/(chat|admin)(\.html)?\/?$/.test(url.pathname)) {
+      event.respondWith(fetch(req).catch(() => caches.match(req).then(r => r || Response.error())));
+      return;
+    }
     const refresh = () => fetch(req).then(res => {
       if (res && res.ok && !isLogin) { const copy = res.clone(); caches.open(SHELL_CACHE).then(c => c.put('/index.html', copy)); }
       return res;
