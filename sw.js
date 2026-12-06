@@ -1,11 +1,12 @@
 /* LNMusic service worker
  * - Shell aplikasi (HTML, ln-*.js, manifest, ikon) di-cache supaya UI tetap terbuka saat sinyal jelek/offline.
- * - Halaman & kode sendiri: network-first (deploy baru langsung terlihat), cache sebagai cadangan.
+ * - Halaman & kode sendiri: cache-dulu + perbarui di belakang (stale-while-revalidate): buka ke-2 dst langsung tampil dari cache,
+ *   versi terbaru otomatis dipakai di pembukaan berikutnya (semua file diperbarui bersamaan, jadi html & js tetap sepasang).
  * - CDN (Tailwind, Lucide, PeerJS, font): stale-while-revalidate.
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v80-login';
+const VERSION = 'v81-swr';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -120,40 +121,39 @@ self.addEventListener('fetch', event => {
   // File APK besar: langsung ke jaringan, jangan di-cache / jangan ikut logika navigasi
   if (/\.apk$/i.test(url.pathname)) return;
 
-  // Navigasi (buka halaman): network-first, cadangan dari cache.
+  // Navigasi (buka halaman): tampilkan index.html dari cache SEKETIKA, lalu perbarui cache di belakang layar.
+  // Belum ada cache (buka pertama) -> jaringan; jaringan mati -> cache.
   if (req.mode === 'navigate') {
+    const isLogin = /^\/login/.test(url.pathname);
+    const refresh = () => fetch(req).then(res => {
+      if (res && res.ok && !isLogin) { const copy = res.clone(); caches.open(SHELL_CACHE).then(c => c.put('/index.html', copy)); }
+      return res;
+    });
+    if (isLogin) { event.respondWith(refresh().catch(() => caches.match('/index.html'))); return; }
     event.respondWith(
-      fetch(req)
-        .then(res => {
-          if (res && res.ok && !/^\/login/.test(url.pathname)) {
-            const copy = res.clone();
-            caches.open(SHELL_CACHE).then(c => c.put('/index.html', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('/index.html').then(r => r || caches.match('/')))
+      caches.match('/index.html').then(cached => {
+        if (cached) { event.waitUntil(refresh().catch(() => {})); return cached; }
+        return refresh().catch(() => caches.match('/'));
+      })
     );
     return;
   }
 
-  // File milik sendiri (ln-*.js, ikon, manifest): stale-while-revalidate.
+  // File milik sendiri (ln-*.js, css, ikon, manifest): cache-dulu + perbarui di belakang.
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/api/')) return;
-    // Kode (js/html/manifest): network-first, supaya deploy baru tidak tertahan versi lama
-    // dan index.html tidak pernah berpasangan dengan ln-*.js yang usang. Ikon: stale-while-revalidate.
-    const isIcon = url.pathname.startsWith('/icons/');
-    event.respondWith(isIcon ? staleWhileRevalidate(req, SHELL_CACHE) : networkFirst(req, SHELL_CACHE));
+    event.respondWith(staleWhileRevalidate(req, SHELL_CACHE, event));
     return;
   }
 
   // CDN yang dikenal: stale-while-revalidate.
   if (CDN_HOSTS.includes(url.hostname)) {
-    event.respondWith(staleWhileRevalidate(req, CDN_CACHE));
+    event.respondWith(staleWhileRevalidate(req, CDN_CACHE, event));
   }
   // Selain itu (YouTube, PeerJS, LRCLIB, dll): biarkan langsung ke jaringan.
 });
 
-function staleWhileRevalidate(req, cacheName) {
+function staleWhileRevalidate(req, cacheName, event) {
   return caches.open(cacheName).then(cache =>
     cache.match(req).then(cached => {
       const network = fetch(req)
@@ -163,6 +163,7 @@ function staleWhileRevalidate(req, cacheName) {
           return res;
         })
         .catch(() => cached);
+      if (cached && event && event.waitUntil) event.waitUntil(network.catch(() => {}));
       return cached || network;
     })
   );
