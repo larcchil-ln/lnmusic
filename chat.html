@@ -3537,6 +3537,203 @@ function tellOpen(){var a=$('app');tell({open:!a.hidden&&a.classList.contains('o
 new MutationObserver(tellOpen).observe($('app'),{attributes:true,attributeFilter:['class','hidden']});tellOpen();
 document.addEventListener('visibilitychange',function(){if(!me)return;if(document.hidden){try{pch&&pch.untrack()}catch(e){}}else presTrack();if(!document.hidden&&me){if(cur&&seen())sb.rpc('mark_read',{cid:cur.id});sb.rpc('mark_delivered');loadList();sync();wpPull();clrLoad();if(cur)loadPins()}});
 document.addEventListener('click',function(e){if(!e.target.closest('.search'))$('found').hidden=true});
+/* ===== stiker ===== */
+(function(){
+if(window.__lnStk)return;
+window.__lnStk=1;
+var emo=$('emo'),emt=document.createElement('div'),stk=document.createElement('div'),tab='emoji',pack='all',urls=[],dbp=null;
+emt.id='emt';emt.hidden=true;emt.innerHTML='<button type="button" data-t="emoji" class="on">Emoji</button><button type="button" data-t="st">Stiker</button>';
+stk.id='stk';stk.hidden=true;stk.innerHTML='<div class="stp"></div><div class="stg"></div>';
+emo.parentNode.insertBefore(emt,emo);emo.parentNode.insertBefore(stk,emo);
+var stp=stk.querySelector('.stp'),stg=stk.querySelector('.stg');
+
+/* ---------- penyimpanan lokal (IndexedDB): stiker ada di perangkat, bukan di server ---------- */
+function db(){return dbp||(dbp=new Promise(function(ok,no){
+  var r=indexedDB.open('ln-stickers',1);
+  r.onupgradeneeded=function(){r.result.createObjectStore('packs',{keyPath:'id'});r.result.createObjectStore('stk',{keyPath:'id'})};
+  r.onsuccess=function(){ok(r.result)};r.onerror=function(){dbp=null;no(r.error)};
+}))}
+function dbop(store,mode,fn){return db().then(function(d){return new Promise(function(ok,no){
+  var t=d.transaction(store,mode),q=fn(t.objectStore(store));
+  t.oncomplete=function(){ok(q&&q.result)};t.onerror=t.onabort=function(){no(t.error)};
+})})}
+function all(s){return dbop(s,'readonly',function(o){return o.getAll()})}
+function put(s,v){return dbop(s,'readwrite',function(o){return o.put(v)})}
+function del(s,id){return dbop(s,'readwrite',function(o){return o.delete(id)})}
+
+/* ---------- tab Emoji / Stiker ---------- */
+function sync(){
+  var open=!emo.hidden;emt.hidden=!open;stk.hidden=!(open&&tab==='st');
+  emo.classList.toggle('stx',tab==='st');
+  if(open&&tab==='st')render();
+}
+new MutationObserver(sync).observe(emo,{attributes:true,attributeFilter:['hidden']});
+emt.onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
+  [].forEach.call(emt.children,function(x){x.classList.toggle('on',x===b)});sync();
+};
+
+/* tekan lama */
+function onLong(el,fn){
+  var t=null;
+  function stop(){clearTimeout(t)}
+  el.addEventListener('pointerdown',function(){el._lp=0;t=setTimeout(function(){el._lp=1;fn()},550)});
+  ['pointerup','pointerleave','pointercancel','pointermove'].forEach(function(ev){el.addEventListener(ev,stop)});
+  el.addEventListener('contextmenu',function(e){e.preventDefault()});
+}
+
+/* ---------- tampilan daftar stiker ---------- */
+async function render(){
+  var packs,list;
+  try{packs=await all('packs');list=await all('stk')}catch(e){stg.innerHTML='<div class="stk-e">Penyimpanan stiker tidak tersedia di perangkat ini.</div>';return}
+  urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];
+  packs.sort(function(a,b){return a.ts-b.ts});
+  if(pack!=='all'&&!packs.some(function(p){return p.id===pack}))pack='all';
+  stp.innerHTML='';
+  function chip(label,id,p){
+    var b=document.createElement('button');b.type='button';b.textContent=label;if(pack===id)b.className='on';
+    b.onclick=function(){if(b._lp)return;pack=id;render()};
+    if(p)onLong(b,function(){if(confirm('Hapus paket "'+p.name+'" beserta isinya?'))delPack(p.id)});
+    stp.appendChild(b);
+  }
+  chip('Semua','all');packs.forEach(function(p){chip(p.name,p.id,p)});
+  var add=document.createElement('button');add.type='button';add.textContent='+ Impor';add.className='add';add.onclick=pickImport;stp.appendChild(add);
+  list=list.filter(function(s){return pack==='all'||s.pack===pack}).sort(function(a,b){return a.ts-b.ts});
+  stg.innerHTML='';
+  if(!list.length){stg.innerHTML='<div class="stk-e">Belum ada stiker.<br>Ketuk <b>+ Impor</b> lalu pilih paket stiker WhatsApp (.wastickers / .zip) atau gambar .webp / .png.</div>';return}
+  list.forEach(function(s){
+    var b=document.createElement('button'),im=document.createElement('img'),u=URL.createObjectURL(s.blob);
+    urls.push(u);im.src=u;im.alt='Stiker';im.loading='lazy';b.type='button';b.appendChild(im);
+    b.onclick=function(){if(b._lp)return;sendSt(s)};
+    onLong(b,function(){if(confirm('Hapus stiker ini?'))del('stk',s.id).then(render)});
+    stg.appendChild(b);
+  });
+}
+async function delPack(id){
+  var l=await all('stk');
+  await Promise.all(l.filter(function(s){return s.pack===id}).map(function(s){return del('stk',s.id)}));
+  await del('packs',id);pack='all';render();
+}
+
+/* ---------- kirim ---------- */
+function sendSt(s){
+  if(!cur)return;
+  var rp=reply,ext=s.type==='image/png'?'png':s.type==='image/gif'?'gif':'webp';
+  clearReply();emo.hidden=true;
+  outStart({conv:cur.id,blob:s.blob,ext:ext,ctype:s.type,
+    row:{body:'',kind:'image',file_name:'stk-'+s.id+'.'+ext,file_size:s.blob.size,mime:s.type,once:false,reply_to:rp?rp.id:null}});
+}
+
+/* ---------- impor ---------- */
+var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
+function pickImport(){inp.value='';inp.click()}
+function sniff(u){
+  if(u[0]===0x50&&u[1]===0x4b)return'zip';
+  if(u[0]===0x52&&u[1]===0x49&&u[2]===0x46&&u[3]===0x46&&u[8]===0x57&&u[9]===0x45&&u[10]===0x42&&u[11]===0x50)return'image/webp';
+  if(u[0]===0x89&&u[1]===0x50&&u[2]===0x4e&&u[3]===0x47)return'image/png';
+  if(u[0]===0x47&&u[1]===0x49&&u[2]===0x46)return'image/gif';
+  if(u[0]===0xff&&u[1]===0xd8)return'image/jpeg';
+  return'';
+}
+async function inflateRaw(u8){
+  var ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u8);w.close();
+  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+}
+async function unzip(buf){   // pembaca zip minimal: hanya ambil gambar + title.txt
+  var u=new Uint8Array(buf),dv=new DataView(buf),i,out=[];
+  for(i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50)break;
+  if(i<0||dv.getUint32(i,true)!==0x06054b50)throw new Error('zip');
+  var n=dv.getUint16(i+10,true),p=dv.getUint32(i+16,true);
+  for(var k=0;k<n&&out.length<150;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    var m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),us=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    var name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
+    if(!/\.(webp|png|gif)$|(^|\/)title\.txt$/i.test(name)||/__MACOSX/.test(name)||us>3145728)continue;
+    var s=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(s,s+cs);
+    var data=m===0?raw:m===8?await inflateRaw(raw):null;
+    if(data)out.push({name:name,data:data});
+  }
+  return out;
+}
+function shrinkTo(blob){   // PNG/JPEG besar -> WebP maks 512px (stiker animasi tidak disentuh)
+  return createImageBitmap(blob).then(function(bm){
+    var s=Math.min(1,512/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(bm.width*s));c.height=Math.max(1,Math.round(bm.height*s));
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return new Promise(function(ok){c.toBlob(function(b){ok(b||blob)},'image/webp',.9)});
+  });
+}
+async function addStk(packId,blob,i){
+  if(blob.type!=='image/webp'&&blob.type!=='image/gif'&&(blob.type==='image/jpeg'||blob.size>512000)){try{blob=await shrinkTo(blob)}catch(e){return 0}}
+  if(blob.size>1048576)return 0;
+  await put('stk',{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),pack:packId,blob:blob,type:blob.type,ts:Date.now()+i});
+  return 1;
+}
+async function ensurePack(id,name){
+  var l=await all('packs');
+  if(!l.some(function(p){return p.id===id}))await put('packs',{id:id,name:name,ts:Date.now()});
+  return id;
+}
+async function importFile(f){
+  var buf=await f.arrayBuffer(),u=new Uint8Array(buf),t=sniff(u),n=0,i=0;
+  if(t==='zip'){
+    if(typeof DecompressionStream==='undefined')throw new Error('zip-unsupported');
+    var en=await unzip(buf),title=en.filter(function(e){return/title\.txt$/i.test(e.name)})[0];
+    var imgs=en.filter(function(e){return/\.webp$/i.test(e.name)&&!/tray/i.test(e.name)});
+    if(!imgs.length)imgs=en.filter(function(e){return/\.(png|gif)$/i.test(e.name)&&!/tray/i.test(e.name)});
+    if(!imgs.length)return 0;
+    var nm=(title?new TextDecoder().decode(title.data).trim():'')||f.name.replace(/\.[^.]+$/,'')||'Paket stiker';
+    var pid=await ensurePack('p'+Date.now().toString(36),nm.slice(0,24));
+    for(i=0;i<imgs.length;i++){
+      var ty=sniff(imgs[i].data);if(!ty||ty==='zip')continue;
+      n+=await addStk(pid,new Blob([imgs[i].data],{type:ty}),i);
+    }
+    return n;
+  }
+  if(!t)return 0;
+  var pid2=await ensurePack('mine','Stiker saya');
+  return addStk(pid2,new Blob([u],{type:t}),0);
+}
+inp.onchange=async function(){
+  var fs=[].slice.call(inp.files||[]);if(!fs.length)return;
+  toast('Mengimpor stiker…');var n=0,err='';
+  for(var i=0;i<fs.length;i++){try{n+=await importFile(fs[i])}catch(e){err=e&&e.message==='zip-unsupported'?'Peramban/WebView ini belum bisa membuka .zip':'Ada file yang gagal dibaca'}}
+  toast(n?n+' stiker ditambahkan':(err||'Tidak ada stiker yang bisa diimpor'));
+  if(tab!=='st'){tab='st';[].forEach.call(emt.children,function(x){x.classList.toggle('on',x.dataset.t==='st')});}
+  if(emo.hidden)emo.hidden=false;else sync();
+  render();
+};
+
+/* ---------- stiker di dalam chat ---------- */
+function isSt(m){return !!m&&m.kind==='image'&&!m.once&&!m.deleted&&/^stk-/.test(m.file_name||'')}
+async function saveFromMsg(m){
+  try{
+    var url=urlc[m.file_path];
+    if(!url){var r=await sb.storage.from('chat').createSignedUrl(m.file_path,300);url=r.data&&r.data.signedUrl}
+    if(!url)throw 1;
+    var b=await (await fetch(url)).blob();
+    var pid=await ensurePack('saved','Tersimpan');
+    toast(await addStk(pid,b,0)?'Stiker disimpan':'Stiker tidak bisa disimpan');
+  }catch(e){toast('Gagal menyimpan stiker')}
+}
+function styleStickers(){
+  var nodes=document.querySelectorAll('#msgs .b.img:not(.stk)');
+  for(var i=0;i<nodes.length;i++){
+    var d=nodes[i],m=mm[d.dataset.id];if(!isSt(m))continue;
+    d.classList.add('stk');
+    var im=d.querySelector('.pic');
+    if(im){im.alt='Stiker';im.onclick=function(mm_,im_){return function(){
+      gsheet([['gal','Simpan ke stiker saya',function(){saveFromMsg(mm_)}],['doc','Perbesar',function(){if(im_.src)zoom(im_.src)}]]);
+    }}(m,im)}
+  }
+}
+var msgs=$('msgs');
+if(msgs)new MutationObserver(styleStickers).observe(msgs,{childList:true,subtree:true});
+
+/* teks pratinjau daftar chat / balasan / notifikasi */
+try{var _prev=prev;prev=function(m){return isSt(m)?'Stiker':_prev.apply(this,arguments)}}catch(e){}
+})();
+
 })();
 </script>
 <script id="ln-chatrt-js">(function(){
@@ -3760,201 +3957,5 @@ document.addEventListener('click',function(e){if(!e.target.closest('.search'))$(
 .b.stk .cap{display:none}
 .b.stk>i{padding:0 4px 2px;opacity:.75}
 </style>
-<script id="ln-sticker-js">(function(){
-if(window.__lnStk)return;window.__lnStk=1;
-var emo=$('emo'),emt=document.createElement('div'),stk=document.createElement('div'),tab='emoji',pack='all',urls=[],dbp=null;
-emt.id='emt';emt.hidden=true;emt.innerHTML='<button type="button" data-t="emoji" class="on">Emoji</button><button type="button" data-t="st">Stiker</button>';
-stk.id='stk';stk.hidden=true;stk.innerHTML='<div class="stp"></div><div class="stg"></div>';
-emo.parentNode.insertBefore(emt,emo);emo.parentNode.insertBefore(stk,emo);
-var stp=stk.querySelector('.stp'),stg=stk.querySelector('.stg');
-
-/* ---------- penyimpanan lokal (IndexedDB): stiker ada di perangkat, bukan di server ---------- */
-function db(){return dbp||(dbp=new Promise(function(ok,no){
-  var r=indexedDB.open('ln-stickers',1);
-  r.onupgradeneeded=function(){r.result.createObjectStore('packs',{keyPath:'id'});r.result.createObjectStore('stk',{keyPath:'id'})};
-  r.onsuccess=function(){ok(r.result)};r.onerror=function(){dbp=null;no(r.error)};
-}))}
-function dbop(store,mode,fn){return db().then(function(d){return new Promise(function(ok,no){
-  var t=d.transaction(store,mode),q=fn(t.objectStore(store));
-  t.oncomplete=function(){ok(q&&q.result)};t.onerror=t.onabort=function(){no(t.error)};
-})})}
-function all(s){return dbop(s,'readonly',function(o){return o.getAll()})}
-function put(s,v){return dbop(s,'readwrite',function(o){return o.put(v)})}
-function del(s,id){return dbop(s,'readwrite',function(o){return o.delete(id)})}
-
-/* ---------- tab Emoji / Stiker ---------- */
-function sync(){
-  var open=!emo.hidden;emt.hidden=!open;stk.hidden=!(open&&tab==='st');
-  emo.classList.toggle('stx',tab==='st');
-  if(open&&tab==='st')render();
-}
-new MutationObserver(sync).observe(emo,{attributes:true,attributeFilter:['hidden']});
-emt.onclick=function(e){
-  var b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
-  [].forEach.call(emt.children,function(x){x.classList.toggle('on',x===b)});sync();
-};
-
-/* tekan lama */
-function onLong(el,fn){
-  var t=null;
-  function stop(){clearTimeout(t)}
-  el.addEventListener('pointerdown',function(){el._lp=0;t=setTimeout(function(){el._lp=1;fn()},550)});
-  ['pointerup','pointerleave','pointercancel','pointermove'].forEach(function(ev){el.addEventListener(ev,stop)});
-  el.addEventListener('contextmenu',function(e){e.preventDefault()});
-}
-
-/* ---------- tampilan daftar stiker ---------- */
-async function render(){
-  var packs,list;
-  try{packs=await all('packs');list=await all('stk')}catch(e){stg.innerHTML='<div class="stk-e">Penyimpanan stiker tidak tersedia di perangkat ini.</div>';return}
-  urls.forEach(function(u){URL.revokeObjectURL(u)});urls=[];
-  packs.sort(function(a,b){return a.ts-b.ts});
-  if(pack!=='all'&&!packs.some(function(p){return p.id===pack}))pack='all';
-  stp.innerHTML='';
-  function chip(label,id,p){
-    var b=document.createElement('button');b.type='button';b.textContent=label;if(pack===id)b.className='on';
-    b.onclick=function(){if(b._lp)return;pack=id;render()};
-    if(p)onLong(b,function(){if(confirm('Hapus paket "'+p.name+'" beserta isinya?'))delPack(p.id)});
-    stp.appendChild(b);
-  }
-  chip('Semua','all');packs.forEach(function(p){chip(p.name,p.id,p)});
-  var add=document.createElement('button');add.type='button';add.textContent='+ Impor';add.className='add';add.onclick=pickImport;stp.appendChild(add);
-  list=list.filter(function(s){return pack==='all'||s.pack===pack}).sort(function(a,b){return a.ts-b.ts});
-  stg.innerHTML='';
-  if(!list.length){stg.innerHTML='<div class="stk-e">Belum ada stiker.<br>Ketuk <b>+ Impor</b> lalu pilih paket stiker WhatsApp (.wastickers / .zip) atau gambar .webp / .png.</div>';return}
-  list.forEach(function(s){
-    var b=document.createElement('button'),im=document.createElement('img'),u=URL.createObjectURL(s.blob);
-    urls.push(u);im.src=u;im.alt='Stiker';im.loading='lazy';b.type='button';b.appendChild(im);
-    b.onclick=function(){if(b._lp)return;sendSt(s)};
-    onLong(b,function(){if(confirm('Hapus stiker ini?'))del('stk',s.id).then(render)});
-    stg.appendChild(b);
-  });
-}
-async function delPack(id){
-  var l=await all('stk');
-  await Promise.all(l.filter(function(s){return s.pack===id}).map(function(s){return del('stk',s.id)}));
-  await del('packs',id);pack='all';render();
-}
-
-/* ---------- kirim ---------- */
-function sendSt(s){
-  if(!cur)return;
-  var rp=reply,ext=s.type==='image/png'?'png':s.type==='image/gif'?'gif':'webp';
-  clearReply();emo.hidden=true;
-  outStart({conv:cur.id,blob:s.blob,ext:ext,ctype:s.type,
-    row:{body:'',kind:'image',file_name:'stk-'+s.id+'.'+ext,file_size:s.blob.size,mime:s.type,once:false,reply_to:rp?rp.id:null}});
-}
-
-/* ---------- impor ---------- */
-var inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
-function pickImport(){inp.value='';inp.click()}
-function sniff(u){
-  if(u[0]===0x50&&u[1]===0x4b)return'zip';
-  if(u[0]===0x52&&u[1]===0x49&&u[2]===0x46&&u[3]===0x46&&u[8]===0x57&&u[9]===0x45&&u[10]===0x42&&u[11]===0x50)return'image/webp';
-  if(u[0]===0x89&&u[1]===0x50&&u[2]===0x4e&&u[3]===0x47)return'image/png';
-  if(u[0]===0x47&&u[1]===0x49&&u[2]===0x46)return'image/gif';
-  if(u[0]===0xff&&u[1]===0xd8)return'image/jpeg';
-  return'';
-}
-async function inflateRaw(u8){
-  var ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u8);w.close();
-  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
-}
-async function unzip(buf){   // pembaca zip minimal: hanya ambil gambar + title.txt
-  var u=new Uint8Array(buf),dv=new DataView(buf),i,out=[];
-  for(i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50)break;
-  if(i<0||dv.getUint32(i,true)!==0x06054b50)throw new Error('zip');
-  var n=dv.getUint16(i+10,true),p=dv.getUint32(i+16,true);
-  for(var k=0;k<n&&out.length<150;k++){
-    if(dv.getUint32(p,true)!==0x02014b50)break;
-    var m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),us=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
-    var name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
-    if(!/\.(webp|png|gif)$|(^|\/)title\.txt$/i.test(name)||/__MACOSX/.test(name)||us>3145728)continue;
-    var s=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(s,s+cs);
-    var data=m===0?raw:m===8?await inflateRaw(raw):null;
-    if(data)out.push({name:name,data:data});
-  }
-  return out;
-}
-function shrinkTo(blob){   // PNG/JPEG besar -> WebP maks 512px (stiker animasi tidak disentuh)
-  return createImageBitmap(blob).then(function(bm){
-    var s=Math.min(1,512/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(bm.width*s));c.height=Math.max(1,Math.round(bm.height*s));
-    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
-    return new Promise(function(ok){c.toBlob(function(b){ok(b||blob)},'image/webp',.9)});
-  });
-}
-async function addStk(packId,blob,i){
-  if(blob.type!=='image/webp'&&blob.type!=='image/gif'&&(blob.type==='image/jpeg'||blob.size>512000)){try{blob=await shrinkTo(blob)}catch(e){return 0}}
-  if(blob.size>1048576)return 0;
-  await put('stk',{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),pack:packId,blob:blob,type:blob.type,ts:Date.now()+i});
-  return 1;
-}
-async function ensurePack(id,name){
-  var l=await all('packs');
-  if(!l.some(function(p){return p.id===id}))await put('packs',{id:id,name:name,ts:Date.now()});
-  return id;
-}
-async function importFile(f){
-  var buf=await f.arrayBuffer(),u=new Uint8Array(buf),t=sniff(u),n=0,i=0;
-  if(t==='zip'){
-    if(typeof DecompressionStream==='undefined')throw new Error('zip-unsupported');
-    var en=await unzip(buf),title=en.filter(function(e){return/title\.txt$/i.test(e.name)})[0];
-    var imgs=en.filter(function(e){return/\.webp$/i.test(e.name)&&!/tray/i.test(e.name)});
-    if(!imgs.length)imgs=en.filter(function(e){return/\.(png|gif)$/i.test(e.name)&&!/tray/i.test(e.name)});
-    if(!imgs.length)return 0;
-    var nm=(title?new TextDecoder().decode(title.data).trim():'')||f.name.replace(/\.[^.]+$/,'')||'Paket stiker';
-    var pid=await ensurePack('p'+Date.now().toString(36),nm.slice(0,24));
-    for(i=0;i<imgs.length;i++){
-      var ty=sniff(imgs[i].data);if(!ty||ty==='zip')continue;
-      n+=await addStk(pid,new Blob([imgs[i].data],{type:ty}),i);
-    }
-    return n;
-  }
-  if(!t)return 0;
-  var pid2=await ensurePack('mine','Stiker saya');
-  return addStk(pid2,new Blob([u],{type:t}),0);
-}
-inp.onchange=async function(){
-  var fs=[].slice.call(inp.files||[]);if(!fs.length)return;
-  toast('Mengimpor stiker…');var n=0,err='';
-  for(var i=0;i<fs.length;i++){try{n+=await importFile(fs[i])}catch(e){err=e&&e.message==='zip-unsupported'?'Peramban/WebView ini belum bisa membuka .zip':'Ada file yang gagal dibaca'}}
-  toast(n?n+' stiker ditambahkan':(err||'Tidak ada stiker yang bisa diimpor'));
-  if(tab!=='st'){tab='st';[].forEach.call(emt.children,function(x){x.classList.toggle('on',x.dataset.t==='st')});}
-  if(emo.hidden)emo.hidden=false;else sync();
-  render();
-};
-
-/* ---------- stiker di dalam chat ---------- */
-function isSt(m){return !!m&&m.kind==='image'&&!m.once&&!m.deleted&&/^stk-/.test(m.file_name||'')}
-async function saveFromMsg(m){
-  try{
-    var url=urlc[m.file_path];
-    if(!url){var r=await sb.storage.from('chat').createSignedUrl(m.file_path,300);url=r.data&&r.data.signedUrl}
-    if(!url)throw 1;
-    var b=await (await fetch(url)).blob();
-    var pid=await ensurePack('saved','Tersimpan');
-    toast(await addStk(pid,b,0)?'Stiker disimpan':'Stiker tidak bisa disimpan');
-  }catch(e){toast('Gagal menyimpan stiker')}
-}
-function styleStickers(){
-  var nodes=document.querySelectorAll('#msgs .b.img:not(.stk)');
-  for(var i=0;i<nodes.length;i++){
-    var d=nodes[i],m=mm[d.dataset.id];if(!isSt(m))continue;
-    d.classList.add('stk');
-    var im=d.querySelector('.pic');
-    if(im){im.alt='Stiker';im.onclick=function(mm_,im_){return function(){
-      gsheet([['gal','Simpan ke stiker saya',function(){saveFromMsg(mm_)}],['doc','Perbesar',function(){if(im_.src)zoom(im_.src)}]]);
-    }}(m,im)}
-  }
-}
-var msgs=$('msgs');
-if(msgs)new MutationObserver(styleStickers).observe(msgs,{childList:true,subtree:true});
-
-/* teks pratinjau daftar chat / balasan / notifikasi */
-var _prev=window.prev;
-if(typeof _prev==='function')window.prev=function(m){return isSt(m)?'Stiker':_prev.apply(this,arguments)};
-})();
-</script>
 </body>
 </html>
