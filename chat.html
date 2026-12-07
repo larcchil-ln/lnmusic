@@ -3703,7 +3703,7 @@ function layout(){
   L.className=bigL?'big':'pip';R.className=bigL?'pip':'big';
   if(bigL){L.style.cssText=''}else{R.style.cssText=''}
   R.style.display=remote?'':'none';
-  c.mf=face;L.style.transform='';R.style.transform='';
+  c.mf=face;L.style.transform=face==='user'?'scaleX(-1)':'';R.style.transform='';/*ln-vcmirror*/
   L.style.visibility=c.camOff?'hidden':'';
   R.style.visibility=c.peerOff?'hidden':'';
   var n=$('vcN');n.textContent='';
