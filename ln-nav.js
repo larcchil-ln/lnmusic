@@ -156,7 +156,7 @@
     window.addEventListener('resize', function () { if (vcEl.classList.contains('ln-drag')) putPos(parseFloat(vcEl.style.left) || 8, parseFloat(vcEl.style.top) || 8); });
   }
 
-  // ---- Tombol Back: tutup lapisan teratas -> mundur tab demi tab -> Beranda -> dialog keluar ----
+  // ---- Tombol Back: tutup lapisan/sub-halaman teratas -> (tab non-utama: mundur) -> dialog keluar di halaman utama ----
   var armed = 0;
   function trap() { try { history.pushState({ ln: 1 }, ''); } catch (e) {} }
   function toast(m) { try { showToast(m); } catch (e) {} }
@@ -199,6 +199,15 @@
       return r;
     };
   });
+  // Halaman utama (akar) = Beranda, Chat, Room/Bareng (layar awal, belum masuk room), Offline.
+  // Di sini Back langsung menampilkan dialog keluar, TIDAK mundur ke tab-tab sebelumnya.
+  function atMainRoot() {
+    try {
+      if (curTab === 'online' || curTab === 'chat' || curTab === 'offline') return true;
+      if (curTab === 'together') { var a = $('room-setup-area'); return !a || !a.classList.contains('hidden'); }
+    } catch (e) {}
+    return false;
+  }
   function goPrevTab() {
     try {
       var cur = curTab, to = null;
@@ -259,13 +268,15 @@
   // Dipanggil MainActivity (Android) setiap tombol Back ditekan; selalu "ditangani" di sini, tidak bergantung riwayat WebView
   window.lnBackPress = function () {
     if (exitOpen()) { exitClose(); return 'ok'; }
-    if (closeTop() || goPrevTab()) return 'ok';
+    if (closeTop()) return 'ok';                      // tutup lapisan / sub-halaman teratas dulu
+    if (!atMainRoot() && goPrevTab()) return 'ok';    // tab non-utama (Playlist, Game, dll): mundur satu tab
     showExit(); return 'ok';
   };
   window.addEventListener('popstate', function (ev) {
     if (ev.state && ev.state.ln === 1) return; // maju ke jebakan, abaikan
     if (exitOpen()) { exitClose(); return trap(); }            // Back saat dialog terbuka = tetap di aplikasi
-    if (closeTop() || goPrevTab()) return trap();              // tutup lapisan teratas, lalu mundur tab demi tab
-    showExit(); trap();                                        // sudah di Beranda: tanya dulu
+    if (closeTop()) return trap();                             // tutup lapisan / sub-halaman teratas dulu
+    if (!atMainRoot() && goPrevTab()) return trap();           // tab non-utama: mundur satu tab
+    showExit(); trap();                                        // halaman utama (Beranda/Chat/Room/Offline): tanya dulu
   });
 })();

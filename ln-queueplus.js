@@ -22,6 +22,7 @@
   var css = D.createElement('style');
   css.textContent = [
     '.ln-qo{width:36px;height:36px;border-radius:999px;color:#a1a1aa;display:grid;place-items:center;flex:none}.ln-qo:hover,.ln-qo:active{background:rgba(255,255,255,.12);color:#fff}',
+    '.ln-qm2{width:32px;height:36px;border-radius:999px;color:#a1a1aa;display:grid;place-items:center;flex:none;margin-right:-6px}.ln-qm2:hover,.ln-qm2:active{background:rgba(255,255,255,.12);color:#22d36a}.ln-qm2[disabled]{opacity:.22;pointer-events:none}',
     '#modal-add-to-playlist{z-index:140!important}',
     '#ln-qa{position:fixed;inset:0;z-index:130;display:none}#ln-qa.on{display:block}',
     '#ln-qa .ov{position:absolute;inset:0;background:rgba(0,0,0,.6)}',
@@ -81,16 +82,24 @@
     var first, last;
     if (k === 'rq') { first = it.i <= 0; last = it.i >= roomQueue.length - 1; }
     if (k === 'q') { first = it.i <= qBase(); last = it.i >= queue.length - 1; }
-    if (k !== 'cur') {
-      ops += '<button class="op" data-op="up"' + (first ? ' disabled' : '') + '>' + I.up + 'Naikkan</button>';
-      ops += '<button class="op" data-op="down"' + (last ? ' disabled' : '') + '>' + I.down + 'Turunkan</button>';
-    }
     if (k !== 'rq') ops += '<button class="op" data-op="addq">' + I.queue + (k === 'cur' ? 'Tambah ke antrean lagi' : 'Pindah ke antrean pilihan') + '</button>';
     ops += '<button class="op" data-op="pl">' + I.list + 'Tambah ke playlist</button>';
     ops += '<button class="op cancel" data-op="x">Batal</button>';
     s.querySelector('.who').innerHTML = '<img alt="" src="' + E(t.thumb || '') + '"><div><b>' + E(t.title || '') + '</b><small>' + E(t.artist || t.channel || '') + '</small></div>';
     s.querySelector('.ops').innerHTML = ops;
     s.classList.add('on');
+  };
+
+  // Tombol ikon naik/turun di baris antrean (di sebelah titik tiga)
+  window.lnQMove = function (btn, d) {
+    var k = btn.getAttribute('data-k'), r = btn.getAttribute('data-r'), it = resolve(k, r); if (!it) return;
+    var body = $('ln-qd-body'), st = body ? body.scrollTop : 0;
+    function keep() { if (body) body.scrollTop = st; }
+    if (k === 'rq') { try { queueMove(r, d); } catch (e) {} setTimeout(function () { rerender(); keep(); }, 0); setTimeout(function () { rerender(); keep(); }, 450); }
+    else if (k === 'q') {
+      var j = it.i + d;
+      if (j >= qBase() && j < queue.length) { var tmp = queue[it.i]; queue[it.i] = queue[j]; queue[j] = tmp; rerender(); keep(); }
+    }
   };
 
   function run(op) {
