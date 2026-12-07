@@ -509,6 +509,8 @@ html,body{touch-action:manipulation}
 .vdw.vdbad{display:flex;align-items:center;justify-content:center;min-height:140px;background:var(--p2)}
 .vdw.vdbad video.vdv{display:none!important}
 .vdw .vdx{padding:14px;text-align:center;color:inherit;font:600 13px/1.4 system-ui,sans-serif}
+.vdg{padding:4px 10px 6px;font:11px/1.3 ui-monospace,monospace;opacity:.8;word-break:break-all}
+.vdg[hidden]{display:none}
 .vdw .vdx small{display:block;margin-top:4px;opacity:.7;font-weight:500;font-size:12px}
 </style>
 </head>
@@ -1907,8 +1909,15 @@ function vidEl(m){
     c.innerHTML='<b>Video tidak bisa diputar di browser ini</b><small>Ketuk untuk mengunduh</small>';
     w.appendChild(c);
   }
+  var dg=document.createElement('div');dg.className='vdg';dg.hidden=true;
+  function diag(){
+    var e=v.error;
+    dg.textContent='diag v2 · err='+(e?e.code:'-')+' · ready='+v.readyState+' · net='+v.networkState+' · '+(v.videoWidth||0)+'x'+(v.videoHeight||0)+' · '+(m.mime||'?');
+    dg.hidden=false;
+  }
+  setTimeout(function(){if(v.readyState<1)diag()},6000);
   function setDur(){if(isFinite(v.duration)&&v.duration>0){dl.textContent=vvT(v.duration);dl.hidden=false;return true}return false}
-  v.onerror=function(){if(v.getAttribute('src'))showBad()};
+  v.onerror=function(){if(v.getAttribute('src')){diag();showBad()}};
   v.addEventListener('loadedmetadata',function(){
     if(!v.videoWidth&&!v.videoHeight){showBad();return}   // hanya audio yang ter-decode (codec video tidak didukung, mis. HEVC)
     if(setDur())return;
@@ -1921,7 +1930,8 @@ function vidEl(m){
     if(cu)return zoomVid(cu,m.file_name,m.mime);
     fileUrl(m).then(function(u){if(u){cu=u;zoomVid(u,m.file_name,m.mime)}else toast('Video tidak tersedia')});
   };
-  w.appendChild(v);w.appendChild(pb);w.appendChild(dl);return w;
+  w.appendChild(v);w.appendChild(pb);w.appendChild(dl);
+  var o=document.createElement('div');o.appendChild(w);o.appendChild(dg);return o;
 }
 function vnThumb(v){
   try{
