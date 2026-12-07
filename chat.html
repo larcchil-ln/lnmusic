@@ -1198,28 +1198,46 @@ async function openOnce(m){
   if(r.error||!r.data)return toast('Foto sudah tidak tersedia');
   await sb.rpc('open_once',{mid:m.id});zoom(r.data.signedUrl,true);
 }
-async function getFile(m){
-  var r=await sb.storage.from('chat').createSignedUrl(m.file_path,60,{download:m.file_name||true});
-  if(r.error||!r.data)return toast('File tidak tersedia');
+var IDLD='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>',IDOK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+(function(){var st=document.createElement('style');st.textContent='.ldspin svg{animation:dlspin .8s linear infinite}@keyframes dlspin{to{transform:rotate(360deg)}}';document.head.appendChild(st)})();
+async function getFile(m,btn){
+  if(btn&&btn._busy)return;
+  var prev=btn?btn.innerHTML:'';
+  if(btn){btn._busy=1;btn.classList.add('ldspin');btn.innerHTML=IDLD}
+  function done(ok){
+    if(!btn)return;btn.classList.remove('ldspin');
+    if(ok){btn.innerHTML=IDOK;setTimeout(function(){btn.innerHTML=prev;btn._busy=0},1600)}else{btn.innerHTML=prev;btn._busy=0}
+  }
+  var r;try{r=await sb.storage.from('chat').createSignedUrl(m.file_path,300,{download:m.file_name||true})}catch(e){r=null}
+  if(!r||r.error||!r.data){done(0);return toast('File tidak tersedia')}
+  var u=r.data.signedUrl,P=native&&lnPlug('LocalMusic');
+  if(P&&P.saveFile){
+    toast('Mengunduh…');
+    try{await P.saveFile({url:u,name:m.file_name||'file',mime:m.mime||''});done(1);return toast('Tersimpan di folder Unduhan/LNMusic')}
+    catch(e){
+      var s=String((e&&e.message)||e);
+      if(!/not implemented|unimplemented/i.test(s)){done(0);return toast('Gagal mengunduh: '+s.slice(0,70))}
+    }
+  }
   var a=document.createElement('a');a.download=m.file_name||'';a.rel='noopener';
   // Web: ambil dulu sebagai blob lalu unduh dari blob: lokal, jadi URL Supabase tidak pernah terbuka/terlihat di tab.
-  // Di aplikasi (native) tetap langsung ke URL karena WebView tidak bisa mengunduh blob:.
+  // Di aplikasi lama (tanpa saveFile) tetap langsung ke URL karena WebView tidak bisa mengunduh blob:.
   if(!native){
     try{
-      var resp=await fetch(r.data.signedUrl);if(!resp.ok)throw 0;
+      var resp=await fetch(u);if(!resp.ok)throw 0;
       var bl=await resp.blob(),bu=URL.createObjectURL(bl);
-      a.href=bu;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(bu)},30000);return;
+      a.href=bu;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(bu)},30000);done(1);return;
     }catch(e){}
   }
-  a.href=r.data.signedUrl;document.body.appendChild(a);a.click();a.remove();
+  a.href=u;document.body.appendChild(a);a.click();a.remove();done(1);
 }
 /* foto yang terkirim sebagai "file" (mis. lewat menu Dokumen): buka di penampil dalam halaman, bukan tab baru */
 function isImgFile(m){return m.kind==='file'&&(/^image\/(jpeg|png|gif|webp|bmp)$/.test(m.mime||'')||(!m.mime&&/\.(jpe?g|png|gif|webp|bmp)$/i.test(m.file_name||'')))}
-function openFileMsg(m){
+function openFileMsg(m,btn){
   if(m.pending&&String(m.file_path||'').indexOf('tmp:')===0)return;
   if(docKind(m.file_name,m.mime))return openDoc(m);
   if(isImgFile(m))return fileUrl(m).then(function(u){if(u)zoom(u,false,m.file_name,m.mime);else getFile(m)});
-  getFile(m);
+  getFile(m,btn);
 }
 var RXCALL=/^📞 (Panggilan (?:suara|video)(?: · (\d+:\d{2}))?|Tidak dijawab|Panggilan ditolak|Panggilan dibatalkan)$/;
 function callBub(m,mine){
@@ -1597,7 +1615,7 @@ async function outRun(j){
 function outRetry(tid){var j=OUT[tid];if(!j||j.m.up)return;outRun(j)}
 function outCancel(tid){var j=OUT[tid];if(j){delete OUT[tid];try{URL.revokeObjectURL(urlc[j.tp])}catch(e){}delete urlc[j.tp]}dropTmp(tid)}
 async function sendFile(f,img,once){
-  if(!cur)return;if(f.size>10485760)return toast('Ukuran maksimal 10 MB');
+  if(!cur)return;if(f.size>(img?10485760:52428800))return toast(img?'Ukuran maksimal 10 MB':'Ukuran maksimal 50 MB');
   var conv=cur.id,rp=reply,cap=$('txt').value.trim();
   var b=img?await shrink(f):f,jpg=img&&b!==f||(img&&f.type==='image/jpeg');
   var ext=jpg?'jpg':((f.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin');
@@ -1821,9 +1839,35 @@ function fileUrl(m){
   return sb.storage.from('chat').createSignedUrl(m.file_path,3600).then(function(r){if(r&&r.data){urlc[m.file_path]=r.data.signedUrl;return r.data.signedUrl}return ''}).catch(function(){return ''});
 }
 function vidEl(m){
-  var v=document.createElement('video');v.className='pic vdv';v.controls=true;v.preload='metadata';v.setAttribute('playsinline','');
-  v.onerror=function(){if(v.getAttribute('src'))toast('Video tidak bisa diputar')};
-  fileUrl(m).then(function(u){if(u)v.src=u+'#t=0.1'});
+  var v=document.createElement('video');v.className='pic vdv';v.controls=true;v.preload='metadata';v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+  var tries=0,dead=false;
+  function load(fresh){
+    // link bertanda tangan di-cache 1 jam: kalau sudah kedaluwarsa, minta yang baru (kecuali blob lokal pengirim)
+    if(fresh&&!/^tmp:/.test(m.file_path||''))delete urlc[m.file_path];
+    fileUrl(m).then(function(u){if(dead)return;if(u)v.src=tries?u:u+'#t=0.1';else giveUp(0)});
+  }
+  function giveUp(code){
+    if(dead)return;dead=true;
+    var box=document.createElement('div');
+    box.style.cssText='width:min(270px,66vw);padding:22px 14px;border-radius:18px 18px 0 0;background:#000;color:#fff;text-align:center;font:600 13px system-ui,sans-serif';
+    var t=document.createElement('div');t.textContent='Video tidak bisa diputar di perangkat ini';
+    var d=document.createElement('div');d.style.cssText='opacity:.6;font-weight:400;font-size:11px;margin:4px 0 12px';
+    d.textContent=(m.mime||'video')+(code?' · kode '+code:'');
+    var bt=document.createElement('button');bt.type='button';bt.textContent='Unduh video';
+    bt.style.cssText='padding:8px 18px;border:0;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui,sans-serif';
+    bt.onclick=function(e){e.stopPropagation();getFile(m)};
+    box.appendChild(t);box.appendChild(d);box.appendChild(bt);
+    if(v.parentNode)v.parentNode.replaceChild(box,v);
+  }
+  v.onerror=function(){
+    if(dead||!v.getAttribute('src'))return;
+    var c=v.error?v.error.code:0;
+    // 3 = gagal decode, 4 = format/codec tidak didukung -> mengulang tidak membantu, langsung tampilkan kartu
+    if(c===3||c===4){if(tries>=1)return giveUp(c)}
+    if(tries<2){tries++;load(true);return}
+    giveUp(c);
+  };
+  load(0);
   return v;
 }
 function vnThumb(v){
@@ -1899,7 +1943,8 @@ async function sendVideo(f,note,dur){
   if(f.size>VIDMAX)return toast('Video terlalu besar (maks. 50 MB)');
   var mt=(/^video\//.test(f.type||'')?f.type:vidMime(f.name)).split(';')[0];
   var conv=cur.id,rp=reply,cap=note?'':$('txt').value.trim();
-  var ext=mt.indexOf('webm')>-1?'webm':mt.indexOf('quicktime')>-1?'mov':mt.indexOf('3gpp')>-1?'3gp':mt.indexOf('matroska')>-1?'mkv':'mp4';
+  if(mt.indexOf('quicktime')>-1)mt='video/mp4';  // .mov iPhone: wadah sama dengan mp4, label mp4 supaya Chrome/WebView Android mau memutar
+  var ext=mt.indexOf('webm')>-1?'webm':mt.indexOf('3gpp')>-1?'3gp':mt.indexOf('matroska')>-1?'mkv':'mp4';
   if(cap){$('txt').value='';grow()}
   if(rp&&reply&&reply.id===rp.id)clearReply();
   outStart({conv:conv,blob:f,ext:ext,ctype:mt,
@@ -2067,7 +2112,7 @@ document.addEventListener('visibilitychange',function(){
 /* ===== VIDEO:END ===== */
 
 /* ===== DOCS:BEGIN (pratinjau PDF & Office, pratinjau sebelum kirim) ===== */
-var DOCMAX=10485760;
+var DOCMAX=52428800;
 var CDN_ZIP='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
     CDN_PDF='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
     CDN_PDFW='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
@@ -2106,8 +2151,8 @@ function docBub(m){
   var tx=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');
   b.textContent=m.file_name||'File';sm.textContent=size(m.file_size||0)+((kd||im)?' · Ketuk untuk pratinjau':'');
   tx.appendChild(b);tx.appendChild(sm);f.appendChild(ic);f.appendChild(tx);
-  f.onclick=function(){openFileMsg(m)};
-  if(kd||im){var dl=document.createElement('button');dl.type='button';dl.className='dld';dl.setAttribute('aria-label','Unduh');dl.innerHTML=IDL;dl.onclick=function(e){e.stopPropagation();getFile(m)};f.appendChild(dl)}
+  f.onclick=function(){openFileMsg(m,dl)};
+  {var dl=document.createElement('button');dl.type='button';dl.className='dld';dl.setAttribute('aria-label','Unduh');dl.innerHTML=IDL;dl.onclick=function(e){e.stopPropagation();getFile(m,dl)};f.appendChild(dl)}
   return f;
 }
 /* ---- parser OOXML ---- */
@@ -2370,7 +2415,7 @@ function openDoc(m){
   $('dvN').textContent=m.file_name||'File';$('dvS').textContent=size(m.file_size||0);
   ctl.onInfo=function(t){$('dvS').textContent=size(m.file_size||0)+(t?' · '+t:'')};
   $('dvZ').hidden=kd.k!=='pdf';$('dvF').hidden=!/^(docx|xlsx|pptx|legacy)$/.test(kd.k);
-  $('dvD').onclick=function(){getFile(m)};
+  $('dvD').onclick=function(){getFile(m,$('dvD'))};
   $('dvO').onclick=function(){onlineView(m)};
   $('dvZi').onclick=function(){ctl.zoomBy&&ctl.zoomBy(1.4)};$('dvZo').onclick=function(){ctl.zoomBy&&ctl.zoomBy(1/1.4)};
   var host=$('dvB');host.scrollTop=0;host.scrollLeft=0;$('dv').hidden=false;
@@ -2400,7 +2445,7 @@ function spvOpen(f,o){
   o=o||{};if(editing)cancelEdit();
   var once=!!o.once,isImg=!!(o.img&&/^image\//.test(f.type||'')),isV=!once&&isVideoFile(f);
   if(isV){if(f.size>VIDMAX)return toast('Video terlalu besar (maks. 50 MB)')}
-  else if(f.size>DOCMAX)return toast('Ukuran maksimal 10 MB');
+  else if(f.size>DOCMAX)return toast('Ukuran maksimal 50 MB');
   spvClose();
   var ctl={dead:false,urls:[]};spc=ctl;spf={f:f,once:once,img:isImg,vid:isV};
   $('spN').textContent=f.name||(isV?'Video':isImg?'Foto':'File');$('spS').textContent=size(f.size);
@@ -3336,19 +3381,6 @@ function clPaint(){
 }
 function clShow(v){clBuild();$('cl').hidden=!v;if(v){$('cl').classList.remove('minimized');if(CL)CL.minimized=false;tell({open:true})}else tellOpen()}
 function clMinimize(){if(!CL)return;clBuild();CL.minimized=true;$('cl').classList.add('minimized')}
-/* dipakai induk (ln-redesign.js): stream panggilan video untuk jendela floating / PiP */
-window.lnCallStreams=function(){
-  var c=CL;if(!c||!/^vc[0g]/.test(c.id))return null;
-  var r=c.rv||null;
-  if(c.peers){for(var u in c.peers){var x=c.peers[u];if(x&&x.ok&&x.s&&x.s.getVideoTracks().length){r=x.s;break}}}
-  return {r:r,l:c.stream||null,roff:!!c.peerOff,loff:!!c.camOff};
-};
-/* tombol Back Android: kecilkan panggilan (true = sudah ditangani) */
-window.lnCallBack=function(){
-  var c=CL;if(!c||c.minimized||c.st==='end')return false;
-  var d=$('cl');if(!d||d.hidden)return false;
-  clMinimize();return true;
-};
 function clRestore(){if(!CL)return;CL.minimized=false;$('cl').classList.remove('minimized')}
 window.addEventListener('ln-call-minimize',clMinimize);
 function clTick(){if(CL&&CL.st==='live'){var t=fmtD((Date.now()-CL.t0)/1000);$('clSub').textContent=t;$('clMiniSub').textContent=t}}
@@ -3546,9 +3578,7 @@ $('bCall').onclick=function(e){e.stopPropagation();startCall()};
 /* ---------- video call (menumpang di panggilan suara; id berawalan vc0 = video) ---------- */
 (function(){
 var want=false,face='user',hideT=0,swap=false;
-var MIRROR_SELF=false;   // false = preview kamera sendiri TIDAK dibalik (tidak mirror). Ubah ke true kalau mau efek cermin.
 function isV(c){return !!c&&/^vc[0g]/.test(c.id)}
-function inPip(){try{return window.parent.document.documentElement.classList.contains('ln-pip')}catch(e){return false}}
 var o={rid:rid,mic:getMic,peer:mkPeer,paint:clPaint,show:clShow,sig:onSig,svc:callSvc,live:clLive,end:endCall,log:callLog};
 var IC={cam:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="3"/>',
 off:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="3"/><path d="M2 2l20 20"/>',
@@ -3596,7 +3626,7 @@ function layout(){
   L.className=bigL?'big':'pip';R.className=bigL?'pip':'big';
   if(bigL){L.style.cssText=''}else{R.style.cssText=''}
   R.style.display=remote?'':'none';
-  c.mf=face;L.style.transform=(MIRROR_SELF&&face==='user')?'scaleX(-1)':'';R.style.transform='';
+  c.mf=face;L.style.transform=face==='user'?'scaleX(-1)':'';R.style.transform='';
   L.style.visibility=c.camOff?'hidden':'';
   R.style.visibility=c.peerOff?'hidden':'';
   var n=$('vcN');n.textContent='';
@@ -3692,7 +3722,7 @@ callLog=function(c,reason,dur){
 // app ke latar belakang: kamera dijeda, lawan diberi tahu; kembali = hidup lagi
 document.addEventListener('visibilitychange',function(){
   var c=CL;if(!isV(c)||c.st!=='live')return;
-  if(document.hidden){clearTimeout(c.hdT);c.hdT=setTimeout(function(){if(CL!==c||!document.hidden||inPip()||c.camOff)return;c.autoOff=true;setCam(true)},500)}else{clearTimeout(c.hdT);if(c.autoOff){c.autoOff=false;setCam(false);layout()}}
+  if(document.hidden){if(!c.camOff){c.autoOff=true;setCam(true)}}else if(c.autoOff){c.autoOff=false;setCam(false);layout()}
 });
 var a=$('bCall'),v=document.createElement('button');
 v.type='button';v.className=a.className;v.id='bVid';v.setAttribute('aria-label','Video call');v.innerHTML=svg('<rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/>');
@@ -3857,7 +3887,7 @@ clPaint=function(){
   G.dataset.k=key;G.textContent='';
   G.onclick=function(e){e.stopPropagation();h.classList.toggle('clean')};if(many)h.classList.remove('clean');
   if(many){
-    ids.concat('me').forEach(function(u){var self=u==='me',x=self?{s:c.stream,n:'Kamu',cam:c.camOff,mic:c.muted,f:c.mf}:c.peers[u],f=document.createElement('figure'),v=document.createElement('video'),n=document.createElement('figcaption');v.autoplay=v.muted=v.playsInline=true;v.srcObject=x.s;v.style.transform=(MIRROR_SELF&&self&&x.f!=='environment')?'scaleX(-1)':'';if(x.cam)v.style.visibility='hidden';n.textContent=(x.n||'Teman')+(x.cam?' · off camera':'')+(x.mic?' · off mic':'');f.appendChild(v);f.appendChild(n);G.appendChild(f)});
+    ids.concat('me').forEach(function(u){var self=u==='me',x=self?{s:c.stream,n:'Kamu',cam:c.camOff,mic:c.muted,f:c.mf}:c.peers[u],f=document.createElement('figure'),v=document.createElement('video'),n=document.createElement('figcaption');v.autoplay=v.muted=v.playsInline=true;v.srcObject=x.s;v.style.transform=self&&x.f!=='environment'?'scaleX(-1)':'';if(x.cam)v.style.visibility='hidden';n.textContent=(x.n||'Teman')+(x.cam?' · off camera':'')+(x.mic?' · off mic':'');f.appendChild(v);f.appendChild(n);G.appendChild(f)});
   }else if(c.grp&&ids.length){   // tinggal berdua: kembali ke tampilan biasa
     var x=c.peers[ids[0]],changed=c.rv!==x.s||c.peerOff!==x.cam||c.pm!==x.mic;
     c.rv=x.s;c.peerOff=x.cam;c.pf=x.f||'user';c.pm=x.mic;c.peer={name:x.n||c.peer.name,av:c.peer.av};
@@ -4771,14 +4801,14 @@ try{var _prev=prev;prev=function(m){return isSt(m)?'Stiker':_prev.apply(this,arg
     if (!cl || cl.hidden) return null;
     var s = secs(($('clSub') || {}).textContent), im = cl.querySelector('#clAv img');
     return { name: String((($('clNm') || {}).textContent) || '').trim() || 'Panggilan', av: im ? (im.getAttribute('src') || '') : '',
-             live: s >= 0, s: s, min: cl.classList.contains('minimized'), vid: cl.classList.contains('vid') };
+             live: s >= 0, s: s, min: cl.classList.contains('minimized') };
   }
   function push() {
-    var c = read(), k = c ? [c.name, c.av, c.live ? 1 : 0, c.min ? 1 : 0, c.vid ? 1 : 0].join('|') : '';
+    var c = read(), k = c ? [c.name, c.av, c.live ? 1 : 0, c.min ? 1 : 0].join('|') : '';
     if (k === key) return;
-    var wasMin = /\|1\|\d$/.test(key), prev = key; key = k;
+    var wasMin = /\|1$/.test(key), prev = key; key = k;
     if (!c) { post({ call: null }); return; }
-    post({ call: { name: c.name, av: c.av, t0: c.live ? Date.now() - c.s * 1000 : 0, st: c.live ? 'live' : 'ring', min: c.min, vid: c.vid, end: '' } });
+    post({ call: { name: c.name, av: c.av, t0: c.live ? Date.now() - c.s * 1000 : 0, st: c.live ? 'live' : 'ring', min: c.min, end: '' } });
     if (c.min && !wasMin) post({ open: convOpen() });          // dikecilkan: menu bawah boleh muncul lagi
     if (!c.min && (prev === '' || wasMin)) post({ open: true }); // layar panggilan tampil lagi
   }
