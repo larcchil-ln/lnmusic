@@ -28,6 +28,24 @@
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>'
   };
 
+  /* ===== Sapaan sesuai waktu (realtime) ===== */
+  var GR = {
+    pagi:  { t: 'Selamat pagi',  s: 'Semangat mulai harinya',  c: 'pagi',  i: '<svg viewBox="0 0 24 24"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 5v3M4.9 9.9l1.8 1.8M19.1 9.9l-1.8 1.8M2 14h2M20 14h2"/></svg>' },
+    siang: { t: 'Selamat siang', s: 'Waktunya musik penyemangat', c: 'siang', i: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>' },
+    sore:  { t: 'Selamat sore',  s: 'Santai dulu dengan lagu',  c: 'sore',  i: '<svg viewBox="0 0 24 24"><path d="M3 19h18M7 19a5 5 0 0 1 10 0"/><path d="M12 9V6m0 0-2 2m2-2 2 2M5.2 12.2l1.6 1.4M18.8 12.2l-1.6 1.4"/></svg>' },
+    malam: { t: 'Selamat malam', s: 'Temani malammu dengan lagu', c: 'malam', i: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><path d="M17 3v3M15.5 4.5h3"/></svg>' }
+  };
+  function greetKey() {
+    var h = new Date().getHours();
+    return h >= 4 && h < 11 ? 'pagi' : h >= 11 && h < 15 ? 'siang' : h >= 15 && h < 18 ? 'sore' : 'malam';
+  }
+  function greetHtml() {
+    var k = greetKey(), d = GR[k];
+    var n = (g(function () { return myProfile.name || myDisplayName; }, '') || '').trim().split(/\s+/)[0];
+    return '<div class="lf-greet ' + d.c + '"><span class="lf-gi">' + d.i + '</span>' +
+      '<div class="lf-gt"><b>' + d.t + (n ? ', ' + esc(n) : '') + '</b><small>' + d.s + '</small></div></div>';
+  }
+
   var th = function (u) { return u || logo(); };
   var ytc = function (u) { return /ytimg\.com\/vi\/[^/]+\/hqdefault/.test(u || '') ? ' class="yt"' : ''; };
   var img = function (u) { u = th(u); return '<img src="' + esc(u) + '"' + ytc(u) + ' loading="lazy" alt="" referrerpolicy="no-referrer">'; };
@@ -116,14 +134,14 @@
     var home = ensure(); if (!home) return;
     var hl = heroList(), p = pls(), o = offs();
     var sig = [hl.map(function (t) { return t.id; }).join(','),
-      p.map(function (x) { return x.id + ':' + (x.tracks || []).length; }).join(','), o.length, S.lib, g(function () { return myProfile.avatar ? 1 : 0; }, 0), g(function () { return myProfile.name; }, '')].join('|');
+      p.map(function (x) { return x.id + ':' + (x.tracks || []).length; }).join(','), o.length, S.lib, g(function () { return myProfile.avatar ? 1 : 0; }, 0), g(function () { return myProfile.name; }, ''), greetKey()].join('|');
     if (!force && sig === S.sig && $('lf-sections')) return;
     S.sig = sig;
     var chips = [['pl', 'Playlist'], ['off', 'Offline'], ['fav', 'Favorit']].map(function (c) { return '<button class="lf-chip' + (S.lib === c[0] ? ' on' : '') + '" data-a="lib" data-k="' + c[0] + '">' + c[1] + '</button>'; }).join('');
     var searching = H.classList.contains('lf-search');
     S.mx = $('ln-mixes') || S.mx;   // simpan rak Mix sebelum innerHTML menimpa slot
     home.innerHTML =
-      '<div id="lf-head"><img class="lf-logo" src="./icons/icon-192.png" alt="LNMusic">' +
+      '<div id="lf-head"><img class="lf-logo" src="./icons/icon-192.png" alt="LNMusic">' + greetHtml() +
       '<div class="lf-act"><button class="lf-ib" data-a="search" aria-label="Cari">' + (searching ? IC.close : IC.search) + '</button>' +
       '<button class="lf-ib" data-a="settings" aria-label="Pengaturan">' + IC.gear + '</button>' +
       '<button class="lf-av" data-a="profile" aria-label="Profil"' + avatarStyle() + '>' + avatarText() + '</button></div></div>' +
