@@ -3938,7 +3938,7 @@ function fx(c,on,quiet){
   var loc=gl.getUniformLocation(pg,'d');
   v.muted=true;v.playsInline=true;v.srcObject=new MediaStream([raw]);v.play().catch(function(){});
   function draw(){var w=v.videoWidth,h=v.videoHeight;if(!w)return;var m=Math.min(1,640/Math.max(w,h));w=w*m|0;h=h*m|0;if(k.width!==w||k.height!==h){k.width=w;k.height=h;gl.viewport(0,0,w,h);gl.uniform2f(loc,1/w,1/h)}gl.texImage2D(3553,0,6408,6408,5121,v);gl.drawArrays(4,0,3)}
-  k.width=480;k.height=640;
+  k.width=480;k.height=640;gl.viewport(0,0,480,640);gl.uniform2f(loc,1/480,1/640);/*ln-vcfxfix*/
   var out=k.captureStream(24).getVideoTracks()[0];
   c.fx={v:v,raw:raw,out:out,t:setInterval(draw,42)};swapTrack(raw,out);clPaint();
 }
