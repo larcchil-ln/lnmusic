@@ -513,6 +513,15 @@ html,body{touch-action:manipulation}
 .vdg{padding:4px 10px 6px;font:11px/1.3 ui-monospace,monospace;opacity:.8;word-break:break-all}
 .vdg[hidden]{display:none}
 .vdw .vdx small{display:block;margin-top:4px;opacity:.7;font-weight:500;font-size:12px}
+/* video & balasan video tanpa bingkai hijau */
+.b.img.vid{border:0}
+.b.img.vid .vdw{width:100%;margin:0;border-radius:18px 18px 0 0}
+.b.img.vid .q~.vdw{border-radius:0}
+.b.img.vid.nc{overflow:visible;background:none!important;border:0!important;box-shadow:none!important}
+.b.img.vid.nc .vdw{width:100%;margin:0;border-radius:18px}
+.b.img.vid.nc video.vdv{border-radius:18px}
+.b.img.vid.nc .vdd{right:auto;left:8px}
+.b.img.vid.nc>.q,.b.vnb.nc>.q{margin:0 0 4px;border-radius:12px;background:var(--p3)}
 </style>
 </head>
 <body>
@@ -1346,7 +1355,7 @@ function addMsg(m){
         d.classList.add('oncb');
         d.appendChild(o);
       }else{d.classList.add('img');if(/^stk-/.test(m.file_name||''))d.classList.add('stk');if((!m.body||/^stk-/.test(m.file_name||''))&&!rq)d.classList.add('nc');d.appendChild(pic(m))}
-    }else if(isVn(m)){d.appendChild(vnEl(m))}else if(isVNote(m)){d.classList.add('vnb');if(!rq)d.classList.add('nc');d.appendChild(vnoteEl(m))}else if(isVid(m)){d.classList.add('img','vid');d.appendChild(vidEl(m))}else if(m.kind==='file'){
+    }else if(isVn(m)){d.appendChild(vnEl(m))}else if(isVNote(m)){d.classList.add('vnb','nc');d.appendChild(vnoteEl(m))}else if(isVid(m)){d.classList.add('img','vid');if(!m.body)d.classList.add('nc');d.appendChild(vidEl(m))}else if(m.kind==='file'){
       d.appendChild(docBub(m));
     }
     if(m.body){if(RXCALL.test(m.body))d.appendChild(callBub(m,mine));else{var tx=document.createElement('div');if((m.kind==='image'&&!m.once)||isVid(m))tx.className='cap';var l1=lkText(tx,m.body);d.appendChild(tx);if(l1&&!m.once)lpCard(d,l1)}}
@@ -1905,11 +1914,7 @@ function vidEl(m){
   var dl=document.createElement('span');dl.className='vdd';dl.hidden=true;
   var bad=false,fixed=false,started=false,seeking=false,retried=false,cu='';
   var dg=document.createElement('div');dg.className='vdg';dg.hidden=true;
-  function diag(){
-    var e=v.error;
-    dg.textContent='diag v3 · err='+(e?e.code:'-')+' · ready='+v.readyState+' · net='+v.networkState+' · '+(v.videoWidth||0)+'x'+(v.videoHeight||0)+' · '+(m.mime||'?')+(v.poster?' · poster':'');
-    dg.hidden=false;
-  }
+  function diag(){}
   function showBad(){
     if(bad)return;bad=true;
     w.classList.add('vdbad');pb.hidden=true;dl.hidden=true;
@@ -2177,17 +2182,7 @@ async function vidConvertUI(f){
   var ext=r.mt.indexOf('webm')>-1?'webm':'mp4',base=(f.name||'video').replace(/\.[^.]+$/,'');
   return new File([r.b],base+'.'+ext,{type:r.mt});
 }
-var VDLOG=[];
-function vdlog(t){
-  try{
-    VDLOG.push(t);if(VDLOG.length>9)VDLOG.shift();
-    var d=document.getElementById('lnVD');
-    if(!d){d=document.createElement('div');d.id='lnVD';
-      d.style.cssText='position:fixed;left:6px;right:6px;top:calc(4px + env(safe-area-inset-top,0px));z-index:2147483646;font:11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.82);padding:6px 8px;border-radius:10px;word-break:break-all;white-space:pre-wrap';
-      d.onclick=function(){d.remove()};(document.body||document.documentElement).appendChild(d)}
-    d.textContent='LOG VIDEO (ketuk untuk tutup)\n'+VDLOG.join('\n');
-  }catch(e){}
-}
+function vdlog(){}
 async function sendVideo(f,note,dur){
   vdlog('1 kirim: '+(f&&f.name)+' · '+(f?(f.size/1048576).toFixed(1):'?')+'MB · '+((f&&f.type)||'?')+' · cur='+(cur?'ok':'NULL'));
   try{await sendVideo0(f,note,dur);vdlog('9 sendVideo selesai')}
@@ -5263,6 +5258,5 @@ $('msgs').addEventListener('touchmove',function(){if(lnSelecting)tel=null},{capt
 </style>
 <script src="./ln-chat-bottom.js"></script>
 
-<script id="ln-buildtag">(function(){function add(){if(document.getElementById('lnBT'))return;var d=document.createElement('div');d.id='lnBT';d.textContent='build v5';d.style.cssText='position:fixed;left:6px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:2147483647;font:700 10px system-ui,sans-serif;color:#fff;background:rgba(220,38,38,.85);padding:2px 7px;border-radius:99px;pointer-events:none';(document.body||document.documentElement).appendChild(d)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add()})();</script>
 </body>
 </html>
