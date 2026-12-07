@@ -1890,7 +1890,7 @@ function recErr(e){var x=e&&e.error||e;return x&&x.name?x.name+(x.message?': '+S
 function vidMime(n){var e=((/\.([a-z0-9]+)$/i.exec(n||'')||[])[1]||'').toLowerCase();return {mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska'}[e]||'video/mp4'}
 function isVideoFile(f){return /^video\//.test(f.type||'')||(!f.type&&/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(f.name||''))}
 function isVNote(m){return m.kind==='file'&&/^vnote-\d+\./.test(m.file_name||'')&&/^video\//.test(m.mime||'')}
-function isVid(m){return m.kind==='file'&&/^video\//.test(m.mime||'')&&!isVNote(m)}
+function isVid(m){return m.kind==='file'&&(/^video\//.test(m.mime||'')||((!m.mime||m.mime==='application/octet-stream')&&/\.(mp4|m4v|mov|3gp|webm|mkv)$/i.test(m.file_name||'')))&&!isVNote(m)}
 function vnoteDur(m){var x=/^vnote-(\d+)\./.exec(m.file_name||'');return x?+x[1]:0}
 function fileUrl(m){
   if(urlc[m.file_path])return Promise.resolve(urlc[m.file_path]);
@@ -1898,10 +1898,16 @@ function fileUrl(m){
 }
 function vidEl(m){
   var w=document.createElement('div');w.className='vdw';
-  var v=document.createElement('video');v.className='vdv';v.controls=false;v.preload='metadata';v.muted=true;v.setAttribute('playsinline','');
+  var v=document.createElement('video');v.className='vdv';v.controls=false;v.preload='metadata';v.muted=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
   var pb=document.createElement('span');pb.className='vdp';pb.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
   var dl=document.createElement('span');dl.className='vdd';dl.hidden=true;
-  var bad=false,fixed=false,cu='';
+  var bad=false,fixed=false,started=false,seeking=false,retried=false,cu='';
+  var dg=document.createElement('div');dg.className='vdg';dg.hidden=true;
+  function diag(){
+    var e=v.error;
+    dg.textContent='diag v3 · err='+(e?e.code:'-')+' · ready='+v.readyState+' · net='+v.networkState+' · '+(v.videoWidth||0)+'x'+(v.videoHeight||0)+' · '+(m.mime||'?')+(v.poster?' · poster':'');
+    dg.hidden=false;
+  }
   function showBad(){
     if(bad)return;bad=true;
     w.classList.add('vdbad');pb.hidden=true;dl.hidden=true;
@@ -1909,22 +1915,27 @@ function vidEl(m){
     c.innerHTML='<b>Video tidak bisa diputar di browser ini</b><small>Ketuk untuk mengunduh</small>';
     w.appendChild(c);
   }
-  var dg=document.createElement('div');dg.className='vdg';dg.hidden=true;
-  function diag(){
-    var e=v.error;
-    dg.textContent='diag v2 · err='+(e?e.code:'-')+' · ready='+v.readyState+' · net='+v.networkState+' · '+(v.videoWidth||0)+'x'+(v.videoHeight||0)+' · '+(m.mime||'?');
-    dg.hidden=false;
-  }
-  setTimeout(function(){if(v.readyState<1)diag()},6000);
   function setDur(){if(isFinite(v.duration)&&v.duration>0){dl.textContent=vvT(v.duration);dl.hidden=false;return true}return false}
-  v.onerror=function(){if(v.getAttribute('src')){diag();showBad()}};
+  /* Chrome HP tidak menampilkan frame pertama untuk preload=metadata (kotak hitam): buat thumbnail lewat canvas, sama seperti catatan video */
+  function frame(){if(v._done||v._pr)return;if(vnThumb(v)){v._done=1;return}vnPrime(v)}
+  function startSeek(){if(started)return;started=true;seeking=true;try{v.currentTime=0.1}catch(e){seeking=false;frame()}}
+  v.onerror=function(){
+    if(!retried&&v.crossOrigin){retried=true;var s0=v.getAttribute('src');v.removeAttribute('crossorigin');v.crossOrigin=null;v.src=s0;return}
+    if(v.getAttribute('src')){diag();showBad()}
+  };
   v.addEventListener('loadedmetadata',function(){
-    if(!v.videoWidth&&!v.videoHeight){showBad();return}   // hanya audio yang ter-decode (codec video tidak didukung, mis. HEVC)
-    if(setDur())return;
-    if(!fixed){fixed=true;try{v.currentTime=1e101}catch(e){}}   // WebM hasil MediaRecorder: durasi Infinity -> paksa hitung
+    if(!v.videoWidth&&!v.videoHeight){showBad();return}   // hanya audio yang ter-decode (codec video tidak didukung)
+    if(setDur()){startSeek();return}
+    if(!fixed){fixed=true;try{v.currentTime=1e101}catch(e){}}   // WebM MediaRecorder: durasi Infinity -> paksa hitung
   });
-  v.addEventListener('durationchange',function(){if(setDur()&&fixed&&v.currentTime>1){try{v.currentTime=0.1}catch(e){}}});
-  fileUrl(m).then(function(u){if(u){cu=u;v.src=u+'#t=0.1'}else showBad()});
+  v.addEventListener('durationchange',function(){if(setDur()&&fixed)startSeek()});
+  v.addEventListener('seeked',function(){if(seeking){seeking=false;frame()}});
+  setTimeout(function(){if(v.readyState<1)diag();else if(!v._done&&!v._pr&&!bad){frame();if(!v._done&&!v.poster)diag()}},6000);
+  fileUrl(m).then(function(u){
+    if(!u){showBad();return}
+    cu=u;v.crossOrigin='anonymous';v.src=u;
+    setTimeout(function(){if(!v._done&&!v._pr&&v.getAttribute('src')&&v.readyState>=1&&!bad)frame()},2500);
+  });
   w.onclick=function(){
     if(bad)return getFile(m);
     if(cu)return zoomVid(cu,m.file_name,m.mime);
@@ -5230,5 +5241,6 @@ $('msgs').addEventListener('touchmove',function(){if(lnSelecting)tel=null},{capt
 </style>
 <script src="./ln-chat-bottom.js"></script>
 
+<script id="ln-buildtag">(function(){function add(){if(document.getElementById('lnBT'))return;var d=document.createElement('div');d.id='lnBT';d.textContent='build v3';d.style.cssText='position:fixed;left:6px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:2147483647;font:700 10px system-ui,sans-serif;color:#fff;background:rgba(220,38,38,.85);padding:2px 7px;border-radius:99px;pointer-events:none';(document.body||document.documentElement).appendChild(d)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add()})();</script>
 </body>
 </html>
