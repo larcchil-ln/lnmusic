@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v84-swr';
+const VERSION = 'v85-noredir';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -93,11 +93,19 @@ const CDN_HOSTS = [
   'fonts.gstatic.com'
 ];
 
+// Safari menolak halaman yang dijawab service worker dengan respons ber-flag "redirected"
+// ("Response served by service worker has redirections"). Vercel (cleanUrls) mengalihkan /index.html -> /,
+// jadi respons yang disimpan/disajikan harus dibersihkan dari flag itu dengan membuat Response baru.
+function clean(res) {
+  if (!res || !res.redirected) return Promise.resolve(res);
+  return res.clone().blob().then(body => new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers }));
+}
+
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then(cache =>
       // Satu file gagal (mis. belum ada di server) tidak boleh menggagalkan seluruh install.
-      Promise.all(SHELL.map(url => cache.add(new Request(url, { cache: 'reload' })).catch(() => {})))
+      Promise.all(SHELL.map(url => fetch(new Request(url, { cache: 'reload' })).then(clean).then(res => { if (res && res.ok) return cache.put(url, res); }).catch(() => {})))
     ).then(() => self.skipWaiting())
   );
 });
@@ -130,18 +138,18 @@ self.addEventListener('fetch', event => {
     // Halaman lain (Chat di dalam iframe, admin) JANGAN dijawab dengan index.html: kalau dijawab index.html,
     // iframe chat berisi aplikasi lagi (menu bawah & mini player jadi dobel) dan cache index.html tertimpa halaman chat.
     if (/^\/(chat|admin)(\.html)?\/?$/.test(url.pathname)) {
-      event.respondWith(fetch(req).catch(() => caches.match(req).then(r => r || Response.error())));
+      event.respondWith(fetch(req).then(clean).catch(() => caches.match(req).then(r => r || Response.error())));
       return;
     }
-    const refresh = () => fetch(req).then(res => {
+    const refresh = () => fetch(req).then(clean).then(res => {
       if (res && res.ok && !isLogin) { const copy = res.clone(); caches.open(SHELL_CACHE).then(c => c.put('/index.html', copy)); }
       return res;
     });
-    if (isLogin) { event.respondWith(refresh().catch(() => caches.match('/index.html'))); return; }
+    if (isLogin) { event.respondWith(refresh().catch(() => caches.match('/index.html').then(clean))); return; }
     event.respondWith(
       caches.match('/index.html').then(cached => {
-        if (cached) { event.waitUntil(refresh().catch(() => {})); return cached; }
-        return refresh().catch(() => caches.match('/'));
+        if (cached) { event.waitUntil(refresh().catch(() => {})); return clean(cached); }
+        return refresh().catch(() => caches.match('/').then(clean));
       })
     );
     return;
@@ -165,6 +173,7 @@ function staleWhileRevalidate(req, cacheName, event) {
   return caches.open(cacheName).then(cache =>
     cache.match(req).then(cached => {
       const network = fetch(req)
+        .then(clean)
         .then(res => {
           // Simpan respons normal maupun opaque (script/font lintas origin).
           if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
