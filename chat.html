@@ -3655,7 +3655,7 @@ $('bCall').onclick=function(e){e.stopPropagation();startCall()};
 /* ---------- video call (menumpang di panggilan suara; id berawalan vc0 = video) ---------- */
 (function(){
 var want=false,face='user',hideT=0,swap=false,lnRm=false;
-lnRm=false;try{lnRm=localStorage.getItem('ln_vc_rm2')==='1'}catch(e){}
+try{lnRm=localStorage.getItem('ln_vc_rm2')==='1'}catch(e){}
 window.lnVcMirOn=function(){return lnRm};
 window.lnVcMir=function(){lnRm=!lnRm;try{localStorage.setItem('ln_vc_rm2',lnRm?'1':'0')}catch(e){}if(CL)layout();return lnRm};
 function isV(c){return !!c&&/^vc[0g]/.test(c.id)}
@@ -3706,7 +3706,7 @@ function layout(){
   L.className=bigL?'big':'pip';R.className=bigL?'pip':'big';
   if(bigL){L.style.cssText=''}else{R.style.cssText=''}
   R.style.display=remote?'':'none';
-  c.mf=face;L.style.transform=(!c.stream&&c.pv&&face==='user')?'scaleX(-1)':'';R.style.transform=lnRm?'scaleX(-1)':'';/*ln-vcmirror*/
+  c.mf=face;L.style.transform=face==='user'?'scaleX(-1)':'';R.style.transform=lnRm?'scaleX(-1)':'';/*ln-vcmirror*/
   L.style.visibility=c.camOff?'hidden':'';
   R.style.visibility=c.peerOff?'hidden':'';
   var n=$('vcN');n.textContent='';
@@ -3728,24 +3728,9 @@ async function flip(){
   catch(e){try{t=(await navigator.mediaDevices.getUserMedia({video:vopt(face)})).getVideoTracks()[0]}catch(x){}toast('Tidak bisa ganti kamera')}
   c.flipping=false;
   if(!t)return;if(CL!==c)return t.stop();
-  if(face==='user')t=mir(t);
   t.enabled=!c.camOff;c.stream.addTrack(t);if(snd)snd.replaceTrack(t).catch(function(){});
   $('vcL').srcObject=null;layout();camState();
 }
-function mir(raw){
-  if(!raw||face!=='user'||!HTMLCanvasElement.prototype.captureStream)return raw;
-  try{
-    var v=document.createElement('video'),k=document.createElement('canvas'),x=k.getContext('2d'),st=raw.getSettings?raw.getSettings():{};
-    v.muted=true;v.playsInline=true;v.srcObject=new MediaStream([raw]);v.play().catch(function(){});
-    k.width=st.width||640;k.height=st.height||480;
-    function draw(){var w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;if(k.width!==w||k.height!==h){k.width=w;k.height=h}x.setTransform(-1,0,0,1,w,0);x.drawImage(v,0,0,w,h)}
-    draw();
-    var out=k.captureStream(30).getVideoTracks()[0];if(!out)return raw;
-    var t=setInterval(draw,33),stp=out.stop;
-    out.stop=function(){clearInterval(t);try{v.srcObject=null}catch(e){}try{raw.stop()}catch(e){}stp.call(out)};
-    return out;
-  }catch(e){return raw}
-}/*ln-vcmir-send*/
 function vopt(f){return {facingMode:f,width:{ideal:960},height:{ideal:720},frameRate:{ideal:30,max:30}}}
 rid=function(){var x=o.rid();if(want){want=false;return 'vc0'+x}return x};
 getMic=async function(){
@@ -3757,7 +3742,6 @@ getMic=async function(){
     if(c.pv){   // pakai kamera pratinjau yang sudah menyala, cukup tambah mikrofon
       var au=await o.mic();s2=new MediaStream(au.getAudioTracks().concat(c.pv.getVideoTracks()));c.pv=null;
     }else s2=await navigator.mediaDevices.getUserMedia({audio:a,video:vopt(face)});
-    if(face==='user'&&s2.getVideoTracks().length){var vt=s2.getVideoTracks()[0],nt=mir(vt);if(nt!==vt){s2.removeTrack(vt);s2.addTrack(nt)}}
     if(CL!==c)s2.getTracks().forEach(function(x){x.stop()});
     return s2}
   catch(e){var s=await o.mic();c.camOff=true;toast('Kamera tidak bisa dibuka, hanya suara');return s}
