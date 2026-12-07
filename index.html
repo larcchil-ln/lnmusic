@@ -1523,7 +1523,7 @@
         <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
           <div class="flex items-center gap-2 flex-1">
             <i data-lucide="volume-2" class="w-4 h-4 text-zinc-400"></i>
-            <input type="range" id="fs-volume-bar" min="0" max="100" value="85" class="w-28" oninput="setVolume(this.value)" />
+            <input type="range" id="fs-volume-bar" min="0" max="100" value="100" class="w-28" oninput="setVolume(this.value)" />
           </div>
           <button onclick="closeFullscreenPlayer(); switchTab('together');" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="users" class="w-3.5 h-3.5"></i> Bareng Live
@@ -1647,7 +1647,7 @@
         </button>
         <div class="hidden lg:flex items-center gap-2">
           <i data-lucide="volume-2" class="w-4 h-4 text-zinc-400"></i>
-          <input type="range" id="volume-bar" min="0" max="100" value="85" class="w-20" oninput="setVolume(this.value)" />
+          <input type="range" id="volume-bar" min="0" max="100" value="100" class="w-20" oninput="setVolume(this.value)" />
         </div>
       </div>
     </div>
@@ -6101,7 +6101,7 @@
       const after = ci >= 0 ? queue.slice(ci + 1) : queue.filter(x => !cur || x.id !== cur.id);
       const base = ci >= 0 ? ci + 1 : 0;
       const xi = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-      const row = (t, click, isCur, rm) => `<div class="ln-qr ${isCur ? 'cur' : ''}" onclick="${click}"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><div class="ln-qm"><b>${esc(t.title)}</b><small>${lnArH(t)}</small></div>${isCur && isPlaying ? '<i class="ln-eq"><u></u><u></u><u></u></i>' : ''}${rm ? `<button class="ln-qx" onclick="event.stopPropagation();queueRemove('${jsq(rm)}')" aria-label="Hapus dari antrean">${xi}</button>` : ''}</div>`;
+      const row = (t, click, isCur, rm) => `<div class="ln-qr ${isCur ? 'cur' : ''}" onclick="${click}"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><div class="ln-qm"><b>${esc(t.title)}</b><small>${lnArH(t)}</small></div>${isCur && isPlaying ? '<i class="ln-eq"><u></u><u></u><u></u></i>' : ''}<button class="ln-qo" data-k="${isCur ? 'cur' : (rm ? 'rq' : 'q')}" data-r="${esc(String(rm || ((/queue, (\d+)/.exec(click) || [])[1] || '')))}" onclick="event.stopPropagation();lnQOpt(this)" aria-label="Opsi lagu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>${rm ? `<button class="ln-qx" onclick="event.stopPropagation();queueRemove('${jsq(rm)}')" aria-label="Hapus dari antrean">${xi}</button>` : ''}</div>`;
       let h = '';
       if (cur) h += '<p class="ln-qh">Sedang diputar</p>' + row(cur, 'lnQueueClose();openFullscreenPlayer()', true);
       if (rq.length) h += '<p class="ln-qh">Antrean pilihan kita</p>' + rq.map(t => row(t, `rsQueuePlay('${esc(t.qid)}')`, false, t.qid)).join('');
@@ -6693,6 +6693,7 @@
   <script src="./ln-offline-v2.js"></script>
   <script src="./ln-minilyrics.js"></script>
   <script src="./ln-redesign.js"></script>
+  <script src="./ln-queueplus.js"></script>
   <script src="./ln-miniauto.js"></script>
   <script src="./ln-bareng-app.js"></script>
   <script src="./ln-mixes.js"></script>

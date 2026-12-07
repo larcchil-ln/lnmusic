@@ -220,6 +220,7 @@
       '.v2-head{display:flex;align-items:center;gap:8px;margin:4px 0 14px}.v2-head h1{flex:1;margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em}',
       '.v2-ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#d4d4dd}.v2-ib:active{background:rgba(255,255,255,.12)}',
       '.v2-stat{margin:-6px 0 12px;font-size:12.5px;color:var(--acc)}',
+      '.v2-sticky{position:sticky;top:0;z-index:30;background:var(--bg,#000);padding-bottom:4px}.v2-sticky .v2-stat{margin:-2px 0 6px}',
       '.v2-q{width:100%;height:46px;border-radius:23px;border:1px solid rgba(255,255,255,.1)!important;background:var(--c1)!important;color:#fff;padding:0 18px;margin-bottom:12px;font-size:15px;outline:none;box-sizing:border-box}.v2-q:focus{border-color:var(--v)!important}',
       '.v2-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;margin-bottom:10px;border-radius:18px;background:var(--c1);text-align:left}.v2-card:active{background:var(--c2)}',
       '.v2-card svg{width:26px;height:26px;flex:none}.v2-card b{display:block;font-size:15.5px}.v2-card small{color:#9a96ab;font-size:12.5px}.v2-card .s{flex:1;min-width:0}',
@@ -329,8 +330,9 @@
     if (s.list === 'all' || s.list === 'album' || s.list === 'artist' || s.list === 'folder') items = sortItems(items, sortS);
     shown = items;
     var h = head(s.title, '<button class="v2-ib" data-act="tsearch" aria-label="Cari">' + ic.search + '</button>');
+    var stat = (statusMsg && s.root) ? '<div class="v2-stat">' + esc(statusMsg) + '</div>' : '';
+    h = '<div class="v2-sticky">' + h + stat + '</div>';
     if (s.search) h += '<input id="ln-v2-q" class="v2-q" type="search" placeholder="Cari di ' + esc(s.title) + '…" value="' + esc(q) + '">';
-    if (statusMsg && s.root) h += '<div class="v2-stat">' + esc(statusMsg) + '</div>';
     if (items.length || !ql) h += '<div class="v2-tb"><button class="v2-shufb" data-act="shuf" aria-label="Acak">' + ic.shuffle + '<b>' + items.length + '</b></button><span class="s"></span><button class="v2-ib" data-act="sort" aria-label="Urutkan">' + ic.sort + '</button><button class="v2-ib" data-act="playall" aria-label="Putar semua">' + ic.play + '</button></div>';
     var az = s.list === 'all' && sortS.by === 'title' && items.length > 24 && !ql;
     return h + '<div id="ln-v2-list"' + (az ? ' class="v2-has-az"' : '') + '>' + listH(items) + '</div>' + (az ? '<div class="v2-az" id="ln-v2-az">' + AZ.map(function (l) { return '<i data-l="' + l + '">' + l + '</i>'; }).join('') + '</div>' : '');
@@ -528,7 +530,9 @@
   }
 
   function onClick(e) {
-    var el = e.target.closest && e.target.closest('[data-act]'); if (!el) return; var a = el.dataset.act, i = +el.dataset.i, m = P();
+    var el = e.target.closest && e.target.closest('[data-act]');
+    if (!el) { var mn = e.target.closest && e.target.closest('#ln-v2-mini'); if (mn && !e.target.closest('button') && st.active) npShow(true); return; }
+    var a = el.dataset.act, i = +el.dataset.i, m = P();
     if (el.closest('.v2-dp')) dOpen(false);
     if (a === 'menu') dOpen(true); else if (a === 'dclose') dOpen(false);
     else if (a === 'dnav') {
