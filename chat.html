@@ -3336,6 +3336,19 @@ function clPaint(){
 }
 function clShow(v){clBuild();$('cl').hidden=!v;if(v){$('cl').classList.remove('minimized');if(CL)CL.minimized=false;tell({open:true})}else tellOpen()}
 function clMinimize(){if(!CL)return;clBuild();CL.minimized=true;$('cl').classList.add('minimized')}
+/* dipakai induk (ln-redesign.js): stream panggilan video untuk jendela floating / PiP */
+window.lnCallStreams=function(){
+  var c=CL;if(!c||!/^vc[0g]/.test(c.id))return null;
+  var r=c.rv||null;
+  if(c.peers){for(var u in c.peers){var x=c.peers[u];if(x&&x.ok&&x.s&&x.s.getVideoTracks().length){r=x.s;break}}}
+  return {r:r,l:c.stream||null,roff:!!c.peerOff,loff:!!c.camOff};
+};
+/* tombol Back Android: kecilkan panggilan (true = sudah ditangani) */
+window.lnCallBack=function(){
+  var c=CL;if(!c||c.minimized||c.st==='end')return false;
+  var d=$('cl');if(!d||d.hidden)return false;
+  clMinimize();return true;
+};
 function clRestore(){if(!CL)return;CL.minimized=false;$('cl').classList.remove('minimized')}
 window.addEventListener('ln-call-minimize',clMinimize);
 function clTick(){if(CL&&CL.st==='live'){var t=fmtD((Date.now()-CL.t0)/1000);$('clSub').textContent=t;$('clMiniSub').textContent=t}}
@@ -3533,7 +3546,9 @@ $('bCall').onclick=function(e){e.stopPropagation();startCall()};
 /* ---------- video call (menumpang di panggilan suara; id berawalan vc0 = video) ---------- */
 (function(){
 var want=false,face='user',hideT=0,swap=false;
+var MIRROR_SELF=false;   // false = preview kamera sendiri TIDAK dibalik (tidak mirror). Ubah ke true kalau mau efek cermin.
 function isV(c){return !!c&&/^vc[0g]/.test(c.id)}
+function inPip(){try{return window.parent.document.documentElement.classList.contains('ln-pip')}catch(e){return false}}
 var o={rid:rid,mic:getMic,peer:mkPeer,paint:clPaint,show:clShow,sig:onSig,svc:callSvc,live:clLive,end:endCall,log:callLog};
 var IC={cam:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="3"/>',
 off:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="3"/><path d="M2 2l20 20"/>',
@@ -3581,7 +3596,7 @@ function layout(){
   L.className=bigL?'big':'pip';R.className=bigL?'pip':'big';
   if(bigL){L.style.cssText=''}else{R.style.cssText=''}
   R.style.display=remote?'':'none';
-  c.mf=face;L.style.transform=face==='user'?'scaleX(-1)':'';R.style.transform='';
+  c.mf=face;L.style.transform=(MIRROR_SELF&&face==='user')?'scaleX(-1)':'';R.style.transform='';
   L.style.visibility=c.camOff?'hidden':'';
   R.style.visibility=c.peerOff?'hidden':'';
   var n=$('vcN');n.textContent='';
@@ -3677,7 +3692,7 @@ callLog=function(c,reason,dur){
 // app ke latar belakang: kamera dijeda, lawan diberi tahu; kembali = hidup lagi
 document.addEventListener('visibilitychange',function(){
   var c=CL;if(!isV(c)||c.st!=='live')return;
-  if(document.hidden){if(!c.camOff){c.autoOff=true;setCam(true)}}else if(c.autoOff){c.autoOff=false;setCam(false);layout()}
+  if(document.hidden){clearTimeout(c.hdT);c.hdT=setTimeout(function(){if(CL!==c||!document.hidden||inPip()||c.camOff)return;c.autoOff=true;setCam(true)},500)}else{clearTimeout(c.hdT);if(c.autoOff){c.autoOff=false;setCam(false);layout()}}
 });
 var a=$('bCall'),v=document.createElement('button');
 v.type='button';v.className=a.className;v.id='bVid';v.setAttribute('aria-label','Video call');v.innerHTML=svg('<rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/>');
@@ -3842,7 +3857,7 @@ clPaint=function(){
   G.dataset.k=key;G.textContent='';
   G.onclick=function(e){e.stopPropagation();h.classList.toggle('clean')};if(many)h.classList.remove('clean');
   if(many){
-    ids.concat('me').forEach(function(u){var self=u==='me',x=self?{s:c.stream,n:'Kamu',cam:c.camOff,mic:c.muted,f:c.mf}:c.peers[u],f=document.createElement('figure'),v=document.createElement('video'),n=document.createElement('figcaption');v.autoplay=v.muted=v.playsInline=true;v.srcObject=x.s;v.style.transform=self&&x.f!=='environment'?'scaleX(-1)':'';if(x.cam)v.style.visibility='hidden';n.textContent=(x.n||'Teman')+(x.cam?' · off camera':'')+(x.mic?' · off mic':'');f.appendChild(v);f.appendChild(n);G.appendChild(f)});
+    ids.concat('me').forEach(function(u){var self=u==='me',x=self?{s:c.stream,n:'Kamu',cam:c.camOff,mic:c.muted,f:c.mf}:c.peers[u],f=document.createElement('figure'),v=document.createElement('video'),n=document.createElement('figcaption');v.autoplay=v.muted=v.playsInline=true;v.srcObject=x.s;v.style.transform=(MIRROR_SELF&&self&&x.f!=='environment')?'scaleX(-1)':'';if(x.cam)v.style.visibility='hidden';n.textContent=(x.n||'Teman')+(x.cam?' · off camera':'')+(x.mic?' · off mic':'');f.appendChild(v);f.appendChild(n);G.appendChild(f)});
   }else if(c.grp&&ids.length){   // tinggal berdua: kembali ke tampilan biasa
     var x=c.peers[ids[0]],changed=c.rv!==x.s||c.peerOff!==x.cam||c.pm!==x.mic;
     c.rv=x.s;c.peerOff=x.cam;c.pf=x.f||'user';c.pm=x.mic;c.peer={name:x.n||c.peer.name,av:c.peer.av};
@@ -4756,14 +4771,14 @@ try{var _prev=prev;prev=function(m){return isSt(m)?'Stiker':_prev.apply(this,arg
     if (!cl || cl.hidden) return null;
     var s = secs(($('clSub') || {}).textContent), im = cl.querySelector('#clAv img');
     return { name: String((($('clNm') || {}).textContent) || '').trim() || 'Panggilan', av: im ? (im.getAttribute('src') || '') : '',
-             live: s >= 0, s: s, min: cl.classList.contains('minimized') };
+             live: s >= 0, s: s, min: cl.classList.contains('minimized'), vid: cl.classList.contains('vid') };
   }
   function push() {
-    var c = read(), k = c ? [c.name, c.av, c.live ? 1 : 0, c.min ? 1 : 0].join('|') : '';
+    var c = read(), k = c ? [c.name, c.av, c.live ? 1 : 0, c.min ? 1 : 0, c.vid ? 1 : 0].join('|') : '';
     if (k === key) return;
-    var wasMin = /\|1$/.test(key), prev = key; key = k;
+    var wasMin = /\|1\|\d$/.test(key), prev = key; key = k;
     if (!c) { post({ call: null }); return; }
-    post({ call: { name: c.name, av: c.av, t0: c.live ? Date.now() - c.s * 1000 : 0, st: c.live ? 'live' : 'ring', min: c.min, end: '' } });
+    post({ call: { name: c.name, av: c.av, t0: c.live ? Date.now() - c.s * 1000 : 0, st: c.live ? 'live' : 'ring', min: c.min, vid: c.vid, end: '' } });
     if (c.min && !wasMin) post({ open: convOpen() });          // dikecilkan: menu bawah boleh muncul lagi
     if (!c.min && (prev === '' || wasMin)) post({ open: true }); // layar panggilan tampil lagi
   }

@@ -377,13 +377,15 @@
   }
   function callPill() {
     var tab = $('tab-chat'), el = $('ln-callpill'), c = chatCall;
-    var show = !!c && (c.min || c.st === 'end' || !tab || tab.classList.contains('hidden'));
+    var pip = document.documentElement.classList.contains('ln-pip');
+    var show = !!c && (c.min || c.st === 'end' || pip || !tab || tab.classList.contains('hidden'));
+    document.documentElement.classList.toggle('ln-pipcall', pip && show);
     document.documentElement.classList.toggle('ln-chat-callfs', !!c && !c.min && c.st !== 'end' && !!tab && !tab.classList.contains('hidden'));
     clearInterval(cpTimer); cpTimer = null;
     if (!show) { if (el) el.hidden = true; return; }
     if (!el) {
       el = document.createElement('button'); el.type = 'button'; el.id = 'ln-callpill'; el.setAttribute('aria-label', 'Kembali ke panggilan');
-      el.innerHTML = '<i></i><div class="cpa"></div><b></b><span></span>';
+      el.innerHTML = '<video class="cpv" muted autoplay playsinline></video><i></i><div class="cpa"></div><b></b><span></span>';
       document.body.appendChild(el); cpDrag(el);
       window.addEventListener('resize', function () { if (!el.hidden && cpPos) cpPlace(el, cpPos.x, cpPos.y, true); });
     }
@@ -391,6 +393,21 @@
       var k = chatCall; if (!k) return;
       var t = k.t0 ? Math.max(0, Math.floor((Date.now() - k.t0) / 1000)) : -1;
       el.classList.toggle('end', k.st === 'end');
+      // panggilan video: jendela floating menampilkan video lawan bicara (atau kamera sendiri bila lawan mematikan kamera)
+      var cv = el.querySelector('.cpv'), vs = null;
+      if (k.vid && k.st !== 'end') {
+        try {
+          var cw = $('ln-chat-frame').contentWindow, S = cw && cw.lnCallStreams && cw.lnCallStreams();
+          if (S) vs = (S.r && !S.roff) ? S.r : ((S.l && !S.loff) ? S.l : null);
+        } catch (x) {}
+      }
+      el.classList.toggle('vid', !!k.vid && k.st !== 'end');
+      el.classList.toggle('novid', !vs);
+      if (cv) {
+        cv.muted = true; cv.style.transform = '';   // tidak mirror
+        if (cv.srcObject !== vs) { cv.srcObject = vs; }
+        if (vs && cv.paused) { var pl = cv.play(); if (pl && pl.catch) pl.catch(function () {}); }
+      }
       el.querySelector('b').textContent = k.name || 'Panggilan';
       var pa = el.querySelector('.cpa'), key = (k.name || '') + '|' + (k.av || '');
       if (pa.dataset.k !== key) {
@@ -404,6 +421,8 @@
     if (cpPos) cpPlace(el, cpPos.x, cpPos.y, false); else cpPlace(el, innerWidth - el.offsetWidth - 8, 120, false);
     cpTimer = setInterval(paint, 1000);
   }
+  // APK: native memberi tahu saat Activity masuk/keluar Picture-in-Picture (class html.ln-pip)
+  window.addEventListener('ln-pip', function () { try { callPill(); } catch (x) {} });
   function chatBridge() {
     if (window.__lrChat) return;
     var tab = $('tab-chat'), fr = $('ln-chat-frame'); if (!tab || !fr) return;

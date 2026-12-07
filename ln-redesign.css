@@ -301,6 +301,22 @@ html.ln-android #mob-nav-chat, html.ln-android #nav-chat, html.ln-android #tab-c
 #ln-callpill.end span { white-space: normal; text-align: center; font-size: 10px; line-height: 1.2; max-width: 50px; }
 @keyframes lnCpB { 50% { opacity: .3; } }
 
+/* jendela floating panggilan VIDEO: tampil sebagai video kecil yang bisa digeser */
+#ln-callpill .cpv { display: none; }
+#ln-callpill.vid { width: 112px; height: 152px; padding: 0; gap: 0; overflow: hidden; border-radius: 20px; justify-content: flex-end; background: #07100c; border-color: rgba(255,255,255,.28); }
+#ln-callpill.vid .cpv { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; background: #101a15; transform: none; }
+#ln-callpill.vid.novid .cpv { display: none; }
+#ln-callpill.vid .cpa { display: none; }
+#ln-callpill.vid.novid .cpa { display: grid; position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 56px; height: 56px; }
+#ln-callpill.vid span { position: relative; z-index: 1; margin-bottom: 8px; padding: 3px 9px; border-radius: 99px; background: rgba(0,0,0,.55); font-size: 11px; color: #fff; }
+#ln-callpill.vid i { z-index: 2; }
+/* Picture-in-Picture (APK): hanya video panggilan yang terlihat, memenuhi jendela PiP */
+html.ln-pip.ln-pipcall body > *:not(#ln-callpill) { visibility: hidden !important; }
+html.ln-pip.ln-pipcall #ln-callpill { visibility: visible !important; left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100vh !important; border-radius: 0 !important; border: 0 !important; padding: 0 !important; z-index: 2147483000 !important; transform: none !important; }
+html.ln-pip.ln-pipcall #ln-callpill i { display: none; }
+html.ln-pip.ln-pipcall #ln-callpill:not(.vid) .cpa { width: 30vmin; height: 30vmin; font-size: 12vmin; }
+
+
 /* panggilan suara fullscreen: tab Chat menutup seluruh layar (menu, sidebar, mini player) */
 html.ln-chat-callfs #tab-chat { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; z-index: 9990 !important; }
 html.ln-chat-callfs #ln-mnav, html.ln-chat-callfs #ln-mini { display: none !important; }
