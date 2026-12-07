@@ -3655,7 +3655,8 @@ $('bCall').onclick=function(e){e.stopPropagation();startCall()};
 /* ---------- video call (menumpang di panggilan suara; id berawalan vc0 = video) ---------- */
 (function(){
 var want=false,face='user',hideT=0,swap=false,lnRm=false;
-try{lnRm=localStorage.getItem('ln_vc_rm')==='1'}catch(e){}
+lnRm=true;try{var _rm=localStorage.getItem('ln_vc_rm');if(_rm!==null)lnRm=_rm==='1'}catch(e){}/*default: wajah lawan dibalik*/
+window.lnVcMirOn=function(){return lnRm};
 window.lnVcMir=function(){lnRm=!lnRm;try{localStorage.setItem('ln_vc_rm',lnRm?'1':'0')}catch(e){}if(CL)layout();return lnRm};
 function isV(c){return !!c&&/^vc[0g]/.test(c.id)}
 var o={rid:rid,mic:getMic,peer:mkPeer,paint:clPaint,show:clShow,sig:onSig,svc:callSvc,live:clLive,end:endCall,log:callLog};
@@ -3705,7 +3706,7 @@ function layout(){
   L.className=bigL?'big':'pip';R.className=bigL?'pip':'big';
   if(bigL){L.style.cssText=''}else{R.style.cssText=''}
   R.style.display=remote?'':'none';
-  c.mf=face;L.style.transform='';R.style.transform=lnRm?'scaleX(-1)':'';/*ln-vcmirror*/
+  c.mf=face;L.style.transform=lnRm?'scaleX(-1)':'';R.style.transform=lnRm?'scaleX(-1)':'';/*ln-vcmirror*/
   L.style.visibility=c.camOff?'hidden':'';
   R.style.visibility=c.peerOff?'hidden':'';
   var n=$('vcN');n.textContent='';
@@ -3955,7 +3956,7 @@ clPaint=function(){
   if(c.st==='live'){
     b(X,'Filter mulus','✨',function(){fx(c,!c.fx);clPaint()},c.fx);
     b(X,'Emote','😊',function(){var E=$('vcE');if(E.firstChild){E.textContent='';return}['❤️','😂','😍','😮','👍','🔥'].forEach(function(m){b(E,m,m,function(){float(m);g('react',{e:m})})})});
-    b(X,'Balik kiri-kanan lawan','↔️',function(){var on=window.lnVcMir&&window.lnVcMir();toast(on?'Tampilan lawan dibalik':'Tampilan lawan normal');clPaint()},window.lnVcMir&&localStorage.getItem('ln_vc_rm')==='1');
+    b(X,'Balik kiri-kanan','↔️',function(){var on=window.lnVcMir&&window.lnVcMir();toast(on?'Tampilan dibalik':'Tampilan normal');clPaint()},window.lnVcMirOn&&window.lnVcMirOn());
     b(X,'Tambah orang','➕',picker);
   }
   var fl=h.querySelector('[aria-label="Ganti kamera"]');
