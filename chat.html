@@ -3703,7 +3703,7 @@ function layout(){
   L.className=bigL?'big':'pip';R.className=bigL?'pip':'big';
   if(bigL){L.style.cssText=''}else{R.style.cssText=''}
   R.style.display=remote?'':'none';
-  c.mf=face;L.style.transform=face==='user'?'scaleX(-1)':'';R.style.transform='';
+  c.mf=face;L.style.transform='';R.style.transform='';
   L.style.visibility=c.camOff?'hidden':'';
   R.style.visibility=c.peerOff?'hidden':'';
   var n=$('vcN');n.textContent='';
@@ -3728,7 +3728,7 @@ async function flip(){
   t.enabled=!c.camOff;c.stream.addTrack(t);if(snd)snd.replaceTrack(t).catch(function(){});
   $('vcL').srcObject=null;layout();camState();
 }
-function vopt(f){return {facingMode:f,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}}
+function vopt(f){return {facingMode:f,width:{ideal:960},height:{ideal:720},frameRate:{ideal:30,max:30}}}
 rid=function(){var x=o.rid();if(want){want=false;return 'vc0'+x}return x};
 getMic=async function(){
   var c=CL;if(!isV(c))return o.mic();
@@ -3964,7 +3964,7 @@ clPaint=function(){
   G.dataset.k=key;G.textContent='';
   G.onclick=function(e){e.stopPropagation();h.classList.toggle('clean')};if(many)h.classList.remove('clean');
   if(many){
-    ids.concat('me').forEach(function(u){var self=u==='me',x=self?{s:c.stream,n:'Kamu',cam:c.camOff,mic:c.muted,f:c.mf}:c.peers[u],f=document.createElement('figure'),v=document.createElement('video'),n=document.createElement('figcaption');v.autoplay=v.muted=v.playsInline=true;v.srcObject=x.s;v.style.transform=self&&x.f!=='environment'?'scaleX(-1)':'';if(x.cam)v.style.visibility='hidden';n.textContent=(x.n||'Teman')+(x.cam?' · off camera':'')+(x.mic?' · off mic':'');f.appendChild(v);f.appendChild(n);G.appendChild(f)});
+    ids.concat('me').forEach(function(u){var self=u==='me',x=self?{s:c.stream,n:'Kamu',cam:c.camOff,mic:c.muted,f:c.mf}:c.peers[u],f=document.createElement('figure'),v=document.createElement('video'),n=document.createElement('figcaption');v.autoplay=v.muted=v.playsInline=true;v.srcObject=x.s;if(x.cam)v.style.visibility='hidden';n.textContent=(x.n||'Teman')+(x.cam?' · off camera':'')+(x.mic?' · off mic':'');f.appendChild(v);f.appendChild(n);G.appendChild(f)});
   }else if(c.grp&&ids.length){   // tinggal berdua: kembali ke tampilan biasa
     var x=c.peers[ids[0]],changed=c.rv!==x.s||c.peerOff!==x.cam||c.pm!==x.mic;
     c.rv=x.s;c.peerOff=x.cam;c.pf=x.f||'user';c.pm=x.mic;c.peer={name:x.n||c.peer.name,av:c.peer.av};
