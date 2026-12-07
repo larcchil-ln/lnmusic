@@ -43,7 +43,7 @@
     var k = greetKey(), d = GR[k];
     var n = (g(function () { return myProfile.name || myDisplayName; }, '') || '').trim().split(/\s+/)[0];
     return '<div class="lf-greet ' + d.c + '"><span class="lf-gi">' + d.i + '</span>' +
-      '<div class="lf-gt"><b>' + d.t + (n ? ', ' + esc(n) : '') + '</b><small>' + d.s + '</small></div></div>';
+      '<div class="lf-gt"><span>' + d.t + (n ? ',' : '') + '</span>' + (n ? '<b>' + esc(n) + '</b>' : '') + '</div></div>';
   }
 
   var th = function (u) { return u || logo(); };
