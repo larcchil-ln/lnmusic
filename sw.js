@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v85-noredir';
+const VERSION = 'v86-bareng';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -67,6 +67,7 @@ const SHELL = [
   '/ln-miniauto.js',
   '/ln-redesign.js',
   '/ln-bareng-app.js',
+  '/ln-bareng-order.js',
   '/ln-mixes.js',
   '/ln-lyrics-id.js',
   '/ln-offline-video.js',
