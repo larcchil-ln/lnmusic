@@ -39,11 +39,13 @@
     var h = new Date().getHours();
     return h >= 4 && h < 11 ? 'pagi' : h >= 11 && h < 15 ? 'siang' : h >= 15 && h < 18 ? 'sore' : 'malam';
   }
+  function greetName() {   // nama/username chat (sama dengan yang tampil di Chat)
+    return String(g(function () { return myDisplayName; }, '') || g(function () { return myProfile.name; }, '') || '').trim();
+  }
   function greetHtml() {
-    var k = greetKey(), d = GR[k];
-    var n = (g(function () { return myProfile.name || myDisplayName; }, '') || '').trim().split(/\s+/)[0];
-    return '<div class="lf-greet ' + d.c + '"><span class="lf-gi">' + d.i + '</span>' +
-      '<div class="lf-gt"><span>' + d.t + (n ? ',' : '') + '</span>' + (n ? '<b>' + esc(n) + '</b>' : '') + '</div></div>';
+    var d = GR[greetKey()], n = greetName();
+    return '<div class="lf-greet ' + d.c + '"><span class="lf-gt">' + d.t.toUpperCase() + (n ? ' <b>' + esc(n) + '</b>' : '') + '</span>' +
+      '<span class="lf-gi">' + d.i + '</span></div>';
   }
 
   var th = function (u) { return u || logo(); };
@@ -134,7 +136,7 @@
     var home = ensure(); if (!home) return;
     var hl = heroList(), p = pls(), o = offs();
     var sig = [hl.map(function (t) { return t.id; }).join(','),
-      p.map(function (x) { return x.id + ':' + (x.tracks || []).length; }).join(','), o.length, S.lib, g(function () { return myProfile.avatar ? 1 : 0; }, 0), g(function () { return myProfile.name; }, ''), greetKey()].join('|');
+      p.map(function (x) { return x.id + ':' + (x.tracks || []).length; }).join(','), o.length, S.lib, g(function () { return myProfile.avatar ? 1 : 0; }, 0), greetName(), greetKey()].join('|');
     if (!force && sig === S.sig && $('lf-sections')) return;
     S.sig = sig;
     var chips = [['pl', 'Playlist'], ['off', 'Offline'], ['fav', 'Favorit']].map(function (c) { return '<button class="lf-chip' + (S.lib === c[0] ? ' on' : '') + '" data-a="lib" data-k="' + c[0] + '">' + c[1] + '</button>'; }).join('');
