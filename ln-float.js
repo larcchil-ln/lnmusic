@@ -39,8 +39,25 @@
     var h = new Date().getHours();
     return h >= 4 && h < 11 ? 'pagi' : h >= 11 && h < 15 ? 'siang' : h >= 15 && h < 18 ? 'sore' : 'malam';
   }
-  function greetName() {   // nama/username chat (sama dengan yang tampil di Chat)
-    return String(g(function () { return myDisplayName; }, '') || g(function () { return myProfile.name; }, '') || '').trim();
+  function accProf() {   // HANYA profil akun LN (sama dengan profil di Chat), bukan nama/foto room
+    var out = { name: '', avatar: '' };
+    try {
+      var c = JSON.parse(localStorage.getItem('ln_chat_cfg') || 'null'), ref = new URL(c.url).hostname.split('.')[0];
+      var u = (JSON.parse(localStorage.getItem('sb-' + ref + '-auth-token') || 'null') || {}).user;
+      if (!u) return out;
+      var md = u.user_metadata || {}, cp = {};
+      try { cp = JSON.parse(localStorage.getItem('ln_acc_prof') || 'null') || {}; } catch (e) {}
+      if (cp.id !== u.id) cp = {};
+      out.name = String(cp.display_name || md.display_name || cp.username || md.username || '').trim();
+      out.avatar = String(cp.avatar_url || md.avatar_url || '');
+      if (!/^(https?:|data:image|blob:)/.test(out.avatar)) out.avatar = '';
+    } catch (e) {}
+    return out;
+  }
+  function accSig() { var p = accProf(); return p.name + '#' + p.avatar.length + p.avatar.slice(-24); }
+  function greetName() { return accProf().name; }
+  function refreshAcc() {
+    try { if (window.lnFetchAccProfile) window.lnFetchAccProfile().then(function () { render(false); }).catch(function () {}); } catch (e) {}
   }
   function greetHtml() {
     var d = GR[greetKey()], n = greetName();
@@ -79,13 +96,13 @@
   }
 
   function avatarStyle() {
-    var a = g(function () { return myProfile.avatar; }, '');
-    return a ? ' style="background-image:url(' + esc(a) + ')"' : '';
+    var a = accProf().avatar;
+    return a ? ' style="background-image:url(\'' + esc(a).replace(/'/g, '%27') + '\')"' : '';
   }
   function avatarText() {
-    if (g(function () { return myProfile.avatar; }, '')) return '';
-    var n = g(function () { return myProfile.name || myDisplayName; }, '') || '';
-    return esc((n.trim()[0] || '♪').toUpperCase());
+    var p = accProf();
+    if (p.avatar) return '';
+    return esc((p.name[0] || '♪').toUpperCase());
   }
 
   function heroHtml(list) {
@@ -136,7 +153,7 @@
     var home = ensure(); if (!home) return;
     var hl = heroList(), p = pls(), o = offs();
     var sig = [hl.map(function (t) { return t.id; }).join(','),
-      p.map(function (x) { return x.id + ':' + (x.tracks || []).length; }).join(','), o.length, S.lib, g(function () { return myProfile.avatar ? 1 : 0; }, 0), greetName(), greetKey()].join('|');
+      p.map(function (x) { return x.id + ':' + (x.tracks || []).length; }).join(','), o.length, S.lib, accSig(), greetKey()].join('|');
     if (!force && sig === S.sig && $('lf-sections')) return;
     S.sig = sig;
     var chips = [['pl', 'Playlist'], ['off', 'Offline'], ['fav', 'Favorit']].map(function (c) { return '<button class="lf-chip' + (S.lib === c[0] ? ' on' : '') + '" data-a="lib" data-k="' + c[0] + '">' + c[1] + '</button>'; }).join('');
@@ -212,6 +229,8 @@
   function start() {
     if (!hookTab()) { var n = 0, t = setInterval(function () { if (hookTab() || ++n > 40) clearInterval(t); }, 250); }
     render(true);
+    refreshAcc(); setInterval(refreshAcc, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshAcc(); });
     if (window.lnPoll) window.lnPoll(function () { render(false); }, 1200); else setInterval(function () { render(false); }, 1500);
   }
   if (document.readyState === 'complete') setTimeout(start, 0); else window.addEventListener('load', function () { setTimeout(start, 0); });

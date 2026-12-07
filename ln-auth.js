@@ -566,6 +566,16 @@
     try { if (window.showToast) showToast('Kamu sudah keluar'); } catch (e) {}
   }
   function logout() { openAcc().then(function () { if (accEl && accOpen()) accEl.classList.add('ask'); }); }
+  // Profil akun LN (tabel profiles, sama dengan LNChat) → disimpan di cache supaya Beranda bisa menampilkan foto & nama akun
+  window.lnFetchAccProfile = async function () {
+    var u = localUser(); if (!u || !u.id) return null;
+    var sb = await getClient();
+    var r = await sb.from('profiles').select('display_name,username,avatar_url').eq('id', u.id).single();
+    if (!r || !r.data) return null;
+    var o = { id: u.id, display_name: r.data.display_name || '', username: r.data.username || '', avatar_url: r.data.avatar_url || '' };
+    try { localStorage.setItem('ln_acc_prof', JSON.stringify(o)); } catch (e) {}
+    return o;
+  };
   window.lnAccount = openAcc;
   window.lnLogout = logout;
   window.lnShowAuth = show;
