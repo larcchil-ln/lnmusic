@@ -4524,15 +4524,21 @@ css.textContent+='.lnh2{padding:6px 18px 10px;font-size:20px;font-weight:800;let
 '.stc.add .pf{position:absolute;left:50%;top:34px;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:rgba(46,224,122,.14);color:#2ee07a;display:grid;place-items:center}.stc.add .pf svg{width:34px;height:34px}'+
 '.stc.add .pf .lnp{right:-6px;bottom:-4px}'+
 '.stc.add .nm{left:6px;right:6px;bottom:12px;text-align:center;white-space:normal;text-shadow:none;font-size:13.5px}'+
-'#ln-sh{position:fixed;inset:0;z-index:94;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}#ln-sh[hidden]{display:none}'+
-'#ln-sh .sb{width:100%;background:var(--p2,#101612);color:var(--tx,#eef4f0);border-radius:26px 26px 0 0;padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 16px)}'+
-'#ln-sh .gr{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin:0 auto 6px}'+
-'#ln-sh .hh{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;font-size:19px;padding:4px 6px 14px}#ln-sh .hh .lnb{color:inherit}'+
-'#ln-sh .pr{display:flex;gap:12px;overflow-x:auto;padding:0 18px 18px;scrollbar-width:none}#ln-sh .pr::-webkit-scrollbar{display:none}'+
-'#ln-sh .pr button{flex:none;width:76px;background:none;border:0;color:inherit;font-family:inherit;font-size:13.5px;cursor:pointer;padding:0}'+
-'#ln-sh .pr i{display:grid;place-items:center;height:56px;border-radius:28px;background:var(--p3,#161d19);font-style:normal;font-size:22px;margin-bottom:7px}'+
-'#ln-sh .tl{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 6px}'+
-'#ln-sh .tl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:120px;border:1px solid var(--ln,rgba(255,255,255,.07));border-radius:14px;background:var(--p3,#161d19);color:inherit;font-family:inherit;font-size:14px;cursor:pointer}#ln-sh .tl i{font-style:normal;font-size:30px}';
+'#ln-sh{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-end;animation:lnShF .18s ease-out}#ln-sh[hidden]{display:none}'+
+'@keyframes lnShF{from{opacity:0}to{opacity:1}}@keyframes lnShU{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}'+
+'#ln-sh .sb{width:100%;box-sizing:border-box;background:linear-gradient(180deg,#141b17,#0d1210);color:var(--tx,#eef4f0);border-radius:28px 28px 0 0;border-top:1px solid rgba(255,255,255,.08);padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 22px);box-shadow:0 -20px 50px rgba(0,0,0,.5);animation:lnShU .22s cubic-bezier(.2,.8,.2,1)}'+
+'#ln-sh .gr{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin:0 auto 8px}'+
+'#ln-sh .hh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;padding:2px 10px 14px}#ln-sh .hh b{font-size:17px;font-weight:700;letter-spacing:-.2px}'+
+'#ln-sh .hh .lnb{width:36px;height:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.07);display:grid;place-items:center;color:inherit}#ln-sh .hh .lnb svg{width:18px;height:18px}'+
+'#ln-sh .pr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 14px 16px}'+
+'#ln-sh .pr button{background:none;border:0;color:var(--mu,#9aaaa0);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}'+
+'#ln-sh .pr button:active i{transform:scale(.92)}'+
+'#ln-sh .pr i{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 8px;border-radius:20px;font-style:normal;transition:transform .12s}#ln-sh .pr i svg{width:26px;height:26px}'+
+'#ln-sh .tl{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}'+
+'#ln-sh .tl button{position:relative;display:flex;align-items:center;gap:12px;padding:14px;text-align:left;border:1px solid rgba(255,255,255,.07);border-radius:20px;background:rgba(255,255,255,.04);color:var(--tx,#eef4f0);font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}#ln-sh .tl button:active{background:rgba(255,255,255,.09)}'+
+'#ln-sh .tl i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;font-style:normal}#ln-sh .tl i svg{width:22px;height:22px}'+
+'#ln-sh .tl span{display:block;min-width:0}#ln-sh .tl b{display:block;font-size:14.5px;font-weight:700}#ln-sh .tl small{display:block;margin-top:2px;font-size:11.5px;color:var(--mu,#8b9a91);line-height:1.25}'+
+'#ln-sh .c-tx{background:rgba(245,158,11,.16);color:#fbbf24}#ln-sh .c-gl{background:rgba(139,92,246,.18);color:#a78bfa}#ln-sh .c-ph{background:rgba(46,224,122,.16);color:#34e58a}#ln-sh .c-vd{background:rgba(236,72,153,.17);color:#f472b6}';
 document.head.appendChild(css);
 
 function avatar(box,u){setAv(box,nm(u),u&&u.avatar_url)}
@@ -4697,22 +4703,29 @@ function ensureC(){
     else if(a==='bg'){C.bg=b.dataset.c;var ta=C.querySelector('textarea');if(ta)ta.parentNode.style.background=C.bg;[].forEach.call(C.querySelectorAll('.dots i'),function(x){x.classList.toggle('on',x===b)})}};
 }
 var SH=null;
+var SI={
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  tx:'<path d="M4 7V5h16v2M12 5v14M9 19h6"/>',
+  gl:'<rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.7"/><path d="M21 16l-5-5-8 8"/>',
+  ph:'<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2a2 2 0 0 0 1.7-1l.3-.5A2 2 0 0 1 11.4 3.5h1.2a2 2 0 0 1 1.7 1l.3.5a2 2 0 0 0 1.7 1h1.2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.6"/>',
+  vd:'<rect x="3" y="6" width="13" height="12" rx="3.5"/><path d="M16 10.5l4.6-2.7a.8.8 0 0 1 1.2.7v6.9a.8.8 0 0 1-1.2.7L16 13.5"/>'
+};
+function ic(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SI[k]+'</svg>'}
 function openCreate(){
   if(!SH){SH=el('div');SH.id='ln-sh';document.body.appendChild(SH)}
-  function pill(a,ic,t){return '<button type="button" data-a="'+a+'"><i>'+ic+'</i><span>'+t+'</span></button>'}
-  function tile(a,ic,t){return '<button type="button" data-a="'+a+'"><i>'+ic+'</i><span>'+t+'</span></button>'}
-  SH.innerHTML='<div class="sb"><div class="gr"></div><div class="hh"><button class="lnb" data-a="x" type="button" aria-label="Tutup">✕</button><b>Tambah status</b><span></span></div>'+
-    '<div class="pr">'+pill('text','✏️','Teks')+pill('media','🖼️','Galeri')+pill('photo','📷','Foto')+pill('video','🎥','Video')+'</div>'+
-    '<div class="tl">'+tile('photo','📷','Kamera')+tile('media','🖼️','Galeri')+'</div></div>';
+  function pill(a,k,c,t){return '<button type="button" data-a="'+a+'"><i class="'+c+'">'+ic(k)+'</i><span>'+t+'</span></button>'}
+  function tile(a,k,c,t,d){return '<button type="button" data-a="'+a+'"><i class="'+c+'">'+ic(k)+'</i><span><b>'+t+'</b><small>'+d+'</small></span></button>'}
+  SH.innerHTML='<div class="sb"><div class="gr"></div><div class="hh"><button class="lnb" data-a="x" type="button" aria-label="Tutup">'+ic('x')+'</button><b>Tambah status</b><span></span></div>'+
+    '<div class="pr">'+pill('text','tx','c-tx','Teks')+pill('media','gl','c-gl','Galeri')+pill('photo','ph','c-ph','Foto')+pill('video','vd','c-vd','Video')+'</div>'+
+    '<div class="tl">'+tile('photo','ph','c-ph','Kamera','Ambil foto langsung')+tile('media','gl','c-gl','Galeri','Pilih foto / video')+'</div></div>';
   SH.hidden=false;
   SH.onclick=function(e){
     if(e.target===SH){SH.hidden=true;return}
     var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;SH.hidden=true;
+    if(a==='x')return;
     if(a==='text')textMode();else if(a==='photo'||a==='video'||a==='media')pick(a);
   };
 }
-function closeCreate(){if(!C)return;C.hidden=true;C.innerHTML='';if(C.obj){URL.revokeObjectURL(C.obj);C.obj=null}}
-function bottom(withDots){return '<div class="bt">'+(withDots?'<div class="dots">'+BG.map(function(c,k){return '<i data-a="bg" data-c="'+c+'" style="background:'+c+'" class="'+(k?'':'on')+'"></i>'}).join('')+'</div>':'<input id="lnCap" maxlength="700" placeholder="Tambahkan keterangan…" autocomplete="off">')+'<button class="go" data-a="go" type="button" aria-label="Kirim">➤</button></div>'}
 function textMode(){
   ensureC();C.mode='text';
   C.innerHTML='<div class="tp"><button class="lnb" data-a="x" type="button">←</button><b>Status teks</b></div><div class="bd" style="background:'+C.bg+'"><textarea id="lnTx" maxlength="700" placeholder="Ketik status…"></textarea></div>'+bottom(true);
