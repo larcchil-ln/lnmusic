@@ -1,19 +1,21 @@
 /* LNMusic — Room v3 (pasangan ln-room-ui.css).
-   Hanya MEMINDAH / membungkus elemen yang sudah ada (id & handler tetap), lalu menambah: bar ringkas, tab Peserta, kartu Tips.
+   Hanya MEMINDAH / membungkus elemen yang sudah ada (id & handler tetap), lalu menambah: bar ringkas, tab Peserta,
+   popup hasil pencarian (Enter) + popup Game (tanpa gulir), dan kartu Antrean.
    Tidak mengubah logika room / PeerJS / kursi. Semua pekerjaan berat dihindari: pembaruan dibatch lewat requestAnimationFrame. */
 (function () {
   'use strict';
   if (window.__lnRoomUI) return; window.__lnRoomUI = 1;
   var $ = function (id) { return document.getElementById(id); };
   var LS = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
-  var area, tabs, seats, people, tip, peopleDirty = true, raf = 0;
+  var area, tabs, seats, people, peopleDirty = true, raf = 0;
 
-  var BULB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>';
 
+  var ARROW_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   var ID_PREFIX = /^\s*(kode|id)(\s*room)?\s*[:\uFF1A]\s*/i;
   var SEARCH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   var SLIDERS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
-  var modeBtn;
+  var modeBtn, modePop, mainInp, goBtn, sheetOpen = '', added = {}, bd, ssheet, gsheet, sInp;
 
   function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -65,31 +67,30 @@
       area.classList.toggle('rm-people', on);
       if (on) { area.classList.remove('lr-pane-chat', 'lr-pane-game'); renderPeople(true); }
     });
+    // Tab "Game" tidak lagi pindah halaman: langsung muncul popup berisi semua game (tanpa gulir ke bawah)
+    if (gb) { gb.setAttribute('aria-haspopup', 'dialog'); gb.setAttribute('aria-selected', 'false'); }
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button[data-p="game"]'); if (!b) return;
+      e.stopPropagation(); e.preventDefault(); openSheet('game');
+    }, true);
     people.addEventListener('click', function (e) {
       var r = e.target.closest && e.target.closest('.rp'); if (!r) return;
       var id = r.dataset.id; if (id) safe(function () { openProfile(id); });
     });
 
-    // 4) Pencarian Musik: bar lipat (tutup di HP, buka di desktop)
+    // 4) Kartu Antrean: hanya menampilkan antrean (hasil pencarian tampil di popup). Bisa dilipat.
     var songs = $('lr-songs'), sh = songs.querySelector('.lr-sh');
     if (sh) {
-      var b = sh.querySelector('b'), s = sh.querySelector('small');
-      if (b) b.textContent = 'Pencarian Musik'; if (s) s.textContent = 'Cari lagu favoritmu di sini…';
-      var saved = LS('lnmusic_rm_songs');
-      if (saved === '1' || (saved === null && window.innerWidth >= 1024)) songs.classList.add('rm-open');
+      var ic = sh.querySelector('.lr-sh-ic'); sh.innerHTML = '';
+      if (ic) sh.appendChild(ic);
+      sh.insertAdjacentHTML('beforeend', '<div><b>Antrean</b><small id="rm-qsub">Belum ada lagu</small></div><em id="rm-qn" hidden></em>');
+      if (LS('lnmusic_rm_q') !== '0') songs.classList.add('rm-open');
       sh.setAttribute('role', 'button'); sh.tabIndex = 0;
-      var tog = function () { var o = songs.classList.toggle('rm-open'); LS('lnmusic_rm_songs', o ? '1' : '0'); };
+      var tog = function () { var o = songs.classList.toggle('rm-open'); LS('lnmusic_rm_q', o ? '1' : '0'); };
       sh.addEventListener('click', tog);
       sh.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
     }
-
-    // 5) Kartu Tips Party (muncul selama masih ada kursi kosong, bisa ditutup)
-    if (LS('lnmusic_rm_tip') !== '1') {
-      tip = document.createElement('div'); tip.className = 'rm-tip'; tip.id = 'rm-tip'; tip.hidden = true;
-      tip.innerHTML = BULB + '<div><b>Tips Party</b>Tekan tombol Join untuk bergabung ke dalam room. Nikmati musik bersama teman-teman! 🎧</div><button type="button" aria-label="Tutup tips">×</button>';
-      tip.querySelector('button').onclick = function () { tip.remove(); tip = null; LS('lnmusic_rm_tip', '1'); };
-      voice.insertAdjacentElement('afterend', tip);
-    }
+    buildSheets(); wrapRender();
 
     area.classList.add('rm2');
     new MutationObserver(function () { schedule(); }).observe(seats, { childList: true });
@@ -116,38 +117,186 @@
     bar.classList.toggle('rm-hasx', hasX);
   }
 
-  // Kolom cari lagu / video: hanya mencari (tanpa tempel link). Hasilnya tampil di kartu "Pencarian Musik" di bawah.
+  // Kolom cari lagu / video. Ketik lalu Enter (atau tombol panah): kolom dikosongkan, keyboard tertutup,
+  // dan hasilnya langsung muncul di popup. Tombol filter di kanan memilih mode Musik / Video.
   function buildSearch(bar) {
     if ($('rm-search')) return;
-    var box = document.createElement('div'); box.className = 'rm-search'; box.id = 'rm-search';
-    box.innerHTML = SEARCH_SVG + '<input type="search" class="rs-input" id="rm-search-input" placeholder="Cari lagu atau video…" autocomplete="off" enterkeyhint="search" aria-label="Cari lagu atau video" />' +
-      '<button type="button" class="rm-mode" id="rm-mode">' + SLIDERS_SVG + '<i></i></button>';
+    var box = document.createElement('form'); box.className = 'rm-search'; box.id = 'rm-search'; box.setAttribute('role', 'search'); box.action = 'javascript:void(0)';
+    box.innerHTML = SEARCH_SVG + '<input type="text" class="rm-input" id="rm-search-input" placeholder="Cari lagu atau video…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" inputmode="search" aria-label="Cari lagu atau video" />' +
+      '<button type="submit" class="rm-go" id="rm-go" aria-label="Cari" hidden>' + ARROW_SVG + '</button>' +
+      '<button type="button" class="rm-mode" id="rm-mode" aria-haspopup="menu" aria-expanded="false">' + SLIDERS_SVG + '<i></i></button>' +
+      '<div class="rm-pop" id="rm-pop" role="menu" hidden>' +
+        '<button type="button" role="menuitemradio" data-m="music"><span class="rm-pi">🎵</span><span><b>Musik</b><small>Lagu &amp; audio</small></span><s></s></button>' +
+        '<button type="button" role="menuitemradio" data-m="video"><span class="rm-pi">🎬</span><span><b>Video</b><small>Klip &amp; YouTube</small></span><s></s></button>' +
+      '</div>';
     bar.insertAdjacentElement('afterend', box);
-    var inp = box.querySelector('input'); modeBtn = box.querySelector('.rm-mode');
-    inp.addEventListener('input', function () {
-      safe(function () { roomSearchInput(inp.value); });
-      var songs = $('lr-songs'); if (songs) songs.classList.add('rm-open');
+    mainInp = box.querySelector('input'); modeBtn = box.querySelector('.rm-mode'); goBtn = $('rm-go'); modePop = $('rm-pop');
+    mainInp.addEventListener('input', function () { goBtn.hidden = !mainInp.value.trim(); });
+    box.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = mainInp.value.trim(); if (!q) return;
+      mainInp.value = ''; goBtn.hidden = true; mainInp.blur();
+      runSearch(q);
     });
-    inp.addEventListener('focus', function () { var songs = $('lr-songs'); if (songs && inp.value.trim()) songs.classList.add('rm-open'); });
-    modeBtn.addEventListener('click', function () {
-      safe(function () { setRsMode(rsMode === 'music' ? 'video' : 'music'); });
-      syncMode();
+    modeBtn.addEventListener('click', function (e) { e.stopPropagation(); popMode(modePop.hidden); });
+    modePop.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button[data-m]'); if (!b) return;
+      setMode(b.dataset.m); popMode(false);
     });
+    document.addEventListener('click', function (e) { if (!modePop.hidden && !box.contains(e.target)) popMode(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!modePop.hidden) popMode(false); else if (sheetOpen) closeSheet(); } });
+    syncMode();
+  }
+
+  function popMode(on) { if (!modePop) return; modePop.hidden = !on; modeBtn.setAttribute('aria-expanded', String(!!on)); }
+
+  // Ganti mode tanpa memicu pencarian baru kalau popup hasil sedang tertutup
+  function setMode(m) {
+    if (sheetOpen === 'search' && safe(function () { return rsQuery; }, '')) safe(function () { setRsMode(m); });
+    else safe(function () { rsMode = m; renderRoomSearch(); });
     syncMode();
   }
 
   function syncMode() {
-    if (!modeBtn) return;
-    var m = safe(function () { return rsMode; }, 'music'), i = modeBtn.querySelector('i');
-    if (i) i.textContent = m === 'video' ? '\uD83C\uDFAC' : '\uD83C\uDFB5';
-    var label = m === 'video' ? 'Mode: Video (ketuk untuk ganti ke Musik)' : 'Mode: Musik (ketuk untuk ganti ke Video)';
-    modeBtn.title = label; modeBtn.setAttribute('aria-label', label);
+    var m = safe(function () { return rsMode; }, 'music');
+    if (modeBtn) {
+      var i = modeBtn.querySelector('i');
+      if (i) i.textContent = m === 'video' ? '🎬' : '🎵';
+      var label = 'Filter pencarian — mode ' + (m === 'video' ? 'Video' : 'Musik');
+      modeBtn.title = label; modeBtn.setAttribute('aria-label', label);
+      modeBtn.classList.toggle('vid', m === 'video');
+    }
+    if (modePop) Array.prototype.forEach.call(modePop.querySelectorAll('button[data-m]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.m === m)); });
+    if (ssheet) Array.prototype.forEach.call(ssheet.querySelectorAll('.rm-seg button'), function (b) { b.setAttribute('aria-selected', String(b.dataset.m === m)); });
+  }
+
+  // ---------- Popup (bottom sheet): hasil pencarian & daftar game ----------
+  function buildSheets() {
+    if (bd) return;
+    bd = document.createElement('div'); bd.className = 'rm-bd'; bd.hidden = true; bd.addEventListener('click', closeSheet);
+    ssheet = document.createElement('section'); ssheet.id = 'rm-ssheet'; ssheet.className = 'rm-sheet'; ssheet.hidden = true;
+    ssheet.setAttribute('role', 'dialog'); ssheet.setAttribute('aria-modal', 'true'); ssheet.setAttribute('aria-label', 'Hasil pencarian');
+    ssheet.innerHTML = '<i class="rm-grab"></i>' +
+      '<header class="rm-sh-h"><div><b>Hasil pencarian</b><small id="rm-s-sub"></small></div><button type="button" class="rm-x" aria-label="Tutup">' + X_SVG + '</button></header>' +
+      '<form class="rm-sq">' + SEARCH_SVG + '<input type="text" id="rm-sq-in" placeholder="Cari lagu atau video lain…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Cari lagi" /><button type="submit">Cari</button></form>' +
+      '<div class="rm-seg" role="tablist"><button type="button" role="tab" data-m="music">🎵 Musik</button><button type="button" role="tab" data-m="video">🎬 Video</button></div>' +
+      '<div class="rm-sh-b" id="rm-s-body"></div>';
+    gsheet = document.createElement('section'); gsheet.id = 'rm-gsheet'; gsheet.className = 'rm-sheet rm-tall'; gsheet.hidden = true;
+    gsheet.setAttribute('role', 'dialog'); gsheet.setAttribute('aria-modal', 'true'); gsheet.setAttribute('aria-label', 'Semua game');
+    gsheet.innerHTML = '<i class="rm-grab"></i>' +
+      '<header class="rm-sh-h"><div><b>Semua game</b><small id="rm-g-sub">Pilih game lalu ajak teman main bareng</small></div><button type="button" class="rm-x" aria-label="Tutup">' + X_SVG + '</button></header>' +
+      '<div class="rm-sh-b" id="rm-gsheet-body"></div>';
+    document.body.appendChild(bd); document.body.appendChild(ssheet); document.body.appendChild(gsheet);
+    sInp = $('rm-sq-in');
+    [ssheet, gsheet].forEach(function (sh) { sh.querySelector('.rm-x').addEventListener('click', closeSheet); });
+    ssheet.querySelector('.rm-sq').addEventListener('submit', function (e) {
+      e.preventDefault(); var q = sInp.value.trim(); if (!q) return; sInp.blur(); runSearch(q);
+    });
+    ssheet.querySelector('.rm-seg').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button[data-m]'); if (b) setMode(b.dataset.m);
+    });
+    $('rm-s-body').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button[data-a]'); if (!b) return;
+      var it = b.closest('.rm-it'), i = it ? +it.dataset.i : -1; if (i < 0) return;
+      if (b.dataset.a === 'play') { safe(function () { rsPlay(i); }); closeSheet(); }
+      else if (b.dataset.a === 'add') { added[key(i)] = 1; safe(function () { rsAdd(i); }); b.classList.add('ok'); b.lastChild.nodeValue = ' Masuk'; b.disabled = true; }
+      else if (b.dataset.a === 'retry') runSearch(safe(function () { return rsQuery; }, ''));
+    });
+    // memilih game -> popup menutup supaya game yang dibuka terlihat
+    $('rm-gsheet-body').addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('button, .gg-cover')) setTimeout(closeSheet, 60);
+    });
+    // geser ke bawah pada pegangan untuk menutup
+    [ssheet, gsheet].forEach(function (sh) {
+      var y0 = null, dy = 0, g = sh.querySelector('.rm-grab'), h = sh.querySelector('.rm-sh-h');
+      function down(e) { y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }
+      function move(e) { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = 'translateY(' + dy + 'px)'; }
+      function up() { if (y0 === null) return; y0 = null; sh.style.transition = ''; sh.style.transform = ''; if (dy > 90) closeSheet(); }
+      [g, h].forEach(function (el) { el.addEventListener('touchstart', down, { passive: true }); el.addEventListener('touchmove', move, { passive: true }); el.addEventListener('touchend', up); el.addEventListener('touchcancel', up); });
+    });
+    // keluar room -> popup ikut tutup
+    new MutationObserver(function () { if (area && area.classList.contains('hidden')) closeSheet(); }).observe(area, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function openSheet(which) {
+    buildSheets();
+    popMode(false);
+    var sh = which === 'game' ? gsheet : ssheet, other = which === 'game' ? ssheet : gsheet;
+    other.hidden = true; other.classList.remove('on');
+    if (which === 'game') {
+      var gg = $('lnGG'), host = $('rm-gsheet-body');
+      if (gg && host && gg.parentNode !== host) host.appendChild(gg);
+      var n = $('lr-gn'), sub = $('rm-g-sub');
+      if (sub) sub.textContent = (n && n.textContent && !n.hidden ? n.textContent + ' game · ' : '') + 'Pilih game lalu ajak teman main bareng';
+    }
+    sheetOpen = which === 'game' ? 'game' : 'search';
+    bd.hidden = false; sh.hidden = false;
+    document.documentElement.classList.add('rm-lock');
+    requestAnimationFrame(function () { requestAnimationFrame(function () { bd.classList.add('on'); sh.classList.add('on'); }); });
+    syncMode();
+  }
+
+  function closeSheet() {
+    if (!sheetOpen) return;
+    var sh = sheetOpen === 'game' ? gsheet : ssheet; sheetOpen = '';
+    bd.classList.remove('on'); sh.classList.remove('on');
+    document.documentElement.classList.remove('rm-lock');
+    setTimeout(function () { if (!sheetOpen) { bd.hidden = true; sh.hidden = true; } }, 260);
+  }
+
+  function runSearch(q) {
+    added = {};
+    sInp.value = q;
+    openSheet('search');
+    safe(function () { roomSearchInput(q); });
+    renderSheet();
+  }
+
+  var key = function (i) { var t = safe(function () { return rsResults[i]; }, null) || {}; return String(t.id || t.title || i); };
+  var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.9l12-7.2a1 1 0 0 0 0-1.8l-12-7.2A1 1 0 0 0 7 4.8z"/></svg>';
+  var PLUS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+  function renderSheet() {
+    if (sheetOpen !== 'search') return;
+    var body = $('rm-s-body'), sub = $('rm-s-sub'); if (!body) return;
+    var res = safe(function () { return rsResults; }, []) || [], st = safe(function () { return rsStatus; }, ''), q = safe(function () { return rsQuery; }, '');
+    var loading = st === 'Mencari...';
+    if (sub) sub.innerHTML = q ? '“' + esc(q) + '”' + (!loading && res.length ? ' · ' + res.length + ' hasil' : '') : '';
+    if (sInp && document.activeElement !== sInp && sInp.value !== q) sInp.value = q;
+    if (loading && !res.length) {
+      body.innerHTML = '<div class="rm-sk"></div><div class="rm-sk"></div><div class="rm-sk"></div><div class="rm-sk"></div><div class="rm-sk"></div>';
+    } else if (!res.length) {
+      body.innerHTML = '<div class="rm-empty"><i>🔍</i><b>' + (q ? 'Tidak ada hasil' : 'Mulai mencari') + '</b><p>' + esc(q ? (st || 'Coba kata kunci lain atau tempel link YouTube.') : 'Ketik judul lagu, nama artis, atau tempel link YouTube.') + '</p>' + (q ? '<button type="button" data-a="retry">Coba lagi</button>' : '') + '</div>';
+    } else {
+      body.innerHTML = res.map(function (t, i) {
+        var vid = !!(t.isVideo || safe(function () { return rsMode; }, '') === 'video');
+        var done = added[key(i)];
+        var by = safe(function () { return lnArH(t); }, esc(t.artist || ''));
+        return '<article class="rm-it" data-i="' + i + '"><div class="rm-th' + (vid ? ' v' : '') + '"><img src="' + esc(t.thumb || '') + '" alt="" loading="lazy" decoding="async" onerror="this.style.visibility=\'hidden\'">' + (vid ? '<span>VIDEO</span>' : '') + '</div>' +
+          '<div class="rm-in"><b>' + esc(t.title) + '</b><small>' + by + '</small><div class="rm-ac"><button type="button" class="rm-play" data-a="play">' + PLAY_SVG + ' Putar</button>' +
+          '<button type="button" class="rm-add' + (done ? ' ok' : '') + '" data-a="add"' + (done ? ' disabled' : '') + '>' + PLUS_SVG + (done ? ' Masuk' : ' Antre') + '</button></div></div></article>';
+      }).join('');
+    }
+  }
+
+  // Dipasang di atas renderRoomSearch() bawaan: setiap hasil/antrean berubah, popup & hitungan antrean ikut diperbarui
+  function wrapRender() {
+    var orig = window.renderRoomSearch;
+    if (typeof orig !== 'function' || orig.__rm) return;
+    var w = function () { var r = orig.apply(this, arguments); safe(function () { renderSheet(); updateQueue(); syncMode(); }); return r; };
+    w.__rm = 1; window.renderRoomSearch = w;
+    updateQueue();
+  }
+
+  function updateQueue() {
+    var n = safe(function () { return roomQueue.length; }, 0), c = $('rm-qn'), sub = $('rm-qsub');
+    if (c) { c.hidden = !n; c.textContent = n; }
+    if (sub) sub.textContent = n ? (n === 1 ? '1 lagu menunggu giliran' : n + ' lagu menunggu giliran') : 'Belum ada lagu — cari lalu tekan Antre';
   }
 
   function schedule() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; refresh(); }); }
 
   function refresh() {
-    if (tip) tip.hidden = !seats.querySelector(':scope > button') || area.classList.contains('lr-pane-game');
     peopleDirty = true;
     tagActions(); fixId(); syncMode(); relabelSeats();
     var list = membersList(), n = $('rm-pn');

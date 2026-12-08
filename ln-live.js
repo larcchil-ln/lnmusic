@@ -16,8 +16,8 @@
     '#ln-live{width:100%;box-sizing:border-box;margin:0 auto 16px}' +
     '@media(min-width:768px){#ln-live{max-width:460px}}' +
     /* header room: Undang Teman melebar, tombol bulat di sampingnya; kalau sempit otomatis turun ke baris kedua */
-    'html #room-active-area > div:first-child > .lr-actions{display:flex!important;flex-wrap:wrap!important;align-items:center;justify-content:flex-start;gap:10px;width:100%}' +
-    'html #room-active-area > div:first-child > .lr-actions > button:first-child{flex:1 1 170px!important;min-width:0;grid-column:auto!important}' +
+    'html #room-active-area:not(.rm2) > div:first-child > .lr-actions{display:flex!important;flex-wrap:wrap!important;align-items:center;justify-content:flex-start;gap:10px;width:100%}' +
+    'html #room-active-area:not(.rm2) > div:first-child > .lr-actions > button:first-child{flex:1 1 170px!important;min-width:0;grid-column:auto!important}' +
     'html #room-active-area .ln-pill{flex:0 0 auto!important;width:44px!important;height:44px;padding:0!important;border-radius:999px!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:.85rem!important;font-weight:700!important;color:#e4e4ee!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.12)!important;cursor:pointer;transition:background .15s,transform .1s}' +
     'html #room-active-area .ln-pill:hover{background:rgba(255,255,255,.13)!important}' +
     'html #room-active-area .ln-pill:active{transform:scale(.96)}' +

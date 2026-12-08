@@ -198,10 +198,12 @@
   // ---------- susun ----------
   let wrap = null, grid = null, lastN = -1, lastInv = null, lastSig = '';
   function ensureWrap(ra) {
-    if (wrap && wrap.isConnected) { if (wrap.parentNode !== ra) ra.appendChild(wrap); return true; }
+    // Popup "Game" (ln-room-ui.js) menyediakan #rm-gsheet-body; kalau ada, grid game tinggal di sana (tidak perlu gulir ke bawah)
+    const host = () => $('rm-gsheet-body') || ra;
+    if (wrap && wrap.isConnected) { const h = host(); if (wrap.parentNode !== h) h.appendChild(wrap); return true; }
     wrap = document.createElement('section'); wrap.id = 'lnGG';
     wrap.innerHTML = '<div class="gg-head"><h2>Semua game</h2><span class="gg-n" id="gg-n">0</span></div><div class="gg-grid" id="gg-grid"></div>';
-    ra.appendChild(wrap); grid = $('gg-grid');
+    host().appendChild(wrap); grid = $('gg-grid');
     // ketuk cover = tekan tombol game (lebih mudah di HP/tablet)
     grid.addEventListener('click', e => {
       const cv = e.target.closest('.gg-cover'); if (!cv) return;
