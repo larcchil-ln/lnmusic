@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v90-videocall';
+const VERSION = 'v91-room-ui';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -22,6 +22,7 @@ const SHELL = [
   '/ln-float.css',
   '/ln-plusnav.css',
   '/ln-theme-light.css',
+  '/ln-room-ui.css',
   '/ln-theme.js',
   '/ln-plusnav.js',
   '/ln-chatpush.js',
@@ -68,6 +69,7 @@ const SHELL = [
   '/ln-redesign.js',
   '/ln-bareng-app.js',
   '/ln-bareng-order.js',
+  '/ln-room-ui.js',
   '/ln-mixes.js',
   '/ln-lyrics-id.js',
   '/ln-offline-video.js',
