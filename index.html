@@ -1381,17 +1381,9 @@
             <div class="tg-section-title">Cari Lagu &amp; Antrean</div>
             <div id="room-search-main"></div>
 
-            <!-- Putar lewat link -->
-            <div class="tg-card tg-link">
-              <div class="tg-link-text">
-                <div class="tg-link-title">Putar Film / Lagu lewat Link</div>
-                <div class="tg-sub">Tempel link YouTube (lagu, podcast, atau film) untuk diputar bersama di layar masing-masing.</div>
-              </div>
-              <div class="tg-link-row">
-                <input type="text" id="party-yt-url" placeholder="https://youtu.be/..." />
-                <button onclick="playPartyLink()">Putar Bareng</button>
-              </div>
-            </div>
+            <!-- Kartu tempel link dihapus. Elemen kosong ini sengaja disisakan (disembunyikan) supaya skrip lama yang mencari .tg-link tidak error. -->
+            <div class="tg-link" hidden aria-hidden="true" style="display:none"><input type="hidden" id="party-yt-url" /></div>
+          </div>
           </div>
         </div>
       </section>
@@ -4897,7 +4889,7 @@
     function roomSearchHTML() {
       return `<div class="rounded-2xl bg-zinc-950/80 border border-white/10 p-3 space-y-2">
         <div class="flex gap-1.5">
-          <input class="rs-input flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:border-rose-500 focus:outline-none" oninput="roomSearchInput(this.value)" placeholder="Cari lagu / film, atau tempel link YouTube..." />
+          <input class="rs-input flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:border-rose-500 focus:outline-none" oninput="roomSearchInput(this.value)" placeholder="Cari lagu atau video..." />
           <button onclick="setRsMode(rsMode === 'music' ? 'video' : 'music')" class="rs-mode px-2.5 rounded-xl bg-white/10 text-[11px] font-semibold text-white shrink-0"></button>
         </div>
         <div class="rs-status text-[10px] text-zinc-500"></div>
