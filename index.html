@@ -6010,6 +6010,9 @@
       const kid = esc(m.id);
       const lbl = m.owner ? 'pemilik room' : (m.role === 'admin' ? (isAdminPeer(m.id) ? '' : 'admin') : 'tamu' + (m.ctl ? ' • bisa play' : ''));
       const lbl2 = lbl + (m.locked ? (lbl ? ' • ' : '') + 'dimute' : '');
+      // Tombol mic hanya di kursi sendiri: ketuk = buka / mute suara (pakai toggleVoice yang sama dengan tombol lama)
+      const micOn = m.mic === 'on';
+      const mineMic = (!c && peer && m.id === peer.id) ? `<button type="button" class="seat-mic ${micOn ? 'on' : 'off'}" onclick="event.stopPropagation();toggleVoice()" aria-label="${micOn ? 'Mute mic' : 'Buka mic'}" title="${micOn ? 'Ketuk untuk mute' : 'Ketuk untuk buka mic'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>${micOn ? '' : '<path d="M3 3l18 18"/>'}</svg></button>` : '';
       return `<div data-seat-id="${kid}" onclick="openProfile('${jsq(m.id)}')" class="seat flex flex-col items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition">
         <div class="ring relative ${sz} rounded-full p-[3px]" style="background:${avatarGrad(m.name)}">
           <div class="w-full h-full rounded-full bg-zinc-950/40 overflow-hidden flex items-center justify-center ${c ? 'text-base' : 'text-xl'} font-extrabold text-white">${avatarInner(m.id, m.name)}</div>
@@ -6020,7 +6023,7 @@
           <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-zinc-900 border border-white/20 text-[10px] flex items-center justify-center">${mic}</span>
         </div>
         <div class="text-[11px] font-semibold text-white truncate max-w-[76px]">${esc(m.name)}${m.id === peer?.id ? ' (kamu)' : ''}</div>
-        ${lbl2 ? `<div class="text-[9px] text-zinc-400 -mt-0.5">${lbl2}</div>` : ''}
+        ${(lbl2 || mineMic) ? `<div class="seat-row">${lbl2 ? `<div class="text-[9px] text-zinc-400">${lbl2}</div>` : ''}${mineMic}</div>` : ''}
       </div>`;
     }
     const emptySeatHTML = (i, c) => `<button onclick="moveSeat(${i})" class="flex flex-col items-center gap-1 shrink-0"><div class="${c ? 'w-11 h-11' : 'w-16 h-16'} rounded-full border-2 border-dashed border-white/20 flex items-center justify-center text-xl text-zinc-500">+</div><div class="text-[11px] text-zinc-500">Kursi ${i + 1}</div></button>`;

@@ -17,40 +17,41 @@ html[data-theme="light"] #room-active-area.rm2 {
 
 /* ---------- Bar atas (satu baris rapi: EQ | nama + ID | jumlah | undang | menu) ---------- */
 #room-active-area.rm2 > * { margin-top: 0 !important; margin-bottom: 0 !important; }
-#room-active-area.rm2 > .rm-bar { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: flex-start !important; gap: 10px 8px !important; width: 100%;
-  padding: 12px 12px 12px 14px !important; border-radius: 22px !important; border: 1px solid var(--rm-line) !important; box-shadow: none !important; order: 0;
+#room-active-area.rm2 > .rm-bar { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-start !important; gap: 5px !important; width: 100%;
+  padding: 10px 10px 10px 14px !important; border-radius: 20px !important; border: 1px solid var(--rm-line) !important; box-shadow: none !important; order: 0;
   background: linear-gradient(135deg, rgba(34, 211, 106, .13), transparent 55%), var(--rm-s1) !important; }
-#room-active-area.rm2 .rm-bar > .rm-eq { order: 0; }
+#room-active-area.rm2 .rm-bar > .rm-eq { order: 0; height: 16px; width: 16px; }
+@media (max-width: 419px) { #room-active-area.rm2 .rm-bar > .rm-eq { display: none; } }
 #room-active-area.rm2 .rm-bar > div:first-of-type { order: 1; flex: 1 1 0 !important; min-width: 0 !important; display: flex !important; flex-direction: column; gap: 1px; }
 #room-active-area.rm2 .rm-bar > #voice-count { order: 2; }
 /* pembungkus tombol: dilepas supaya tombol ikut baris bar (mengalahkan grid 2 kolom bawaan di HP) */
 #room-active-area.rm2 .rm-bar > div:not(:first-of-type), #room-active-area.rm2 .rm-bar .lr-actions { display: contents !important; }
-#room-active-area.rm2 .rm-bar [data-rm="inv"] { order: 5; flex: 1 1 auto !important; height: 40px !important; padding: 0 16px !important; margin: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px !important; font-size: 13px !important; font-weight: 800 !important; border-radius: 999px !important; grid-column: auto !important; white-space: nowrap; }
+#room-active-area.rm2 .rm-bar [data-rm="inv"] { order: 3; width: 32px !important; height: 32px !important; padding: 0 !important; margin: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 0 !important; gap: 0 !important; border-radius: 50% !important; flex: none !important; grid-column: auto !important; }
 #room-active-area.rm2 .rm-bar [data-rm="inv"] svg { width: 16px; height: 16px; flex: none; }
-#room-active-area.rm2 .rm-bar [data-rm="more"] { order: 3; flex: none !important; margin: 0 !important; grid-column: auto !important; }
-#room-active-area.rm2 .rm-bar [data-rm="x"] { order: 6; width: 40px !important; height: 40px !important; padding: 0 !important; margin: 0 !important; border-radius: 50% !important; flex: none !important; grid-column: auto !important; display: inline-grid !important; place-items: center; background: var(--rm-s2) !important; border: 1px solid var(--rm-line) !important; color: var(--g3) !important; }
-#room-active-area.rm2 .rm-bar [data-rm="x"] svg { width: 18px; height: 18px; }
-#room-active-area.rm2 .rm-bar::after { content: ""; order: 4; flex: 0 0 100%; height: 0; }
+#room-active-area.rm2 .rm-bar [data-rm="more"] { order: 5; flex: none !important; margin: 0 !important; grid-column: auto !important; }
+#room-active-area.rm2 .rm-bar [data-rm="x"] { order: 4; width: 32px !important; height: 32px !important; padding: 0 !important; margin: 0 !important; border-radius: 50% !important; flex: none !important; grid-column: auto !important; display: inline-grid !important; place-items: center; background: var(--rm-s2) !important; border: 1px solid var(--rm-line) !important; color: var(--g3) !important; }
+#room-active-area.rm2 .rm-bar [data-rm="x"] svg { width: 17px; height: 17px; }
+#room-active-area.rm2 .rm-bar::after { content: none; }
 #room-active-area.rm2 #active-room-type-label, #room-active-area.rm2 #partner-status { display: none !important; }
 #room-active-area.rm2 .rm-bar .flex-wrap { display: flex !important; flex-wrap: wrap !important; align-items: center; column-gap: 6px; row-gap: 2px; min-width: 0; margin: 0 !important; }
-#room-active-area.rm2 #active-room-code { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 17px !important; line-height: 1.25; font-weight: 800; letter-spacing: 0 !important; color: var(--rm-tx); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#room-active-area.rm2 #active-room-code { flex: 1 0 100%; min-width: 0; max-width: 100%; font-size: 17px !important; line-height: 1.25; font-weight: 800; letter-spacing: 0 !important; color: var(--rm-tx); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #room-active-area.rm2 #active-room-code::after { content: " \266B"; font-weight: 400; color: #a78bfa; }
-#room-active-area.rm2 #active-room-id-badge:not(.hidden) { order: 3; flex: 0 0 100%; display: inline-flex; align-items: center; gap: 4px; padding: 0 !important; background: none !important; border: 0 !important; font: 600 10.5px/1.2 ui-monospace, monospace; color: var(--rm-mu) !important; cursor: pointer; white-space: nowrap; }
+#room-active-area.rm2 #active-room-id-badge:not(.hidden) { order: 3; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; padding: 0 !important; background: none !important; border: 0 !important; font: 600 10.5px/1.2 ui-monospace, monospace; color: var(--rm-mu) !important; cursor: pointer; white-space: nowrap; }
 #room-active-area.rm2 #active-room-id-badge:not(.hidden)::before { content: "ID: "; white-space: pre; }
 #room-active-area.rm2 #active-room-id-badge:not(.hidden)::after { content: ""; width: 11px; height: 11px; opacity: .8; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V6a2 2 0 0 1 2-2h8'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V6a2 2 0 0 1 2-2h8'/%3E%3C/svg%3E") center / contain no-repeat; }
-#room-active-area.rm2 #btn-rename-room:not(.hidden) { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; background: var(--rm-s2) !important; border: 0 !important; flex: none; }
+#room-active-area.rm2 #btn-rename-room:not(.hidden) { display: inline-grid; place-items: center; width: 20px; height: 20px; order: 4; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; background: var(--rm-s2) !important; border: 0 !important; flex: none; }
 #room-active-area.rm2 #btn-rename-room::before { content: "\270E"; font-size: 12px; color: var(--g3); }
 #room-active-area.rm2 .rm-eq { display: flex; align-items: flex-end; gap: 2px; height: 18px; width: 20px; flex: none; }
 #room-active-area.rm2 .rm-eq i { flex: 1; height: 100%; border-radius: 2px; background: linear-gradient(var(--g3), var(--g2)); transform-origin: bottom; transform: scaleY(.35); }
 #room-active-area.rm2.lr-playing .rm-eq i { animation: rmEq 1s ease-in-out infinite; }
 #room-active-area.rm2 .rm-eq i:nth-child(2) { animation-delay: -.35s !important; } #room-active-area.rm2 .rm-eq i:nth-child(3) { animation-delay: -.7s !important; }
-#room-active-area.rm2 #voice-count { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; height: 36px; border-radius: 999px; background: var(--rm-s2) !important; border: 1px solid var(--rm-line); font-size: 13px; font-weight: 800; color: var(--rm-tx); flex: none; white-space: nowrap; order: 2; }
-#room-active-area.rm2 #voice-count::before { content: ""; width: 14px; height: 14px; background: var(--g3);
+#room-active-area.rm2 #voice-count { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; height: 32px; border-radius: 999px; background: var(--rm-s2) !important; border: 1px solid var(--rm-line); font-size: 12.5px; font-weight: 800; color: var(--rm-tx); flex: none; white-space: nowrap; order: 2; }
+#room-active-area.rm2 #voice-count::before { content: ""; width: 12px; height: 12px; background: var(--g3);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c.8-4 4-6 8-6s7.2 2 8 6z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c.8-4 4-6 8-6s7.2 2 8 6z'/%3E%3C/svg%3E") center / contain no-repeat; }
-#room-active-area.rm2 #lr-more { width: 36px; height: 36px; border-radius: 50%; background: var(--rm-s2); border: 1px solid var(--rm-line); display: grid; place-items: center; color: var(--rm-tx); }
+#room-active-area.rm2 #lr-more { width: 32px; height: 32px; border-radius: 50%; background: var(--rm-s2); border: 1px solid var(--rm-line); display: grid; place-items: center; color: var(--rm-tx); }
 
 /* ---------- Kolom cari lagu/video (di bawah bar, seperti desain) ---------- */
 #room-active-area.rm2 .rm-search { order: 0; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--rm-s1); border: 1px solid var(--rm-line); }
@@ -88,8 +89,14 @@ html[data-theme="light"] #room-active-area.rm2 {
 /* nama + peran */
 #room-active-area.rm2 #voice-seats-main .seat > div.truncate { position: relative; z-index: 2; margin-top: -12px; max-width: 92% !important; padding: 3px 12px; border-radius: 999px; font-size: 12px !important; line-height: 1.3; background: rgba(8, 14, 11, .92); border: 1px solid rgba(255, 255, 255, .14); color: #f4f6f5 !important; }
 html[data-theme="light"] #room-active-area.rm2 #voice-seats-main .seat > div.truncate { background: #fff; color: #101828 !important; border-color: rgba(16, 24, 40, .14); }
-#room-active-area.rm2 #voice-seats-main .seat > div.text-\[9px\] { position: relative; z-index: 2; margin: 4px 0 0 !important; padding: 1px 9px; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; font-size: 10px !important; font-weight: 700; color: var(--g3) !important; background: rgba(34, 211, 106, .14); }
-#room-active-area.rm2 #voice-seats-main .seat > div.rm-host { color: #04210f !important; background: var(--g1); }
+#room-active-area.rm2 #voice-seats-main .seat-row { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; max-width: 96%; }
+#room-active-area.rm2 #voice-seats-main .seat-row > div.text-\[9px\] { margin: 0 !important; padding: 2px 9px; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; font-size: 10px !important; font-weight: 700; color: var(--g3) !important; background: rgba(34, 211, 106, .14); }
+#room-active-area.rm2 #voice-seats-main .seat-row > div.rm-host { color: #04210f !important; background: var(--g1); }
+#room-active-area.rm2 #voice-seats-main .seat-mic { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s, background .2s; border: 1px solid transparent; }
+#room-active-area.rm2 #voice-seats-main .seat-mic svg { width: 14px; height: 14px; }
+#room-active-area.rm2 #voice-seats-main .seat-mic.on { color: var(--gi); background: var(--g1); box-shadow: 0 0 12px -2px rgba(34, 211, 106, .7); }
+#room-active-area.rm2 #voice-seats-main .seat-mic.off { color: #fca5a5; background: rgba(239, 68, 68, .16); border-color: rgba(239, 68, 68, .4); }
+#room-active-area.rm2 #voice-seats-main .seat-mic:active { transform: scale(.88); }
 /* kursi kosong: lingkaran kaca + tombol "Join" */
 #room-active-area.rm2 #voice-seats-main > button > div:first-child { display: grid; place-items: center; border: 1.5px solid rgba(74, 222, 128, .38) !important; background: radial-gradient(circle at 35% 25%, rgba(74, 222, 128, .18), rgba(255, 255, 255, .02) 70%) !important; color: var(--g3) !important; font-size: 1.9rem !important; font-weight: 300; line-height: 1; }
 #room-active-area.rm2 #voice-seats-main > button > div:last-child { position: relative; z-index: 2; margin-top: -12px; padding: 3px 18px; border-radius: 999px; font-size: 0 !important; background: rgba(8, 14, 11, .92); border: 1px solid rgba(255, 255, 255, .14); }
@@ -98,13 +105,13 @@ html[data-theme="light"] #room-active-area.rm2 #voice-seats-main > button > div:
 #room-active-area.rm2 #voice-seats-main > button:active .ring, #room-active-area.rm2 #voice-seats-main > button:active > div:first-child { transform: scale(.94); }
 #room-active-area.rm2 #voice-seats-main > button > div:first-child { transition: transform .15s; }
 #room-active-area.rm2.lr-pane-game #voice-seats-main { padding: 8px 4px 4px; }
-/* mic + daftar tunggu */
-#room-active-area.rm2 .tg-mic { width: 100%; }
+/* mic + daftar tunggu: tombol mic besar & kontrol mute-semua dihapus (mic dikontrol dari ikon di kursi sendiri) */
+#room-active-area.rm2 .tg-mic { display: none !important; }
 #room-active-area.rm2 .tg-mic-btn { width: auto !important; padding: 0 22px !important; height: 40px; font-size: 13px !important; font-weight: 800; color: var(--gi) !important; background: linear-gradient(100deg, var(--g2), var(--g1)) !important; box-shadow: 0 10px 24px -14px rgba(34, 211, 106, .8) !important; }
 #room-active-area.rm2 #voice-wait { padding: 10px 12px; border-radius: 16px; background: var(--rm-s2); }
 
 /* ---------- Tips Party ---------- */
-.rm-tip { order: 2; display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; border-radius: 18px; background: var(--rm-s1); border: 1px solid var(--rm-line); }
+.rm-tip { order: 4; display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; border-radius: 18px; background: var(--rm-s1); border: 1px solid var(--rm-line); }
 .rm-tip[hidden] { display: none; }
 .rm-tip > svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--g1); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .rm-tip div { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--rm-mu); }
@@ -112,7 +119,7 @@ html[data-theme="light"] #room-active-area.rm2 #voice-seats-main > button > div:
 .rm-tip button { width: 32px; height: 32px; border-radius: 50%; color: var(--rm-mu); font-size: 18px; line-height: 1; }
 
 /* ---------- Pencarian Musik (lipat) ---------- */
-#room-active-area.rm2 #lr-songs { order: 3; padding: 0 !important; border-radius: 18px; background: var(--rm-s1) !important; border: 1px solid var(--rm-line) !important; box-shadow: none !important; overflow: hidden; }
+#room-active-area.rm2 #lr-songs { order: 5; padding: 0 !important; border-radius: 18px; background: var(--rm-s1) !important; border: 1px solid var(--rm-line) !important; box-shadow: none !important; overflow: hidden; }
 #room-active-area.rm2 #lr-songs .lr-sh { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 !important; cursor: pointer; }
 #room-active-area.rm2 #lr-songs .lr-sh b { font-size: 14px; color: var(--rm-tx); }
 #room-active-area.rm2 #lr-songs .lr-sh small { display: block; font-size: 12px; color: var(--rm-mu); }
@@ -128,7 +135,7 @@ html[data-theme="light"] #room-active-area.rm2 #voice-seats-main > button > div:
 #room-active-area.rm2.lr-pane-game #lr-songs { display: none !important; }
 
 /* ---------- Tab Chat | Peserta | Game: satu kartu (tab di atas, isi di bawah) ---------- */
-#room-active-area.rm2 #lr-tabs { order: 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; border-radius: 22px 22px 0 0; background: var(--rm-s1); border: 1px solid var(--rm-line); border-bottom-color: var(--rm-line); position: relative; overflow: hidden; }
+#room-active-area.rm2 #lr-tabs { order: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; border-radius: 22px 22px 0 0; background: var(--rm-s1); border: 1px solid var(--rm-line); border-bottom-color: var(--rm-line); position: relative; overflow: hidden; }
 #room-active-area.rm2.lr-pane-game #lr-tabs { border-radius: 22px; }
 #room-active-area.rm2 #lr-tabs button { height: 50px; border-radius: 0; background: none !important; color: var(--rm-mu); font-size: 14px; gap: 7px; position: relative; display: inline-flex; align-items: center; justify-content: center; transition: color .2s; }
 #room-active-area.rm2 #lr-tabs button::before { content: ""; width: 19px; height: 19px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
@@ -143,7 +150,7 @@ html[data-theme="light"] #room-active-area.rm2 #voice-seats-main > button > div:
 #room-active-area.rm2 .tg-chat, #room-active-area.rm2 #rm-people { margin-top: -12px !important; padding: 12px !important; background: var(--rm-s1) !important; border: 1px solid var(--rm-line) !important; border-top: 0 !important; border-radius: 0 0 22px 22px !important; }
 
 /* ---------- Chat ---------- */
-#room-active-area.rm2 .tg-chat { order: 5; display: flex; flex-direction: column; height: auto !important; min-height: 300px !important; max-height: none !important; }
+#room-active-area.rm2 .tg-chat { order: 3; display: flex; flex-direction: column; height: auto !important; min-height: 300px !important; max-height: none !important; }
 #room-active-area.rm2:not(.lr-pane-chat) .tg-chat, #room-active-area.rm2:not(.rm-people) #rm-people, #room-active-area.rm2.lr-pane-game #rm-people { display: none !important; }
 #room-active-area.rm2 .tg-chat > div:first-child { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; padding: 0 0 8px !important; margin: 0 !important; border: 0 !important; }
 #room-active-area.rm2 .tg-chat > div:first-child > div:first-child { padding: 0; flex: none; }
@@ -163,7 +170,7 @@ html[data-theme="light"] #room-active-area.rm2 #voice-seats-main > button > div:
 #room-active-area.rm2 .tg-chat form > button[type="submit"] { width: 40px !important; height: 40px !important; color: var(--gi) !important; background: linear-gradient(135deg, var(--g3), var(--g2)) !important; box-shadow: 0 8px 20px -10px rgba(34, 211, 106, .9) !important; }
 
 /* ---------- Peserta ---------- */
-#rm-people { order: 5; display: flex; flex-direction: column; gap: 6px; min-height: 200px; }
+#rm-people { order: 3; display: flex; flex-direction: column; gap: 6px; min-height: 200px; }
 #rm-people .rp { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; text-align: left; width: 100%; background: var(--rm-s2); }
 #rm-people .rp:active { background: rgba(34, 211, 106, .12); }
 #rm-people .rp-a { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex: none; font-weight: 800; background: #0b1410; border: 2px solid rgba(74, 222, 128, .5); color: var(--rm-tx); }
@@ -205,3 +212,7 @@ html[data-theme="light"] #room-active-area.rm2 #voice-seats-main > button > div:
 html[data-theme="light"] .cm-t { color: #101828; }
 html[data-theme="light"] .cm-h b { color: #169745; }
 html[data-theme="light"] .cm-h time { color: #5d6b63; }
+
+/* tab Game: kartu game tepat di bawah tab, voice room tetap di atas */
+#room-active-area.rm2.lr-pane-game #tg-voice { order: 1; }
+#room-active-area.rm2.lr-pane-game #lnGG { order: 3; }

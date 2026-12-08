@@ -158,7 +158,7 @@
   // Label peran di bawah nama kursi: "pemilik room" -> "Host", "admin" -> "Admin" (hanya teks, logika tidak disentuh)
   function relabelSeats() {
     if (!seats) return;
-    var els = seats.querySelectorAll('.seat > div.text-\\[9px\\]');
+    var els = seats.querySelectorAll('.seat .seat-row > div');
     for (var i = 0; i < els.length; i++) {
       var el = els[i], t = el.textContent || '', n = t.replace(/^pemilik room/, 'Host').replace(/^admin/, 'Admin');
       if (n !== t) el.textContent = n;
