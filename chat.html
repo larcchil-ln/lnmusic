@@ -1524,7 +1524,7 @@ $('bk').onclick=function(){if(rc)stopRec(false);vnStop();clearTimeout(tIdle);typ
 window.lnChatBack=function(){
   try{
     var v=$('vw');if(v&&!v.hidden){zoomClose();return true}
-    var cl=$('cl');if(cl&&!cl.hidden)return true;            // layar panggilan: Back tidak menutup panggilan
+    var cl=$('cl');if(cl&&!cl.hidden&&!cl.classList.contains('minimized')){if(window.lnCallBack)window.lnCallBack();return true}            // layar panggilan: Back tidak menutup panggilan
     var dvw=$('dv');if(dvw&&!dvw.hidden){dvClose();return true}
     var spw=$('spv');if(spw&&!spw.hidden){spvClose();return true}
     var vn=$('vnv');if(vn&&!vn.hidden){vnvClose();return true}
@@ -1565,7 +1565,7 @@ async function retract(m){
   if(r.error)return toast('Gagal menarik pesan');
   m.deleted=true;addMsg(m);
   if(m.file_path){try{sb.storage.from('chat').remove([m.file_path])}catch(e){}}
-  toast('Pesan ditarik');loadList();
+  toast('Pesan ditarik');loadList();loadPins();
 }
 box.addEventListener('contextmenu',function(e){
   var d=e.target.closest('.b');if(!d)return;e.preventDefault();
@@ -1988,8 +1988,93 @@ async function doClear(c,del){
 
 /* ---------- kamera (minta izin dulu, lalu langsung terbuka) ---------- */
 var cs=null,cfacing='environment',cblob=null,conce=false;
+/* LN CAM FX: beauty, blur latar, ganti latar */
+var camCb=null,fx={beauty:false,mode:'',bg:0,c:document.createElement('canvas'),seg:null,mask:null,raf:0,busy:false,out:null};
+var FXBG=[['#0f2027','#2c5364'],['#ff9a9e','#fad0c4'],['#41295a','#2f0743'],['#11998e','#38ef7d']];
+function fxOn(){return fx.beauty||!!fx.mode}
+function fxIc(d){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'}
+function fxBar(){
+  if($('camFx'))return;
+  var b=document.createElement('div');b.id='camFx';b.style.cssText='position:absolute;right:14px;top:calc(70px + env(safe-area-inset-top,0px));z-index:6;display:flex;flex-direction:column;gap:12px';
+  [['beauty','Beauty','<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 15v5M16 17.500h5"/>'],
+   ['blur','Blur latar','<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/><path d="M9 14a3 3 0 0 0 3 3"/>'],
+   ['bg','Ganti latar','<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.7"/><path d="M21 16l-5-5-8 8"/>']].forEach(function(d){
+    var t=document.createElement('button');t.type='button';t.dataset.fx=d[0];t.setAttribute('aria-label',d[1]);t.innerHTML=fxIc(d[2]);
+    t.style.cssText='width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(0,0,0,.5);color:#fff';
+    t.onclick=function(){
+      if(crec)return toast('Atur filter sebelum merekam');
+      var k=d[0];
+      if(k==='beauty')fx.beauty=!fx.beauty;
+      else if(k==='blur')fx.mode=fx.mode==='blur'?'':'blur';
+      else if(fx.mode!=='bg'){fx.mode='bg';fx.bg=0}
+      else if(++fx.bg>=FXBG.length)fx.mode='';
+      fxPaint();if(fx.mode)fxSeg();fxStart();
+    };
+    b.appendChild(t);
+  });
+  $('cam').appendChild(b);
+}
+function fxPaint(){[].forEach.call($('camFx').children,function(t){var k=t.dataset.fx,on=k==='beauty'?fx.beauty:fx.mode===k;t.style.background=on?'#fff':'rgba(0,0,0,.5)';t.style.color=on?'#04180d':'#fff'})}
+async function fxSeg(){
+  if(fx.seg)return;
+  var base='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
+  try{
+    toast('Memuat efek latar…');
+    if(!window.SelfieSegmentation)await new Promise(function(ok,no){var s=document.createElement('script');s.src=base+'selfie_segmentation.js';s.crossOrigin='anonymous';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    var g=new SelfieSegmentation({locateFile:function(f){return base+f}});g.setOptions({modelSelection:1});
+    g.onResults(function(r){fx.mask=r.segmentationMask;fxDraw(r.image)});
+    await g.initialize();fx.seg=g;
+  }catch(e){fx.mode='';fxPaint();toast('Efek latar gagal dimuat. Cek internet')}
+}
+function fxDraw(src){
+  var v=$('camV'),w=v.videoWidth,h=v.videoHeight;if(!w)return;
+  var k=Math.min(1,960/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  var c=fx.c;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  var x=c.getContext('2d');x.save();x.clearRect(0,0,w,h);
+  if(fx.mode&&fx.mask){
+    x.filter='blur(2px)';x.drawImage(fx.mask,0,0,w,h);x.filter='none';
+    x.globalCompositeOperation='source-in';x.drawImage(src,0,0,w,h);
+    x.globalCompositeOperation='destination-over';
+    if(fx.mode==='blur'){x.filter='blur(12px)';x.drawImage(src,0,0,w,h)}
+    else{var g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,FXBG[fx.bg][0]);g.addColorStop(1,FXBG[fx.bg][1]);x.fillStyle=g;x.fillRect(0,0,w,h)}
+  }else x.drawImage(src,0,0,w,h);
+  x.restore();
+  if(fx.beauty){x.save();x.globalAlpha=.45;x.filter='blur(4px) brightness(1.12) saturate(1.08)';x.drawImage(c,0,0);x.restore()}
+}
+function fxStart(){
+  fxBar();fxPaint();var v=$('camV'),c=fx.c;
+  c.style.cssText=v.style.cssText;c.className=v.className;
+  var cv=getComputedStyle(v);c.style.position='absolute';c.style.inset='0';c.style.width='100%';c.style.height='100%';c.style.objectFit=cv.objectFit;
+  if(c.parentNode!==v.parentNode)v.parentNode.insertBefore(c,v.nextSibling);
+  cancelAnimationFrame(fx.raf);
+  (function loop(){
+    if($('cam').hidden)return;
+    var show=fxOn()&&!v.hidden;c.hidden=!show;
+    if(show&&v.videoWidth){
+      if(fx.mode&&fx.seg){if(!fx.busy){fx.busy=true;fx.seg.send({image:v}).catch(function(){}).then(function(){fx.busy=false})}}
+      else fxDraw(v);
+    }
+    fx.raf=requestAnimationFrame(loop);
+  })();
+}
+function fxStream(){
+  if(!fxOn()||!fx.c.captureStream)return cs;
+  if(fx.out)fx.out.getTracks().forEach(function(t){t.stop()});
+  fx.out=fx.c.captureStream(24);
+  return new MediaStream(fx.out.getVideoTracks().concat(cs.getAudioTracks()));
+}
+function fxReset(){
+  cancelAnimationFrame(fx.raf);fx.c.hidden=true;fx.mask=null;
+  if(fx.out){fx.out.getTracks().forEach(function(t){t.stop()});fx.out=null}
+  if($('camO'))$('camO').hidden=false;
+}
+window.lnCamFor=function(kind,cb){
+  if($('cam').parentNode!==document.body)document.body.appendChild($('cam'));
+  $('cam').style.zIndex='2147482000';
+  camCb=cb;cmode=kind==='video'?'video':'photo';$('camO').hidden=true;camStart();
+};
 function camStop(){if(cs){try{cs.getTracks().forEach(function(t){t.stop()})}catch(e){}cs=null}var v=$('camV');try{v.srcObject=null}catch(e){}}
-function camClose(){camRecAbort();camVReset();camStop();var p=$('camP');if(p.src&&p.src.indexOf('blob:')===0)URL.revokeObjectURL(p.src);p.removeAttribute('src');cblob=null;$('cam').hidden=true}
+function camClose(){camCb=null;fxReset();camRecAbort();camVReset();camStop();var p=$('camP');if(p.src&&p.src.indexOf('blob:')===0)URL.revokeObjectURL(p.src);p.removeAttribute('src');cblob=null;$('cam').hidden=true}
 async function camStart(){
   camStop();
   try{cs=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cfacing},width:{ideal:cmode==='video'?1280:1920},height:{ideal:cmode==='video'?720:1080}},audio:cmode==='video'?{echoCancellation:true,noiseSuppression:true}:false})}
@@ -2003,6 +2088,7 @@ async function camStart(){
   camRetry=false;$('camPV').hidden=true;$('cam').classList.remove('pv');$('camO').style.visibility='';camModeUI();
   $('camP').hidden=true;$('camR').hidden=true;$('camB').hidden=false;v.hidden=false;$('cam').hidden=false;
   try{await v.play()}catch(e){}
+  fxStart();
 }
 function openCam(){
   if(!cur)return;
@@ -2011,9 +2097,9 @@ function openCam(){
 }
 function camShot(){
   var v=$('camV');if(!v.videoWidth)return;
-  var c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  var src=fxOn()&&fx.c.width?fx.c:v,c=document.createElement('canvas');c.width=src===v?v.videoWidth:src.width;c.height=src===v?v.videoHeight:src.height;
   var x=c.getContext('2d');if(cfacing==='user'){x.translate(c.width,0);x.scale(-1,1)}
-  x.drawImage(v,0,0);
+  x.drawImage(src,0,0);
   c.toBlob(function(b){
     if(!b)return;cblob=b;
     var p=$('camP');p.src=URL.createObjectURL(b);p.hidden=false;v.hidden=true;
@@ -2032,6 +2118,7 @@ $('camRe').onclick=function(){
 };
 $('camO').onclick=function(){conce=!conce;camOnce()};
 $('camOk').onclick=function(){
+  if(camCb){var done=camCb,nf=cvblob?new File([cvblob],'video-'+Date.now()+(cvmt.indexOf('webm')>-1?'.webm':'.mp4'),{type:cvmt.split(';')[0]}):cblob?new File([cblob],'foto-'+Date.now()+'.jpg',{type:'image/jpeg'}):null;if(!nf)return;camClose();$('camO').hidden=false;return done(nf)}
   if(cvblob){var vb=cvblob,vm=cvmt,vx=vm.indexOf('webm')>-1?'webm':'mp4',vf=new File([vb],'video-'+Date.now()+'.'+vx,{type:vm});camClose();sendVideo(vf);return}
   if(!cblob)return;
   var f=new File([cblob],'foto-'+Date.now()+'.jpg',{type:'image/jpeg'}),o=conce;
@@ -2384,12 +2471,12 @@ $('camMP').onclick=function(){camSetMode('photo')};
 $('camMV').onclick=function(){camSetMode('video')};
 $('camPV').onclick=function(){var p=this;if(p.paused)p.play().catch(function(){});else p.pause()};
 function camRecUI(on){$('cam').classList.toggle('cr',on);$('camS').classList.toggle('cr',on);$('camT').hidden=!on}
-function camTick(r){var s=Math.floor((Date.now()-r.t0)/1000);$('camT').lastChild.textContent=mmss(s)+' / '+mmss(VIDREC)}
+function camTick(r){var s=Math.floor((Date.now()-r.t0)/1000);$('camT').lastChild.textContent=mmss(s)+' / '+mmss(camCb?30:VIDREC)}
 function camRec(tries){
   if(crec)return camRecStop();
   if(!cs)return;
   tries=tries|0;
-  var mr=vrecMake(cs,1500000,96000);if(!mr)return toast('Perangkat ini belum mendukung rekam video');
+  var mr=vrecMake(fxStream(),1500000,96000);if(!mr)return toast('Perangkat ini belum mendukung rekam video');
   var r={mr:mr,ch:[],t0:Date.now(),mt:mr.mimeType||'video/webm',discard:false,done:false,tm:0};crec=r;
   mr.ondataavailable=function(e){if(e.data&&e.data.size)r.ch.push(e.data)};
   mr.onerror=function(e){
@@ -2401,7 +2488,7 @@ function camRec(tries){
   mr.onstop=function(){camRecDone(r)};
   try{mr.start(1000)}catch(e){crec=null;VBAD[r.mt]=1;if(tries<VMT.length)return camRec(tries+1);var d=recErr(e);return toast('Gagal merekam video'+(d?' ('+d+')':''))}
   camRecUI(true);camTick(r);
-  r.tm=setInterval(function(){camTick(r);if(Date.now()-r.t0>=VIDREC*1000)camRecStop()},250);
+  r.tm=setInterval(function(){camTick(r);if(Date.now()-r.t0>=(camCb?30:VIDREC)*1000)camRecStop()},250);
   try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
 }
 function camRecStop(){
@@ -3191,6 +3278,7 @@ async function loadPins(){
       var mr=await sb.from('messages').select('*').in('id',pins.map(function(x){return x.message_id}));
       if(cur!==c)return;
       (mr.data||[]).forEach(function(m){pinMsg[String(m.id)]=m});
+      if(!mr.error)pins=pins.filter(function(x){var m=pinMsg[String(x.message_id)];return m&&!m.deleted&&!lnIsHidden(m.id)&&afterCut(m)});
     }
     renderPin();
     old.concat(pins).forEach(function(x){var m=mm[x.message_id];if(m)addMsg(m)});
@@ -3790,6 +3878,7 @@ function clPaint(){
 }
 function clShow(v){clBuild();$('cl').hidden=!v;if(v){$('cl').classList.remove('minimized');if(CL)CL.minimized=false;tell({open:true})}else tellOpen()}
 function clMinimize(){if(!CL)return;clBuild();CL.minimized=true;$('cl').classList.add('minimized')}
+window.lnCallBack=function(){var d=$('cl');if(!CL||!d||d.hidden||d.classList.contains('minimized'))return false;clMinimize();return true};
 function clRestore(){if(!CL)return;CL.minimized=false;$('cl').classList.remove('minimized')}
 window.addEventListener('ln-call-minimize',clMinimize);
 function clTick(){if(CL&&CL.st==='live'){var t=fmtD((Date.now()-CL.t0)/1000);$('clSub').textContent=t;$('clMiniSub').textContent=t}}
@@ -4846,20 +4935,30 @@ function textMode(){
   var t=$('lnTx');t.oninput=function(){fitTx(t)};auChip();
   setTimeout(function(){t.focus()},50);
 }
-function pick(kind){
+function askCam(kind,ok){
+  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.6)';
+  var bt='border:0;border-radius:99px;padding:10px 20px;font:700 14px system-ui,sans-serif;';
+  o.innerHTML='<div role="dialog" style="width:100%;max-width:320px;background:#131a16;color:#eef4f0;border-radius:22px;padding:20px;font:15px system-ui,sans-serif"><b style="font-size:18px">Izinkan kamera?</b><p style="margin:10px 0 18px;line-height:1.45">LNMusic akan membuka kamera untuk mengambil '+(kind==='video'?'video':'foto')+'.</p><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" data-n style="'+bt+'background:rgba(255,255,255,.1);color:#fff">Batal</button><button type="button" data-y style="'+bt+'background:#2ee07a;color:#04180d">Izinkan</button></div></div>';
+  o.onclick=function(e){if(e.target.closest('[data-y]')){o.remove();ok()}else if(e.target===o||e.target.closest('[data-n]'))o.remove()};
+  document.body.appendChild(o);
+}
+function pick(kind,allowed){
+  if(!allowed&&(kind==='photo'||kind==='video'))return askCam(kind,function(){pick(kind,true)});
   var f=el('input');f.type='file';
   if(kind==='photo'){f.accept='image/*';f.setAttribute('capture','environment')}
   else if(kind==='video'){f.accept='video/*';f.setAttribute('capture','environment')}
   else f.accept='image/*,video/*';
-  f.onchange=function(){var file=f.files&&f.files[0];if(!file)return;
+  f.onchange=function(){var file=f._file||(f.files&&f.files[0]);if(!file)return;
     var vid=/^video\//.test(file.type);
     if(file.size>MAXMB*1048576){note('Ukuran maksimal '+MAXMB+' MB');return}
     var u=URL.createObjectURL(file);
     var go=function(){ensureC();C.classList.remove('txm');C.mode=vid?'video':'image';C.file=file;C.obj=u;
       C.innerHTML='<div class="tp stb"><button class="rb" data-a="x" type="button" aria-label="Tutup">'+ic('x')+'</button><span style="flex:1"></span>'+tb('mus','mu')+tb('crp','cr')+tb('stk','sk')+tb('txt','tt')+tb('pen','pn')+'</div><div class="bd">'+(vid?'<video src="'+u+'" playsinline autoplay muted loop></video>':'<img src="'+u+'">')+'</div>'+bottom();auChip()};
-    if(vid){var v=el('video');v.preload='metadata';v.onloadedmetadata=function(){if(v.duration>MAXSEC+0.5){URL.revokeObjectURL(u);note('Video maksimal '+MAXSEC+' detik')}else go()};v.onerror=function(){note('Video tidak bisa dibaca')};v.src=u}
+    if(vid){var v=el('video');v.preload='metadata';v.onloadedmetadata=function(){if(isFinite(v.duration)&&v.duration>MAXSEC+0.5){URL.revokeObjectURL(u);note('Video maksimal '+MAXSEC+' detik')}else go()};v.onerror=function(){note('Video tidak bisa dibaca')};v.src=u}
     else go();
-  };f.click();
+  };
+  if(kind!=='media'&&window.lnCamFor&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)return window.lnCamFor(kind,function(file){f._file=file;f.onchange()});
+  f.click();
 }
 function shrink(file){
   return new Promise(function(res,rej){
@@ -5624,7 +5723,7 @@ lnDeleteBar.querySelector('[data-all]').onclick=function(){var cid=cur&&String(c
 lnDeleteBar.querySelector('[data-delete]').onclick=function(){var list=Object.keys(lnSelected);if(!list.length)return;sheet([['Hapus untuk saya',function(){lnDeleteForMe(list);lnCloseSelection()},IUN,true]],null,'Hapus '+list.length+' pesan dari perangkat ini saja?')};
 lnDeleteBar.querySelector('[data-cancel]').onclick=lnCloseSelection}
 function lnStartSelect(id){lnSelecting=true;lnSelected={};if(id)lnSelected[id]=1;lnEnsureDeleteBar();lnDeleteBar.hidden=false;lnRefreshSelection()}
-function lnDeleteForMe(list){var map=lnHiddenMap();(list||[]).forEach(function(id){if(id)map[id]=1});lnHiddenCache=map;lnSaveHidden();(list||[]).forEach(function(id){var node=ids&&ids[id];if(node&&node.parentNode)node.parentNode.removeChild(node);if(ids)delete ids[id]});if(lnSelecting)lnRefreshSelection();toast((list||[]).length===1?'Pesan dihapus untuk kamu':(list||[]).length+' pesan dihapus untuk kamu')}
+function lnDeleteForMe(list){var map=lnHiddenMap();(list||[]).forEach(function(id){if(id)map[id]=1});lnHiddenCache=map;lnSaveHidden();(list||[]).forEach(function(id){var node=ids&&ids[id];if(node&&node.parentNode)node.parentNode.removeChild(node);if(ids)delete ids[id]});if(lnSelecting)lnRefreshSelection();loadPins();toast((list||[]).length===1?'Pesan dihapus untuk kamu':(list||[]).length+' pesan dihapus untuk kamu')}
 document.addEventListener('click',function(e){if(!lnSelecting)return;var node=e.target&&e.target.closest&&e.target.closest('#msgs .b');if(!node)return;e.preventDefault();e.stopImmediatePropagation();var id=node.dataset.id;if(id===lnSuppressClickId&&Date.now()-lnSuppressClickAt<900){lnSuppressClickId='';return}lnToggleSelect(id)},true);
 document.addEventListener('contextmenu',function(e){if(lnSelecting&&e.target&&e.target.closest&&e.target.closest('#msgs .b')){e.preventDefault();e.stopImmediatePropagation()}},true);
 var lnDeleteStyle=document.createElement('style');lnDeleteStyle.textContent='#msgs .b.ln-del-selected{outline:2px solid var(--accent,#36d17c);outline-offset:3px;filter:brightness(1.12)}#ln-chat-delete-bar{position:fixed;z-index:99999;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(24,27,29,.97);box-shadow:0 8px 30px rgba(0,0,0,.35);color:#fff;font:600 13px system-ui;white-space:nowrap}#ln-chat-delete-bar[hidden]{display:none}#ln-chat-delete-bar button{border:0;border-radius:10px;padding:9px 12px;background:rgba(255,255,255,.1);color:inherit;font:inherit}#ln-chat-delete-bar button[data-delete]{background:#c93d45;color:#fff}#ln-chat-delete-bar button:disabled{opacity:.4}@media(max-width:600px){#ln-chat-delete-bar{bottom:calc(88px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);gap:5px;padding:8px}#ln-chat-delete-bar button{padding:8px 9px}}';document.head.appendChild(lnDeleteStyle);
