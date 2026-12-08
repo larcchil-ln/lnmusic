@@ -149,10 +149,21 @@
   function refresh() {
     if (tip) tip.hidden = !seats.querySelector(':scope > button') || area.classList.contains('lr-pane-game');
     peopleDirty = true;
-    tagActions(); fixId(); syncMode();
+    tagActions(); fixId(); syncMode(); relabelSeats();
     var list = membersList(), n = $('rm-pn');
     if (n) { n.hidden = !list.length; n.textContent = list.length; }
     if (area.classList.contains('rm-people')) renderPeople(true);
+  }
+
+  // Label peran di bawah nama kursi: "pemilik room" -> "Host", "admin" -> "Admin" (hanya teks, logika tidak disentuh)
+  function relabelSeats() {
+    if (!seats) return;
+    var els = seats.querySelectorAll('.seat > div.text-\\[9px\\]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], t = el.textContent || '', n = t.replace(/^pemilik room/, 'Host').replace(/^admin/, 'Admin');
+      if (n !== t) el.textContent = n;
+      el.classList.toggle('rm-host', /^Host/.test(n));
+    }
   }
 
   // Daftar peserta diambil dari variabel `members` milik room (hanya dibaca)
@@ -177,7 +188,7 @@
       var mic = !seated ? '' : (m.locked ? '🔒' : (m.mic === 'on' ? '🎙️' : '🔇'));
       return '<button type="button" class="rp" data-id="' + esc(m.id) + '"><span class="rp-a">' + av + '</span>' +
         '<span class="rp-n">' + esc(m.name || 'Tamu') + (m.id === me ? ' (kamu)' : '') + '<small>' + (seated ? 'Kursi ' + (m.seat + 1) : 'Daftar tunggu') + '</small></span>' +
-        (role ? '<span class="rp-b">' + role + '</span>' : '') + '<span class="rp-m">' + mic + '</span></button>';
+        (role ? '<span class="rp-b ' + (role === 'Host' ? 'host' : 'adm') + '">' + role + '</span>' : '') + '<span class="rp-m">' + mic + '</span></button>';
     }).join('');
   }
 

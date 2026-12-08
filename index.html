@@ -4836,13 +4836,26 @@
           <audio controls preload="metadata" src="${esc(safeMedia(m.media, 'audio'))}" class="h-7 w-48 max-w-full rounded-lg"></audio>
         </div>`;
       }
-      return `<div class="px-3 py-1.5 rounded-2xl max-w-[80%] break-words ${m.isMe ? 'bg-rose-600 text-white' : 'bg-white/10 text-zinc-100'}">${esc(m.text)}</div>`;
+      return `<div class="cm-t break-words">${esc(m.text)}</div>`;
+    }
+
+    // Baris pesan: avatar + nama + peran + jam (peran/avatar dicari dari daftar peserta berdasarkan nama)
+    function chatRowHTML(m) {
+      let id = '', role = '';
+      try {
+        for (const k in members) { const x = members[k]; if (x && x.name === m.sender) { id = k; role = x.owner ? 'Host' : (x.role === 'admin' && !isAdminPeer(k) ? 'Admin' : ''); break; } }
+      } catch (e) {}
+      const d = new Date(m.ts || Date.now()), tm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      let av = esc(String(m.sender || '?').trim().charAt(0).toUpperCase());
+      try { av = avatarInner(id, m.sender); } catch (e) {}
+      let bg = ''; try { bg = avatarGrad(m.sender); } catch (e) {}
+      return `<div class="cm${m.isMe ? ' cm-me' : ''}"><span class="cm-a" style="background:${bg}">${av}</span><div class="cm-b"><div class="cm-h"><b>${esc(m.sender)}</b>${role ? `<i class="${role === 'Host' ? 'host' : ''}">${role}</i>` : ''}<time>${tm}</time></div>${renderChatBubble(m)}</div></div>`;
     }
 
     function renderChat() {
       const h = chatLog.length ? chatLog.slice(-120).map(m => m.sys
         ? `<div class="text-center text-[11px] text-rose-300/80 py-1">${esc(m.text)}</div>`
-        : `<div class="flex flex-col ${m.isMe ? 'items-end' : 'items-start'}"><span class="text-[10px] text-zinc-500 mb-0.5">${esc(m.sender)}</span>${renderChatBubble(m)}</div>`).join('')
+        : chatRowHTML(m)).join('')
         : '<div class="text-center text-[11px] text-zinc-500 py-4">Belum ada pesan. Mulai ngobrol 💬</div>';
       ['room-chat-messages', 'fs-chat-messages'].forEach(id => { const b = document.getElementById(id); if (b) { b.innerHTML = h; b.scrollTop = b.scrollHeight; } });
       try { lucide.createIcons(); } catch (e) {}
