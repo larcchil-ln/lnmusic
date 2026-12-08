@@ -5956,6 +5956,13 @@ $('msgs').addEventListener('touchmove',function(){if(lnSelecting)tel=null},{capt
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();</script>
+<style id="ln-status-guard-css">#ln-sv,#ln-sc,#ln-stp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#ln-sv img,#ln-sv video,#ln-sc img,#ln-sc video,#ln-stp img,#ln-stp video{pointer-events:none;-webkit-user-drag:none}#ln-sc input,#ln-sc textarea{-webkit-user-select:text;user-select:text}</style>
+<script>
+/* status: tekan lama tidak memunculkan menu gambar/video */
+['contextmenu','dragstart'].forEach(function(ev){document.addEventListener(ev,function(e){var t=e.target;if(t&&t.closest&&t.closest('#ln-sv,#ln-sc,#ln-stp')&&!t.closest('input,textarea'))e.preventDefault()},true)});
+/* hilangkan celah hitam di atas chat (margin dari halaman induk) */
+try{if(window.parent!==window){var pd=parent.document;if(!pd.getElementById('ln-chat-top-fix')){var s=pd.createElement('style');s.id='ln-chat-top-fix';s.textContent='#tab-chat{margin-top:0!important}';pd.head.appendChild(s)}}}catch(e){}
+</script>
 <style id="ln-callbridge-css">html.ln-emb #cl.minimized{display:none!important}</style>
 <script id="ln-callbridge">(function(){
   if (window.parent === window || window.__lnCB) return; window.__lnCB = 1;
