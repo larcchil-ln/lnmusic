@@ -4483,6 +4483,23 @@ function wpInit(){
 }
 setInterval(function(){if(me)wpReg()},300000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&me)wpReg()});
+/* iPhone (PWA): saat app kembali dari background, WebSocket realtime sering sudah mati. Sambungkan lagi segera
+   (jangan menunggu backoff otomatis) supaya pesan & panggilan masuk realtime langsung tampil lagi. */
+var rtFix=0;
+function rtResume(){
+  if(!me||!sb||!sb.realtime||rtFix)return;
+  try{if(sb.realtime.isConnected&&sb.realtime.isConnected())return}catch(e){}
+  rtFix=1;
+  try{sb.realtime.connect()}catch(e){}
+  setTimeout(function(){
+    var ok=false;try{ok=!!(sb.realtime.isConnected&&sb.realtime.isConnected())}catch(e){}
+    if(!ok&&me){try{sb.removeAllChannels();listen();presStart();callListen()}catch(e){}}
+    rtFix=0;
+  },2500);
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)rtResume()});
+window.addEventListener('pageshow',function(){rtResume()});
+window.addEventListener('online',function(){setTimeout(rtResume,300)});
 
 setInterval(function(){if(me)pushReg()},300000);
 (function(){var P=native&&lnPlug('LnCall');if(P)try{var r=P.addListener('hangup',function(){if(CL)endCall(CL.st==='ring'&&CL.dir==='out'?'cancel':'done')});if(r&&r.catch)r.catch(function(){})}catch(e){}})();

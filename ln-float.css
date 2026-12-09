@@ -171,3 +171,14 @@ html.lf-on:not(.lf-search) #tab-online .lf-oldhead { display: none !important; }
 
 /* Layar pemutar penuh: sisakan ruang di bawah supaya Antrean / Cari Lagu / Chat tidak tertutup mini player & nav melayang */
 html.ln-android #fullscreen-player { padding-bottom: 176px !important; }
+
+/* ===== Fix iPhone (PWA "Tambah ke Layar Utama") =====
+   - Status bar iOS bertipe black-translucent + viewport-fit=cover: konten mulai dari pixel 0, jadi header beranda
+     harus diberi jarak sebesar safe-area-inset-top (Dynamic Island / notch) supaya tidak tertimpa jam & baterai.
+   - Latar <html> dibuat hitam (bukan putih bawaan WebKit) supaya animasi swipe-back / overscroll / bfcache
+     tidak memunculkan layar putih. Tema terang tetap putih keabuan. */
+html { background: #000; }
+html[data-theme="light"] { background: #f5f6f8; }
+@media (max-width: 767.98px) {
+  html.lf-on:not(.ln-android) #lf-head { padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
+}

@@ -158,7 +158,11 @@
 
   // ---- Tombol Back: tutup lapisan/sub-halaman teratas -> (tab non-utama: mundur) -> dialog keluar di halaman utama ----
   var armed = 0;
-  function trap() { try { history.pushState({ ln: 1 }, ''); } catch (e) {} }
+  // iOS (PWA / Tambah ke Layar Utama): tidak ada tombol Back hardware, dan jebakan riwayat (pushState) justru memicu
+  // animasi swipe-back WebKit -> layar putih + bayangan di kanan. Di sana jebakan dimatikan.
+  var IOS_PWA = false;
+  try { IOS_PWA = navigator.standalone === true && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)); } catch (e) {}
+  function trap() { if (IOS_PWA) return; try { history.pushState({ ln: 1 }, ''); } catch (e) {} }
   function toast(m) { try { showToast(m); } catch (e) {} }
   function closeTop() {
     try { var cf = $('ln-chat-frame'), ct = $('tab-chat'); if (cf && ct && !ct.classList.contains('hidden') && cf.contentWindow && cf.contentWindow.lnChatBack && cf.contentWindow.lnChatBack()) return true; } catch (e) {}
@@ -273,10 +277,20 @@
     showExit(); return 'ok';
   };
   window.addEventListener('popstate', function (ev) {
+    if (IOS_PWA) return;
     if (ev.state && ev.state.ln === 1) return; // maju ke jebakan, abaikan
     if (exitOpen()) { exitClose(); return trap(); }            // Back saat dialog terbuka = tetap di aplikasi
     if (closeTop()) return trap();                             // tutup lapisan / sub-halaman teratas dulu
     if (!atMainRoot() && goPrevTab()) return trap();           // tab non-utama: mundur satu tab
     showExit(); trap();                                        // halaman utama (Beranda/Chat/Room/Offline): tanya dulu
   });
+  // Kembali ke aplikasi (dari app lain / bfcache) kadang menyisakan layar putih di iOS: paksa repaint tanpa memuat ulang (musik tetap jalan).
+  function repaint() {
+    try {
+      var R = document.documentElement; R.style.opacity = '0.999';
+      requestAnimationFrame(function () { R.style.opacity = ''; });
+    } catch (e) {}
+  }
+  window.addEventListener('pageshow', function () { repaint(); setTimeout(repaint, 250); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { repaint(); setTimeout(repaint, 250); } });
 })();
