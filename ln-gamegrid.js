@@ -199,7 +199,9 @@
   let wrap = null, grid = null, lastN = -1, lastInv = null, lastSig = '';
   function ensureWrap(ra) {
     // Popup "Game" (ln-room-ui.js) menyediakan #rm-gsheet-body; kalau ada, grid game tinggal di sana (tidak perlu gulir ke bawah)
-    const host = () => $('rm-gsheet-body') || ra;
+    // Kalau popup belum ada, grid dititipkan di wadah tersembunyi (bukan di halaman room) supaya kartu game tidak sempat tampil di atas room
+    const hold = () => { let h = $('lnGG-hold'); if (!h) { h = document.createElement('div'); h.id = 'lnGG-hold'; h.hidden = true; h.style.display = 'none'; document.body.appendChild(h); } return h; };
+    const host = () => $('rm-gsheet-body') || hold();
     if (wrap && wrap.isConnected) { const h = host(); if (wrap.parentNode !== h) h.appendChild(wrap); return true; }
     wrap = document.createElement('section'); wrap.id = 'lnGG';
     wrap.innerHTML = '<div class="gg-head"><h2>Semua game</h2><span class="gg-n" id="gg-n">0</span></div><div class="gg-grid" id="gg-grid"></div>';

@@ -334,3 +334,6 @@ html[data-theme="light"] .rm-sheet { --sh-bg: #fbfdfc; --sh-s2: rgba(16, 24, 40,
 @keyframes rmIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes rmSk { to { background-position: -220% 0; } }
 @media (prefers-reduced-motion: reduce) { .rm-sheet, .rm-bd, .rm-it, .rm-sk { animation: none !important; transition: none !important; } }
+
+/* Kartu game tidak pernah tampil langsung di halaman room: semuanya hanya ada di popup "Game" */
+#room-active-area > #ld-card, #room-active-area > #fl-card, #room-active-area > #pn-card, #room-active-area > #td-card, #room-active-area > #ut-card, #room-active-area > #pb-card, #room-active-area > #hk-card, #room-active-area > #bb-card, #room-active-area > #zf-card, #room-active-area > #pw-card, #room-active-area > #td2-card, #room-active-area > #jy-card, #room-active-area > #lw-card { display: none !important; }
