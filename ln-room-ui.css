@@ -378,8 +378,9 @@ html[data-theme="light"] .rm-sheet { --sh-bg: #fbfdfc; --sh-s2: rgba(16, 24, 40,
   html #room-active-area.rm2 .rm-bar > div:first-of-type { order: 1; }
   html #room-active-area.rm2 .rm-bar [data-rm="inv"] { order: 2; flex: 0 0 auto !important; min-width: 190px !important; }
   html #room-active-area.rm2 .rm-bar [data-rm="x"] { order: 3; }
-  html #room-active-area.rm2 .rm-bar > #voice-count { order: 4; }
-  html #room-active-area.rm2 .rm-bar [data-rm="more"] { order: 5; }
+  html #room-active-area.rm2 .rm-bar [data-rm="x"].rm-leave { order: 4; }
+  html #room-active-area.rm2 .rm-bar > #voice-count { order: 5; }
+  html #room-active-area.rm2 .rm-bar [data-rm="more"] { order: 6; }
 
   /* baris 2: kolom cari (kiri) sejajar tab Chat | Peserta | Game (kanan) */
   html #room-active-area.rm2.lr-room > #rm-search { grid-column: 1; grid-row: 2; }
@@ -416,3 +417,34 @@ html[data-theme="light"] .rm-sheet { --sh-bg: #fbfdfc; --sh-s2: rgba(16, 24, 40,
   html #room-active-area.rm2 #lr-tabs button { font-size: 13px; gap: 5px; padding: 0 4px; }
   html #room-active-area.rm2 #lr-tabs button::before { width: 16px; height: 16px; }
 }
+
+
+/* ======================================================================
+   Tombol kembali (kiri atas) + tombol keluar merah (sebelah ikon mata)
+   ====================================================================== */
+#room-active-area.rm2 .rm-bar > .rm-back { order: -1; flex: none; width: 42px; height: 42px; padding: 0; margin: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: var(--rm-tx); background: var(--rm-s2); border: 1px solid var(--rm-line); transition: transform .15s, background .2s, border-color .2s; }
+#room-active-area.rm2 .rm-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#room-active-area.rm2 .rm-back:hover { background: rgba(34, 211, 106, .16); border-color: rgba(74, 222, 128, .5); color: var(--g3); }
+#room-active-area.rm2 .rm-back:active { transform: scale(.9); }
+#room-active-area.rm2 .rm-back:focus-visible, #room-active-area.rm2 .rm-leave:focus-visible { outline: 2px solid var(--g1); outline-offset: 2px; }
+
+/* keluar: ikon pintu + panah modern berwarna merah (teks asli disembunyikan, tombol & fungsi logout() tetap sama) */
+#room-active-area.rm2 .rm-bar [data-rm="x"].rm-leave { order: 7; display: inline-flex !important; align-items: center; justify-content: center; font-size: 0 !important; line-height: 0; color: #f87171 !important; cursor: pointer;
+  background: rgba(239, 68, 68, .14) !important; border: 1px solid rgba(248, 113, 113, .42) !important; transition: transform .15s, background .2s; }
+#room-active-area.rm2 .rm-bar [data-rm="x"].rm-leave::before { content: ""; width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpath d='M16 17l5-5-5-5'/%3E%3Cpath d='M21 12H9'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpath d='M16 17l5-5-5-5'/%3E%3Cpath d='M21 12H9'/%3E%3C/svg%3E") center / contain no-repeat; }
+#room-active-area.rm2 .rm-bar [data-rm="x"].rm-leave:hover { background: rgba(239, 68, 68, .26) !important; }
+#room-active-area.rm2 .rm-bar [data-rm="x"].rm-leave:active { transform: scale(.9); }
+@media (min-width: 1024px) { html #room-active-area.rm2 .rm-bar [data-rm="x"].rm-leave { order: 4; } }
+@media (max-width: 400px) { #room-active-area.rm2 .rm-bar > .rm-eq { display: none; } }   /* HP sempit: ikon EQ dihilangkan agar nama room tetap muat */
+
+/* ======================================================================
+   Minimize / kembali: room benar-benar disembunyikan, hanya halaman Bareng (lobby) + bubble yang tampil.
+   Sebelumnya aturan "display:flex/grid !important" milik layout room mengalahkan aturan sembunyi,
+   sehingga room muncul di bawah lobby. Sebaliknya, lobby tidak boleh tampil bersama room yang aktif.
+   ====================================================================== */
+html body.ln-room-min #room-active-area.lr-room:not(.hidden),
+html body.ln-room-min #room-active-area.rm2.lr-room:not(.hidden) { display: none !important; }
+html body.ln-in-room:not(.ln-room-min) #room-setup-area { display: none !important; }

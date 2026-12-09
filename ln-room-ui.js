@@ -41,6 +41,24 @@
       });
       var inv = bar.querySelector('.lr-actions > button, button[onclick*="copyInviteLink"]');
       if (inv) inv.setAttribute('aria-label', 'Undang teman');
+      // Tombol kembali (pojok kiri atas): minimize room -> kembali ke halaman Bareng, room tetap jalan di bubble
+      var back = document.createElement('button');
+      back.type = 'button'; back.className = 'rm-back'; back.id = 'rm-back';
+      back.setAttribute('aria-label', 'Kembali ke halaman Bareng'); back.title = 'Kembali ke halaman Bareng (room tetap jalan)';
+      back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+      back.addEventListener('click', function () {
+        var m = area.querySelector('[aria-label="Minimize room"]');
+        if (m) m.click();
+      });
+      bar.insertBefore(back, bar.firstChild);
+      // Tombol keluar: dipindah dari menu titik tiga ke barisan tombol (sebelah ikon mata), tampil sebagai ikon merah
+      var lv = $('btn-leave-room'), lacts = bar.querySelector('.lr-actions'), lmore = bar.querySelector('.lr-more-wrap');
+      if (lv && lacts && lmore && lv.parentNode !== lacts) {
+        lv.classList.add('rm-leave');
+        var lt = function () { var t = (lv.textContent || '').trim() || 'Keluar'; lv.title = t; lv.setAttribute('aria-label', t); };
+        lt(); new MutationObserver(lt).observe(lv, { childList: true, characterData: true, subtree: true });
+        lacts.insertBefore(lv, lmore);
+      }
       tagActions(); fixId();
       if (idb) new MutationObserver(fixId).observe(idb, { childList: true, characterData: true, subtree: true });
       buildSearch(bar);
