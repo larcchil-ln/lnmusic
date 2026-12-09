@@ -180,5 +180,5 @@ html.ln-android #fullscreen-player { padding-bottom: 176px !important; }
 html { background: #000; }
 html[data-theme="light"] { background: #f5f6f8; }
 @media (max-width: 767.98px) {
-  html.lf-on:not(.ln-android) #lf-head { padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
+  html.lf-on:not(.ln-android) #lf-head { padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
 }

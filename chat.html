@@ -105,7 +105,7 @@ input:disabled{opacity:.55}
 /* app */
 #app{height:100%;display:flex}
 #list{width:100%;max-width:400px;border-right:1px solid var(--ln);display:flex;flex-direction:column;background:var(--p1)}
-.top{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 10px}
 .top h1{margin:0;font-size:27px;font-weight:800;letter-spacing:-.8px}
 #meBtn{padding:2px;border-radius:50%;border:2px solid rgba(46,224,122,.45)}
 #meBtn .av{width:38px;height:38px;font-size:15px}
@@ -125,7 +125,7 @@ input:disabled{opacity:.55}
 #chats{flex:1;overflow:auto;padding-bottom:12px}
 .empty{color:var(--mu);text-align:center;padding:48px 24px;font-size:14px}
 #conv{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
-.ch{display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(10,14,12,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--ln);cursor:pointer}
+.ch{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:rgba(10,14,12,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--ln);cursor:pointer}
 .ch .av{width:42px;height:42px;font-size:16px}
 .back{display:none;font-size:22px;padding:4px 8px;color:var(--mu)}
 #msgs{flex:1;overflow:auto;padding:16px 14px;display:flex;flex-direction:column;gap:5px}
@@ -3888,7 +3888,7 @@ function sigSend(ev,p){try{CL&&CL.ch&&CL.ch.send({type:'broadcast',event:ev,payl
 function callCh(id){
   return new Promise(function(ok){
     var ch=sb.channel('lncall:'+id,{config:{broadcast:{self:false,ack:false}}}),done=false;
-    ['ready','offer','answer','ice','end','decline','cam','mute'].forEach(function(ev){ch.on('broadcast',{event:ev},function(m){onSig(id,ev,m.payload||{})})});
+    ['ready','offer','answer','ice','end','decline','cam','mute','rq'].forEach(function(ev){ch.on('broadcast',{event:ev},function(m){onSig(id,ev,m.payload||{})})});
     var to=setTimeout(function(){if(!done){done=true;ok(null)}},9000);
     ch.subscribe(function(s){if(s==='SUBSCRIBED'&&!done){done=true;clearTimeout(to);ok(ch)}});
   });
@@ -3903,6 +3903,7 @@ function onSig(id,ev,p){
   else if(ev==='offer'&&CL.dir==='in')gotOffer(p);
   else if(ev==='answer'&&CL.dir==='out')gotAnswer(p);
   else if(ev==='ice')gotIce(p);
+  else if(ev==='rq'&&CL.dir==='out'&&CL.pc&&CL.pc.connectionState!=='connected'){CL.rn=0;reOffer(CL.pc)}   // lawan kembali dari latar belakang: minta sambung ulang
   else if(ev==='decline')endCall(p&&p.busy?'busy':'declined',true);
   else if(ev==='end')endCall(CL.st==='ring'&&CL.dir==='in'?'missed':'remote',true);
 }
@@ -4440,20 +4441,28 @@ function wpLoad(){
   wpLib=wpScript(B+'firebase-app-compat.js').then(function(){return wpScript(B+'firebase-messaging-compat.js')}).catch(function(e){wpLib=null;throw e});
   return wpLib;
 }
-function wpReg(){
+function wpTop(){try{return window.parent!==window&&window.parent.lnWP?window.parent.lnWP:null}catch(e){return null}}
+function wpDbg(m){try{window.lnWpStatus=m;console.warn('[wp]',m)}catch(e){}}
+function wpReg(manual){
   if(!wpOK()||!me||wpBusy||!wpCfg)return;
   if(wpIOS()&&!wpStandalone())return;
   if(Notification.permission!=='granted')return;
   wpBusy=true;
-  wpLoad().then(function(){
+  var T=wpTop();
+  var getTok=T?T.token(wpCfg):wpLoad().then(function(){
     if(!firebase.apps.length)firebase.initializeApp(wpCfg.fb);
     return navigator.serviceWorker.ready;
   }).then(function(reg){
     return firebase.messaging().getToken({vapidKey:wpCfg.vapid,serviceWorkerRegistration:reg});
-  }).then(function(t){
-    if(!t||(t===wpTok&&t===pushTok))return;
-    return sb.rpc('register_push_token',{t:t}).then(function(x){if(!x.error){wpTok=t;pushTok=t;pushRk=''}});
-  }).catch(function(){}).then(function(){wpBusy=false});
+  });
+  getTok.then(function(t){
+    if(!t){wpDbg('token kosong');if(manual===true)toast('Notifikasi: token FCM kosong');return}
+    if(t===wpTok&&t===pushTok){if(manual===true)toast('Notifikasi sudah aktif ✅');return}
+    return sb.rpc('register_push_token',{t:t}).then(function(x){
+      if(x.error){wpDbg('register_push_token: '+(x.error.message||x.error.code));if(manual===true)toast('Notifikasi: gagal simpan token ('+String(x.error.message||'').slice(0,60)+')');return}
+      wpTok=t;pushTok=t;pushRk='';wpDbg('ok');if(manual===true)toast('Notifikasi aktif ✅');
+    });
+  }).catch(function(e){wpDbg('getToken: '+String((e&&(e.code||e.message))||e).slice(0,120));if(manual===true)toast('Notifikasi gagal diaktifkan: '+String((e&&(e.code||e.message))||e).slice(0,60))}).then(function(){wpBusy=false});
 }
 function wpBar(txt,btn,fn,key){
   if(document.getElementById('wpBar'))return;
@@ -4474,8 +4483,8 @@ function wpInit(){
   }
   if(!wpCfg)return;
   if(Notification.permission==='default'){
-    if(!wpSeen('ln_wp_ask',3))wpBar('Aktifkan notifikasi supaya pesan dan panggilan masuk terlihat walau aplikasi ditutup.','Aktifkan',function(){
-      try{var p=Notification.requestPermission();(p&&p.then?p:Promise.resolve(Notification.permission)).then(function(r){if(r==='granted')wpReg()})}catch(e){}
+    if(!wpSeen('ln_wp_ask',1))wpBar('Aktifkan notifikasi supaya pesan dan panggilan masuk terlihat walau aplikasi ditutup.','Aktifkan',function(){
+      try{var T=wpTop();var p=T?T.ask():Notification.requestPermission();(p&&p.then?p:Promise.resolve(Notification.permission)).then(function(r){if(r==='granted')wpReg(true);else toast('Izin notifikasi ditolak. Aktifkan di Pengaturan iPhone > LNMusic > Notifikasi')})}catch(e){}
     },'ln_wp_ask');
     return;
   }
@@ -4571,6 +4580,68 @@ async function enter(session){
   if(!ses){var st=storedSes();if(st&&(navigator.onLine===false||isNet(s.error)))ses=st}   // offline: tetap masuk memakai sesi tersimpan
   enter(ses);
   sb.auth.onAuthStateChange(function(ev,ses){if(ev==='SIGNED_IN'&&me&&ses&&ses.user.id===me.id)return;if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')enter(ses)});
+})();
+/* ---------- panggilan tetap hidup saat app di latar belakang (Safari & Layar Utama iPhone) ---------- */
+(function(){
+  var hidAt=0,bgOn=false,_end=endCall;
+  // Di latar belakang koneksi sering putus sebentar: beri waktu lebih lama (75 dtk) sebelum panggilan dianggap gagal
+  endCall=function(reason,remote){
+    var c=CL;
+    if(reason==='fail'&&!remote&&c&&c.st==='live'&&document.hidden){
+      clearTimeout(c.bgT);
+      c.bgT=setTimeout(function(){if(CL===c&&(!c.pc||c.pc.connectionState!=='connected')){if(document.hidden)_end('fail');else recover()}},75000);
+      return;
+    }
+    return _end.apply(this,arguments);
+  };
+  function playAud(){try{var a=$('clAud');if(a&&a.srcObject&&a.paused){var p=a.play();if(p&&p.catch)p.catch(function(){})}}catch(e){}}
+  function mic(c){
+    var t=c.stream&&c.stream.getAudioTracks()[0];
+    if(!t||t.readyState==='live')return;
+    getMic().then(function(st){
+      var n=st.getAudioTracks()[0];
+      if(CL!==c||!c.pc){st.getTracks().forEach(function(x){x.stop()});return}
+      n.enabled=t.enabled;
+      c.pc.getSenders().forEach(function(se){if(se.track&&se.track.kind==='audio')se.replaceTrack(n)});
+      try{c.stream.removeTrack(t)}catch(e){}try{c.stream.addTrack(n)}catch(e){}
+    }).catch(function(){});
+  }
+  function recover(){
+    var c=CL;if(!c||c.st!=='live'||!c.pc)return;
+    playAud();mic(c);
+    if(c.pc.connectionState==='connected')return;
+    var go=function(){
+      if(CL!==c||c.pc.connectionState==='connected')return;
+      if(c.dir==='out'){c.rn=0;reOffer(c.pc)}else sigSend('rq',{});
+      clearTimeout(c.dt);c.dt=setTimeout(function(){if(CL===c&&c.pc.connectionState!=='connected')endCall('fail')},20000);
+    };
+    if(c.ch&&c.ch.state==='joined')return go();
+    // kanal sinyal ikut mati saat app tidur: buat ulang
+    try{c.ch&&sb.removeChannel(c.ch)}catch(e){}
+    callCh(c.id).then(function(ch){if(CL!==c){try{ch&&sb.removeChannel(ch)}catch(e){}return}if(ch)c.ch=ch;go()});
+  }
+  function back(){
+    var c=CL;if(!c||c.st!=='live')return;
+    clearTimeout(c.bgT);playAud();mic(c);
+    setTimeout(recover,3000);   // beri waktu realtime tersambung lagi (rtResume)
+  }
+  document.addEventListener('visibilitychange',function(){if(document.hidden)hidAt=Date.now();else back()});
+  window.addEventListener('pageshow',function(e){if(e.persisted)back()});
+  setInterval(function(){
+    var c=CL;
+    if(c&&c.st==='live'){
+      if(!bgOn){
+        bgOn=true;
+        try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+        try{if(navigator.mediaSession&&window.MediaMetadata){navigator.mediaSession.metadata=new MediaMetadata({title:'Panggilan LNMusic',artist:(c.peer&&c.peer.name)||'',artwork:[{src:'/icons/icon-192.png',sizes:'192x192',type:'image/png'}]});navigator.mediaSession.playbackState='playing'}}catch(e){}
+      }
+      if(!document.hidden)playAud();
+    }else if(bgOn){
+      bgOn=false;
+      try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}
+      try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch(e){}
+    }
+  },1500);
 })();
 /* LN STATUS UI */
 (function(){

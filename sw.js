@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v98-room-back-leave';
+const VERSION = 'v99-ios-safearea-wpush-icon';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -26,6 +26,7 @@ const SHELL = [
   '/ln-theme.js',
   '/ln-plusnav.js',
   '/ln-chatpush.js',
+  '/ln-wp.js',
   '/ln-guard.js',
   '/ln-extras.js',
   '/ln-nav.js',
