@@ -353,3 +353,66 @@ html[data-theme="light"] .rm-sheet { --sh-bg: #fbfdfc; --sh-s2: rgba(16, 24, 40,
 .pm-a.up { color: #4ade80; } .pm-a.up > span { background: rgba(34, 211, 106, .12); border-color: rgba(74, 222, 128, .35); }
 .pm-a.off { color: #f87171; } .pm-a.off > span { background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .35); }
 .pm-a.kick { color: #f87171; } .pm-a.kick > span { background: rgba(239, 68, 68, .16); border-color: rgba(248, 113, 113, .45); }
+
+
+/* ======================================================================
+   DESKTOP (>= 1024px): tata letak room dua kolom — hanya POSISI, bukan isi / fungsi.
+   Kiri : bar room -> cari lagu -> panggung kursi (Host di tengah atas) -> antrean
+   Kanan: tab Chat | Peserta | Game + isi chat / daftar peserta
+   HP & tablet portrait tetap memakai tampilan satu kolom di atas.
+   ====================================================================== */
+@media (min-width: 1024px) {
+  html #room-active-area.rm2.lr-room:not(.hidden) {
+    display: grid !important; flex-direction: initial;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 400px);
+    column-gap: 18px; row-gap: 12px; align-items: start; align-content: start;
+    max-width: none; width: 100%;
+  }
+  /* apa pun yang tidak disebut di bawah tetap satu baris penuh */
+  html #room-active-area.rm2.lr-room > * { grid-column: 1 / -1; min-width: 0; }
+
+  /* baris 1: bar room selebar penuh, satu baris (nama + ID | Undang | aksi | jumlah | menu) */
+  html #room-active-area.rm2.lr-room > .rm-bar { grid-column: 1 / -1; grid-row: 1; flex-wrap: nowrap !important; gap: 10px 12px !important; padding: 12px 16px !important; }
+  html #room-active-area.rm2 .rm-bar::after { display: none !important; }
+  html #room-active-area.rm2 .rm-bar > .rm-eq { order: 0; }
+  html #room-active-area.rm2 .rm-bar > div:first-of-type { order: 1; }
+  html #room-active-area.rm2 .rm-bar [data-rm="inv"] { order: 2; flex: 0 0 auto !important; min-width: 190px !important; }
+  html #room-active-area.rm2 .rm-bar [data-rm="x"] { order: 3; }
+  html #room-active-area.rm2 .rm-bar > #voice-count { order: 4; }
+  html #room-active-area.rm2 .rm-bar [data-rm="more"] { order: 5; }
+
+  /* baris 2: kolom cari (kiri) sejajar tab Chat | Peserta | Game (kanan) */
+  html #room-active-area.rm2.lr-room > #rm-search { grid-column: 1; grid-row: 2; }
+  html #room-active-area.rm2.lr-room > #lr-tabs { grid-column: 2; grid-row: 2; align-self: stretch; }
+  html #room-active-area.rm2 #lr-tabs button { height: 100%; min-height: 50px; }
+
+  /* baris 3-4: panggung kursi + antrean (kiri), chat / peserta memanjang di kanan */
+  html #room-active-area.rm2.lr-room > #tg-voice { grid-column: 1; grid-row: 3; }
+  html #room-active-area.rm2.lr-room > #lr-songs { grid-column: 1; grid-row: 4; }
+  html #room-active-area.rm2.lr-room > .tg-chat,
+  html #room-active-area.rm2.lr-room > #rm-people { grid-column: 2; grid-row: 3 / span 2; align-self: stretch; }
+  html #room-active-area.rm2 .tg-chat { min-height: 460px !important; }
+  html #room-active-area.rm2 #room-chat-messages { flex: 1 1 auto; min-height: 240px; max-height: calc(100dvh - 400px); overflow-y: auto; }
+  html #room-active-area.rm2 #rm-people { min-height: 460px; max-height: calc(100dvh - 300px); overflow-y: auto; }
+
+  /* kartu suara: kolom kosong di kanan (bekas chat) dibuang, kursi memakai seluruh lebar kolom kiri */
+  html #room-active-area.rm2 .tg-voice-body { display: block !important; }
+  html #room-active-area.rm2 .tg-seats { width: 100%; align-items: stretch; }
+
+  /* panggung: Host di tengah atas (besar), sisanya 3 + 2 di bawahnya dan selalu rata tengah */
+  html #room-active-area.rm2 #voice-seats-main { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+    gap: 28px 12px !important; padding: 30px 20px 26px; }
+  html #room-active-area.rm2 #voice-seats-main > * { flex: 0 0 calc((100% - 24px) / 3); width: calc((100% - 24px) / 3); }
+  html #room-active-area.rm2 #voice-seats-main > .seat:has(.rm-host) { order: -1; flex: 0 0 100%; width: 100%; --rm-r: 122px; margin-bottom: 4px; }
+  html #room-active-area.rm2 #voice-seats-main > .seat:has(.rm-host)::before { width: 280px; height: 38px; }
+  html #room-active-area.rm2 #voice-seats-main > .seat:has(.rm-host) > div.truncate { font-size: 16px !important; max-width: 70% !important; }
+}
+@media (min-width: 1280px) {
+  #room-active-area.rm2 { --rm-r: 92px; }
+  html #room-active-area.rm2.lr-room:not(.hidden) { grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 420px); column-gap: 22px; }
+}
+/* lebar sempit (laptop kecil / tablet landscape): tab sedikit dirapatkan supaya tidak berdempetan */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html #room-active-area.rm2 #lr-tabs button { font-size: 13px; gap: 5px; padding: 0 4px; }
+  html #room-active-area.rm2 #lr-tabs button::before { width: 16px; height: 16px; }
+}
