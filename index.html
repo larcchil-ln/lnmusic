@@ -1338,11 +1338,6 @@
                     </button>
                   </div>
                   <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                    <button type="button" onclick="sendReaction('❤️')" class="ln-rx-chip">❤️</button>
-                    <button type="button" onclick="sendReaction('🔥')" class="ln-rx-chip">🔥</button>
-                    <button type="button" onclick="sendReaction('😂')" class="ln-rx-chip">😂</button>
-                    <button type="button" onclick="sendReaction('🥺')" class="ln-rx-chip">🥺</button>
-                    <button type="button" onclick="sendReaction('🍿')" class="ln-rx-chip">🍿</button>
                     <button type="button" data-rxbtn onclick="rxPanel()" title="Reaksi lucu & stiker gerak" aria-label="Reaksi lucu" class="ln-rx-chip">😆</button>
                   </div>
                 </div>
@@ -6022,7 +6017,7 @@
           ${m.ctl ? '<span title="Boleh play bareng" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 border border-zinc-950 text-[10px] flex items-center justify-center">🎛️</span>' : ''}
           <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-zinc-900 border border-white/20 text-[10px] flex items-center justify-center">${mic}</span>
         </div>
-        <div class="text-[11px] font-semibold text-white truncate max-w-[76px]">${esc(m.name)}${m.id === peer?.id ? ' (kamu)' : ''}</div>
+        <div class="text-[11px] font-semibold text-white truncate max-w-[76px]">${esc(m.name)}</div>
         ${(lbl2 || mineMic) ? `<div class="seat-row">${lbl2 ? `<div class="text-[9px] text-zinc-400">${lbl2}</div>` : ''}${mineMic}</div>` : ''}
       </div>`;
     }

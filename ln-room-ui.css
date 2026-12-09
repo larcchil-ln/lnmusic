@@ -119,7 +119,9 @@ html[data-theme="light"] #room-active-area.rm2 .rm-pop { background: #fff; box-s
 #room-active-area.rm2 #voice-seats-main .ring > button svg { width: 11px !important; height: 11px !important; }
 /* urutan: avatar -> pil peran (menumpuk tipis di bawah avatar) -> nama */
 #room-active-area.rm2 #voice-seats-main .seat > .ring { order: 0; }
-#room-active-area.rm2 #voice-seats-main .seat-row { order: 1; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: -11px; max-width: 98%; }
+#room-active-area.rm2 #voice-seats-main .seat-row { order: 1; position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; max-width: 98%; }
+/* pil Host/Admin tepat di tengah di bawah lingkaran; tombol mic (kursi sendiri) menempel di sisi kanan pil tanpa menggeser posisi tengah */
+#room-active-area.rm2 #voice-seats-main .seat-row > div.rm-host + .seat-mic, #room-active-area.rm2 #voice-seats-main .seat-row > div.text-\[9px\]:not(.rm-guest) + .seat-mic { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); }
 #room-active-area.rm2 #voice-seats-main .seat > div.truncate { order: 2; position: relative; z-index: 2; margin-top: 6px; max-width: 96% !important; padding: 0; border-radius: 0; font-size: 13px !important; font-weight: 700; line-height: 1.3; background: none; border: 0; color: var(--rm-tx) !important; text-align: center; }
 #room-active-area.rm2 #voice-seats-main .seat > .ring + div.truncate { margin-top: 8px; }
 #room-active-area.rm2 #voice-seats-main .seat > .seat-row + div.truncate { margin-top: 6px; }
