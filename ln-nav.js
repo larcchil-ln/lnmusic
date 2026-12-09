@@ -203,11 +203,11 @@
       return r;
     };
   });
-  // Halaman utama (akar) = Beranda, Chat, Room/Bareng (layar awal, belum masuk room), Offline.
+  // Halaman utama (akar) = Beranda, Chat, Playlist, Room/Bareng (layar awal, belum masuk room), Offline.
   // Di sini Back langsung menampilkan dialog keluar, TIDAK mundur ke tab-tab sebelumnya.
   function atMainRoot() {
     try {
-      if (curTab === 'online' || curTab === 'chat' || curTab === 'offline') return true;
+      if (curTab === 'online' || curTab === 'chat' || curTab === 'playlists' || curTab === 'offline') return true;
       if (curTab === 'together') { var a = $('room-setup-area'); return !a || !a.classList.contains('hidden'); }
     } catch (e) {}
     return false;
