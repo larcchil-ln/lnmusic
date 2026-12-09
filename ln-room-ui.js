@@ -309,9 +309,10 @@
     if (!seats) return;
     var els = seats.querySelectorAll('.seat .seat-row > div');
     for (var i = 0; i < els.length; i++) {
-      var el = els[i], t = el.textContent || '', n = t.replace(/^pemilik room/, 'Host').replace(/^admin/, 'Admin');
+      var el = els[i], t = el.textContent || '', n = t.replace(/^pemilik room/, 'Host').replace(/^admin/, 'Admin').replace(/^tamu( \u2022 )?/, '');
       if (n !== t) el.textContent = n;
       el.classList.toggle('rm-host', /^Host/.test(n));
+      el.classList.toggle('rm-guest', !n);
     }
   }
 
