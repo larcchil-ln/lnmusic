@@ -314,6 +314,12 @@
       el.classList.toggle('rm-host', /^Host/.test(n));
       el.classList.toggle('rm-guest', !n);
     }
+    // Lencana mic di cincin: hanya dipakai kursi orang lain yang ter-mute (kursi sendiri punya tombol mic di bawah)
+    var rings = seats.querySelectorAll('.seat .ring');
+    for (var k = 0; k < rings.length; k++) {
+      var rg = rings[k], sp = rg.lastElementChild, own = !!rg.parentNode.querySelector('.seat-mic');
+      rg.classList.toggle('rm-muted', !own && !!sp && /\uD83D\uDD07|\uD83D\uDD12/.test(sp.textContent || ''));
+    }
   }
 
   // Daftar peserta diambil dari variabel `members` milik room (hanya dibaca)

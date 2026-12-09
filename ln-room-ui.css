@@ -109,10 +109,11 @@ html[data-theme="light"] #room-active-area.rm2 .rm-pop { background: #fff; box-s
 #room-active-area.rm2 #voice-seats-main .ring > div:first-child { background: #0b1410 !important; font-size: 1.4rem; }
 #room-active-area.rm2 #voice-seats-main .ring::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--g1); opacity: 0; pointer-events: none; }
 #room-active-area.rm2 #voice-seats-main .seat.speaking .ring::after { animation: rmSpeak 1s ease-out infinite; }
-/* lencana mic (kanan bawah; di host pindah ke kiri bawah karena kanan bawah dipakai mahkota) */
-#room-active-area.rm2 #voice-seats-main .ring > span:last-child { width: 24px !important; height: 24px !important; right: -3px !important; top: 2px !important; bottom: auto !important; background: #0b1410 !important; border: 1px solid rgba(34, 211, 106, .55) !important; font-size: 11px !important; }
-/* mahkota host: lencana emas di kanan bawah avatar */
-#room-active-area.rm2 #voice-seats-main > .seat:first-child .ring > span:nth-child(2) { top: -4px !important; bottom: auto !important; left: -4px !important; right: auto !important; transform: none !important; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px !important; line-height: 1; background: linear-gradient(145deg, #f6d56b, #c99a1c); border: 2px solid #0b1410; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .7); z-index: 2; }
+/* lencana mic di cincin disembunyikan; hanya muncul kecil di kanan bawah kalau kursi orang lain ter-mute */
+#room-active-area.rm2 #voice-seats-main .ring > span:last-child { display: none !important; }
+#room-active-area.rm2 #voice-seats-main .ring.rm-muted > span:last-child { display: grid !important; width: 24px !important; height: 24px !important; right: -2px !important; bottom: -2px !important; top: auto !important; left: auto !important; background: #0b1410 !important; border: 1px solid rgba(239, 68, 68, .55) !important; font-size: 11px !important; }
+/* mahkota host pindah ke dalam pil "Host" di bawah avatar */
+#room-active-area.rm2 #voice-seats-main > .seat:first-child .ring > span:nth-child(2) { display: none !important; }
 /* tombol admin (keluarkan / mute) diperkecil agar tidak menutupi avatar */
 #room-active-area.rm2 #voice-seats-main .ring > button { width: 22px !important; height: 22px !important; font-size: 10px !important; }
 #room-active-area.rm2 #voice-seats-main .ring > button svg { width: 11px !important; height: 11px !important; }
@@ -123,23 +124,21 @@ html[data-theme="light"] #room-active-area.rm2 .rm-pop { background: #fff; box-s
 #room-active-area.rm2 #voice-seats-main .seat > .ring + div.truncate { margin-top: 8px; }
 #room-active-area.rm2 #voice-seats-main .seat > .seat-row + div.truncate { margin-top: 6px; }
 #room-active-area.rm2 #voice-seats-main > :nth-child(1) > div.truncate { font-weight: 800; font-size: 12px !important; max-width: 100% !important; }
-#room-active-area.rm2 #voice-seats-main > :nth-child(1) > div.truncate::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='6' fill='%237c4dff'/%3E%3Cpath d='M4.5 14.5h11l.8-6-3.3 2.3L10 5.5 7 10.8 3.7 8.5z' fill='white'/%3E%3C/svg%3E") center / contain no-repeat; }
 /* pil peran */
 #room-active-area.rm2 #voice-seats-main .seat-row > div.text-\[9px\] { margin: 0 !important; padding: 3px 13px; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; font-size: 11px !important; font-weight: 800; color: #c4b5fd !important; background: rgba(124, 77, 255, .28); border: 1px solid rgba(167, 139, 250, .45); }
 #room-active-area.rm2 #voice-seats-main .seat-row > div.rm-host { color: #3a2a00 !important; background: linear-gradient(145deg, #f2cf62, #c99a1c); border-color: rgba(255, 255, 255, .35); font-size: 11px !important; padding: 3px 14px; }
+#room-active-area.rm2 #voice-seats-main .seat-row > div.rm-host::before { content: "\1F451"; margin-right: 5px; font-size: 11px; }
 #room-active-area.rm2 #voice-seats-main .seat-row > div.rm-guest { display: none; }
 #room-active-area.rm2 #voice-seats-main .seat-mic { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s, background .2s; border: 1px solid transparent; }
 #room-active-area.rm2 #voice-seats-main .seat-mic svg { width: 14px; height: 14px; }
 #room-active-area.rm2 #voice-seats-main .seat-mic.on { color: var(--gi); background: var(--g1); box-shadow: 0 0 12px -2px rgba(34, 211, 106, .7); }
 #room-active-area.rm2 #voice-seats-main .seat-mic.off { color: #fca5a5; background: rgba(239, 68, 68, .16); border-color: rgba(239, 68, 68, .4); }
 #room-active-area.rm2 #voice-seats-main .seat-mic:active { transform: scale(.88); }
-/* kursi kosong: bola kaca + ikon orang + pil "Join" */
-#room-active-area.rm2 #voice-seats-main > button > div:first-child { display: grid; place-items: center; font-size: 0 !important; color: transparent !important; transition: transform .15s;
-  border: 1.5px solid rgba(255, 255, 255, .14) !important; background: radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .22), rgba(255, 255, 255, .05) 38%, rgba(0, 0, 0, .28) 100%) !important; box-shadow: inset 0 -10px 18px -8px rgba(34, 211, 106, .22), 0 10px 24px -16px rgba(0, 0, 0, .8) !important; }
-#room-active-area.rm2 #voice-seats-main > button > div:first-child::after { content: ""; display: block; transform: translateY(-28%); width: calc(var(--rm-r) * .42); height: calc(var(--rm-r) * .42); background: #a9b8b0; opacity: .85;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5'/%3E%3Cpath d='M19 8v6M16 11h6'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5'/%3E%3Cpath d='M19 8v6M16 11h6'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* kursi kosong: bola kaca lembut + tombol "+" bercincin hijau + pil "Join" */
+#room-active-area.rm2 #voice-seats-main > button > div:first-child { display: flex; align-items: flex-start; justify-content: center; font-size: 0 !important; color: transparent !important; transition: transform .15s; border: 1px solid rgba(255, 255, 255, .1) !important;
+  background: radial-gradient(circle at 50% 0%, rgba(74, 222, 128, .16), rgba(255, 255, 255, .03) 55%, rgba(0, 0, 0, .22) 100%) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 12px 26px -18px rgba(0, 0, 0, .9) !important; }
+#room-active-area.rm2 #voice-seats-main > button > div:first-child::after { content: "+"; display: grid; place-items: center; width: calc(var(--rm-r) * .44); height: calc(var(--rm-r) * .44); margin-top: calc(var(--rm-r) * .17); border-radius: 50%; font-size: calc(var(--rm-r) * .3); font-weight: 300; line-height: 1; color: var(--g3);
+  background: rgba(34, 211, 106, .12); border: 1.5px solid rgba(74, 222, 128, .55); box-shadow: 0 0 18px -4px rgba(34, 211, 106, .55); }
 #room-active-area.rm2 #voice-seats-main > button > div:last-child { position: relative; z-index: 2; margin-top: -13px; padding: 4px 22px; border-radius: 999px; font-size: 0 !important; background: rgba(12, 20, 16, .94); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .8); }
 #room-active-area.rm2 #voice-seats-main > button > div:last-child::after { content: "Join"; font-size: 13px; font-weight: 700; color: var(--rm-tx); }
 html[data-theme="light"] #room-active-area.rm2 #voice-seats-main > button > div:last-child { background: #fff; }
