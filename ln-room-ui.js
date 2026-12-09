@@ -74,6 +74,8 @@
       e.stopPropagation(); e.preventDefault(); openSheet('game');
     }, true);
     people.addEventListener('click', function (e) {
+      var up = e.target.closest && e.target.closest('[data-up]');
+      if (up) { e.stopPropagation(); safe(function () { adminDo('seatup', up.getAttribute('data-up')); }); return; }
       var r = e.target.closest && e.target.closest('.rp'); if (!r) return;
       var id = r.dataset.id; if (id) safe(function () { openProfile(id); });
     });
@@ -332,6 +334,8 @@
     return out;
   }
 
+  function canUp(id) { return safe(function () { return canActOn(id); }, false); }
+
   function renderPeople(force) {
     if (!people || (!force && !peopleDirty)) return;
     peopleDirty = false;
@@ -343,7 +347,8 @@
       var role = host ? 'Host' : (m.role === 'admin' ? 'Admin' : '');
       var mic = !seated ? '' : (m.locked ? '🔒' : (m.mic === 'on' ? '🎙️' : '🔇'));
       return '<button type="button" class="rp" data-id="' + esc(m.id) + '"><span class="rp-a">' + av + '</span>' +
-        '<span class="rp-n">' + esc(m.name || 'Tamu') + (m.id === me ? ' (kamu)' : '') + '<small>' + (seated ? 'Kursi ' + (m.seat + 1) : 'Daftar tunggu') + '</small></span>' +
+        '<span class="rp-n">' + esc(m.name || 'Tamu') + (m.id === me ? ' (kamu)' : '') + '<small>' + (seated ? 'Kursi ' + (m.seat + 1) : 'Belum di kursi') + '</small></span>' +
+        (!seated && canUp(m.id) ? '<span class="rp-up" data-up="' + esc(m.id) + '" role="button" aria-label="Naikkan ke kursi" title="Naikkan ke kursi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M6.5 12.5 12 7l5.5 5.5"/><path d="M5 3h14"/></svg></span>' : '') +
         (role ? '<span class="rp-b ' + (role === 'Host' ? 'host' : 'adm') + '">' + role + '</span>' : '') + '<span class="rp-m">' + mic + '</span></button>';
     }).join('');
   }

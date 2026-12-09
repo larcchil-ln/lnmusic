@@ -2703,10 +2703,17 @@
       const hydSession = session;
       const t = new Promise(r => setTimeout(() => r(null), 7000));
       const got = await Promise.race([Promise.all([DBX.get('chat'), DBX.get('state'), DBX.get('profile:' + session), DBX.get('playlists')]), t]);
-      if (!got || session !== hydSession) return;
+      if (!got) { if (!dbHydrate._r && session === hydSession) { dbHydrate._r = 1; setTimeout(dbHydrate, 6000); } return; }
+      if (session !== hydSession) return;
       const [c, st, pr, pl] = got;
       if (c !== undefined) DBX.ready = true;
-      if (pr) { myProfile = cleanProfile(pr); if (myProfile.name) myDisplayName = myProfile.name; }
+      if (pr) {
+        const loc = myProfile; myProfile = cleanProfile(pr);
+        if (!myProfile.avatar && loc.avatar) { myProfile.avatar = loc.avatar; DBX.set('profile:' + session, myProfile, 300); }
+        if (myProfile.name) myDisplayName = myProfile.name;
+        try { localStorage.setItem(lnProfKey(session), JSON.stringify(myProfile)); } catch (e) {}
+        try { sendMyProfile(); } catch (e) {}   // foto dari database ikut dikirim ke peserta lain & tampil di kursi
+      } else if (myProfile.avatar || myProfile.bio) DBX.set('profile:' + session, myProfile, 300);
       if (Array.isArray(pl) && pl.length) { playlists = pl; selectedPlaylistId = playlists[0].id; persistPlaylistsLocal(pl); try { renderPlaylists(); } catch (e) {} }
       if (st) { DBX.mem.state = st; restoreRoomState(); }
       if (Array.isArray(c)) mergeChat(c);
@@ -3078,7 +3085,7 @@
       usePeerFallback = false; guestIdSalt = ''; lnRestartN = 0; tookOver = false; pendingSelf = null; voiceLocked = false; mutedByAdmin = false; userMicOff = false; autoMicDenied = false; autoMicTries = 0; autoMicAnnounced = false;
       roomOwnerUid = (u === 'custom' && customRoom && customRoom.ownerUid) || '';
       loadRoster();
-      profiles = {}; myProfile = { name: '', bio: '', avatar: '' };
+      profiles = {}; myProfile = lnLocalProfile(u);
       chatLog = []; if (u === 'guest' || u === 'custom') roomQueue = [];
       renderChat();
       // RESPONS INSTAN: tampilkan ruang room sekarang juga; koneksi & data menyusul di latar
@@ -3281,6 +3288,10 @@
         if (fs < 0) { if (byId === peer?.id) showToast('Semua kursi penuh'); else { const bc = connections.find(x => x.peer === byId && x.open); if (bc) bc.send({ type: 'NOTICE', text: 'Semua kursi penuh' }); } return; }
         t.seat = fs;
         say(`💺 ${t.name} dinaikkan ke kursi ${fs + 1} oleh ${by.name}.`);
+      } else if (op === 'seatdown') {
+        if (!(t.seat >= 0 && t.seat < SEAT_N)) return;
+        t.seat = -1;
+        say(`💺 ${t.name} diturunkan dari kursi oleh ${by.name}.`);
       } else if (op === 'demote') {
         if (!strong || t.role !== 'admin') return;
         t.role = 'guest';
@@ -4138,7 +4149,18 @@
         myDisplayName = myProfile.name;
       }
     }
-    function saveMyProfile() { if (dbPrivate()) DBX.set('profile:' + session, myProfile, 300); }
+    // Profil (foto, bio) disimpan di perangkat untuk semua jenis login; Nuki/Nana juga di database supaya ikut ke perangkat mana pun
+    const lnProfKey = s => 'lnmusic_myprof_' + ((s === 'nuki' || s === 'nana') ? s : 'dev_' + LN_UID);
+    function lnLocalProfile(s) {
+      let p = {}; try { p = JSON.parse(localStorage.getItem(lnProfKey(s)) || '{}'); } catch (e) {}
+      p = cleanProfile(p);
+      if (s === 'nuki' || s === 'nana') { if (p.name) myDisplayName = p.name; } else p.name = myDisplayName;
+      return p;
+    }
+    function saveMyProfile() {
+      try { localStorage.setItem(lnProfKey(session), JSON.stringify(myProfile)); } catch (e) {}
+      if (dbPrivate()) DBX.set('profile:' + session, myProfile, 300);
+    }
 
     function sendMyProfile() {
       if (peer && peer.id) profiles[peer.id] = myProfile;
@@ -4155,7 +4177,7 @@
     }
 
     function avatarInner(id, name) {
-      const a = profiles[id] && profiles[id].avatar;
+      const a = (peer && id === peer.id) ? myProfile.avatar : (id === '__me' ? myProfile.avatar : (profiles[id] && profiles[id].avatar));
       return a ? `<img src="${a}" alt="" class="w-full h-full object-cover" />` : esc((name || '?').trim().charAt(0).toUpperCase());
     }
     const bigAvatar = (src, name) => `<div class="w-24 h-24 rounded-full p-[3px] shrink-0" style="background:${avatarGrad(name)}"><div class="w-full h-full rounded-full overflow-hidden bg-zinc-950/40 flex items-center justify-center text-3xl font-extrabold text-white">${src ? `<img src="${src}" alt="" class="w-full h-full object-cover" />` : esc((name || '?').trim().charAt(0).toUpperCase())}</div></div>`;
@@ -4296,6 +4318,18 @@
         </div>`;
     }
 
+    // ikon aksi di profil (SVG garis modern)
+    const PM_IC = {
+      mic: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/>',
+      micoff: '<path d="M15 9.3V6a3 3 0 0 0-5.9-.8M9 9v3a3 3 0 0 0 5 2.2"/><path d="M19 11a7 7 0 0 1-1.1 3.7M5 11a7 7 0 0 0 10.6 6M12 18v3"/><path d="M3 3l18 18"/>',
+      kick: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8.5l5 5M22 8.5l-5 5"/>',
+      down: '<path d="M12 4v12M6.5 11.5 12 17l5.5-5.5"/><path d="M5 21h14"/>',
+      up: '<path d="M12 20V8M6.5 12.5 12 7l5.5 5.5"/><path d="M5 3h14"/>',
+      pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/><path d="m15 5 4 4"/>'
+    };
+    const pmIc = (n, sz) => `<svg viewBox="0 0 24 24" width="${sz || 22}" height="${sz || 22}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PM_IC[n]}</svg>`;
+    const pmBtn = (cls, fn, ic, label) => `<button type="button" onclick="${fn}" class="pm-a ${cls}"><span>${pmIc(ic)}</span><small>${label}</small></button>`;
+
     function renderProfileModal() {
       const body = document.getElementById('profile-modal-body');
       if (!body || !session) return;
@@ -4357,19 +4391,22 @@
       const sfx = `<label class="flex items-center gap-2 text-[11px] text-zinc-400 mt-3"><input type="checkbox" ${sfxOn ? 'checked' : ''} onchange="setSfx(this.checked)" /> 🔊 Efek suara emote</label>`;
       let extra;
       if (own) {
-        extra = `<button onclick="startProfileEdit()" class="mt-4 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">✏️ Edit Nama, Foto &amp; Bio</button>${canEditCred() ? `<button onclick="startCredEdit()" class="mt-2 w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200">🔐 Ganti Username &amp; Password Login</button>` : ''}${sfx}`;
+        const meM = members[key] || {}, seatedMe = meM.seat >= 0 && meM.seat < SEAT_N, micOnMe = meM.mic === 'on';
+        const ownActs = (session && peer && members[key]) ? `<div class="pm-acts">${micOnMe ? pmBtn('on', 'toggleVoice()', 'mic', 'Mute') : pmBtn('off', 'toggleVoice()', 'micoff', 'Buka suara')}${seatedMe ? pmBtn('', 'leaveSeat()', 'down', 'Turun') : pmBtn('up', 'joinSeat()', 'up', 'Naik')}</div>` : '';
+        extra = `${ownActs}<button onclick="startProfileEdit()" class="mt-4 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center justify-center gap-2">${pmIc('pencil', 15)} Edit Nama, Foto &amp; Bio</button>${canEditCred() ? `<button onclick="startCredEdit()" class="mt-2 w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200">🔐 Ganti Username &amp; Password Login</button>` : ''}${sfx}`;
       } else {
         const k = esc(key);
         const abtn = (cls, fn, icon, label) => `<button onclick="${fn}" class="mt-2 w-full py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cls}"><i data-lucide="${icon}" class="w-4 h-4"></i> ${label}</button>`;
-        let admBtns = '';
+        let admBtns = '', admActs = '';
         if (isAdminMe() && role !== 'admin' && !isAdminPeer(key)) admBtns += abtn(m.ctl ? 'bg-amber-500/20 border-amber-400/40 text-amber-200 hover:bg-amber-500/30' : 'bg-violet-600/20 border-violet-500/30 text-violet-200 hover:bg-violet-600/30', `togglePlayPerm('${k}')`, m.ctl ? 'lock' : 'circle-play', m.ctl ? 'Cabut Izin Play Bareng' : 'Beri Izin Play Bareng');
         if (canActOn(key)) {
-          admBtns += abtn(m.locked ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30' : 'bg-white/10 border-white/20 text-zinc-100 hover:bg-white/15', `adminDo('mute','${k}',${m.locked ? 'false' : 'true'})`, m.locked ? 'mic' : 'mic-off', m.locked ? 'Aktifkan Mic Kembali' : 'Mute Mic');
+          const seatedT = m.seat >= 0 && m.seat < SEAT_N;
+          admActs = `<div class="pm-acts">${m.locked ? pmBtn('on', `adminDo('mute','${k}',false)`, 'mic', 'Buka') : pmBtn('', `adminDo('mute','${k}',true)`, 'micoff', 'Mute')}${pmBtn('kick', `kickUser('${k}')`, 'kick', 'Kick')}${seatedT ? pmBtn('', `adminDo('seatdown','${k}')`, 'down', 'Turunkan') : pmBtn('up', `adminDo('seatup','${k}')`, 'up', 'Naikkan')}</div>`;
           if (m.role !== 'admin') admBtns += abtn('bg-sky-500/20 border-sky-400/40 text-sky-200 hover:bg-sky-500/30', `adminDo('promote','${k}')`, 'shield-plus', 'Jadikan Admin');
           else if (iAmStrong()) admBtns += abtn('bg-amber-500/20 border-amber-400/40 text-amber-200 hover:bg-amber-500/30', `adminDo('demote','${k}')`, 'shield-off', 'Cabut Hak Admin');
-          admBtns += abtn('bg-red-600/20 border-red-500/30 text-red-300 hover:bg-red-600/30', `kickUser('${k}')`, 'user-x', 'Keluarkan dari Room');
         }
         if (admBtns) admBtns = '<div class="mt-3">' + admBtns + '</div>';
+        admBtns = admActs + admBtns;
                 extra = `${admBtns}<div class="mt-4 text-left"><div class="text-xs font-extrabold">Kirim emote ke ${esc(name)}</div>
           <label class="flex items-center gap-2 text-[11px] text-zinc-400 mt-1.5"><input type="checkbox" id="emote-all" /> Kirim ke semua orang di room</label>
           ${emoteGrid()}${sfx}</div>`;
@@ -5957,7 +5994,7 @@
         c.send(adm ? { type: 'MEMBERS', members, roster } : { type: 'MEMBERS', members: pub });
       });
     }
-    function setSeat(id, n) { if (n < 0 || n >= SEAT_N || Object.values(members).some(m => m.seat === n)) return; if (members[id]) { members[id].seat = n; broadcastMembers(); } }
+    function setSeat(id, n) { if (!Number.isInteger(n) || n < -1 || n >= SEAT_N || (n >= 0 && Object.values(members).some(m => m.seat === n))) return; if (members[id]) { members[id].seat = n; broadcastMembers(); } }
     function setMic(id, state) {
       const m = members[id]; if (!m) return;
       if (m.locked && state === 'on') { // dimute admin: tidak boleh membuka sendiri
@@ -5967,6 +6004,12 @@
       }
       m.mic = state; broadcastMembers();
     }
+    function leaveSeat() {
+      if (!peer) return; const me = members[peer.id]; if (!me || !(me.seat >= 0)) return;
+      if (voiceOn && !voiceMuted) { try { toggleVoice(); } catch (e) {} }   // turun dari kursi = mic ikut dimute
+      moveSeat(-1); closeProfile(); showToast('Kamu turun dari kursi');
+    }
+    function joinSeat() { const f = freeSeat(); if (f < 0) return showToast('Semua kursi penuh'); moveSeat(f); closeProfile(); }
     function moveSeat(n) { if (!peer) return; if (canManageRoom()) setSeat(peer.id, n); else connections.forEach(c => c.open && c.send({ type: 'SEAT', seat: n })); }
     function announceMic() { if (!peer) return; const s = !voiceOn ? 'off' : (voiceMuted ? 'muted' : 'on'); if (canManageRoom()) setMic(peer.id, s); else connections.forEach(c => c.open && c.send({ type: 'MIC', state: s })); }
 
@@ -6042,6 +6085,7 @@
     const isSeated = m => !!m && m.seat >= 0 && m.seat < SEAT_N;
     function renderWait() {
       const box = document.getElementById('voice-wait'); if (!box) return;
+      box.classList.add('hidden'); box.innerHTML = ''; return;   // kartu daftar tunggu dihapus: tamu naik sendiri / dinaikkan admin lewat tab Peserta
       const list = Object.entries(members).filter(([id, m]) => !isSeated(m)).map(([id, m]) => ({ id, ...m }));
       const sh = document.getElementById('vw-sheet');
       if (sh && sh.classList.contains('on') && !list.some(m => m.id === waitTarget)) closeWaitMenu();

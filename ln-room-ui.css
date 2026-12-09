@@ -337,3 +337,19 @@ html[data-theme="light"] .rm-sheet { --sh-bg: #fbfdfc; --sh-s2: rgba(16, 24, 40,
 
 /* Kartu game tidak pernah tampil langsung di halaman room: semuanya hanya ada di popup "Game" */
 #room-active-area > #ld-card, #room-active-area > #fl-card, #room-active-area > #pn-card, #room-active-area > #td-card, #room-active-area > #ut-card, #room-active-area > #pb-card, #room-active-area > #hk-card, #room-active-area > #bb-card, #room-active-area > #zf-card, #room-active-area > #pw-card, #room-active-area > #td2-card, #room-active-area > #jy-card, #room-active-area > #lw-card { display: none !important; }
+
+/* kartu daftar tunggu dihapus */
+#voice-wait { display: none !important; }
+/* tombol naikkan di tab Peserta (khusus admin) */
+#rm-people .rp-up { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--g3); background: rgba(34, 211, 106, .14); border: 1px solid rgba(74, 222, 128, .4); }
+#rm-people .rp-up svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* baris ikon aksi di profil */
+.pm-acts { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+.pm-a { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; background: none; border: 0; padding: 0; color: #d4d4d8; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pm-a > span { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); transition: transform .12s, background .15s; }
+.pm-a:active > span { transform: scale(.92); }
+.pm-a small { font-size: 11px; font-weight: 700; color: #a1a1aa; }
+.pm-a.on { color: #4ade80; } .pm-a.on > span { background: rgba(34, 211, 106, .16); border-color: rgba(74, 222, 128, .45); }
+.pm-a.up { color: #4ade80; } .pm-a.up > span { background: rgba(34, 211, 106, .12); border-color: rgba(74, 222, 128, .35); }
+.pm-a.off { color: #f87171; } .pm-a.off > span { background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .35); }
+.pm-a.kick { color: #f87171; } .pm-a.kick > span { background: rgba(239, 68, 68, .16); border-color: rgba(248, 113, 113, .45); }
