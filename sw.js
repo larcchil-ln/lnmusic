@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v103-search-suggest';
+const VERSION = 'v104-queue-drag-last';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -59,6 +59,8 @@ const SHELL = [
   '/ln-playlist-plus.js',
   '/ln-playlist-edit.js',
   '/ln-tracksheet.js',
+  '/ln-queuedrag.js',
+  '/ln-lasttrack.js',
   '/ln-native.js',
   '/ln-roomnotif.js',
   '/ln-android.js',

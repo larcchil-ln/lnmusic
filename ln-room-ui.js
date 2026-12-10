@@ -220,6 +220,16 @@
       var it = b.closest('.rm-it'), i = it ? +it.dataset.i : -1; if (i < 0) return;
       if (b.dataset.a === 'play') { safe(function () { rsPlay(i); }); closeSheet(); }
       else if (b.dataset.a === 'add') { added[key(i)] = 1; safe(function () { rsAdd(i); }); b.classList.add('ok'); b.lastChild.nodeValue = ' Masuk'; b.disabled = true; }
+      else if (b.dataset.a === 'more') {   // menu titik 3, isinya sama dengan hasil cari di Beranda
+        var list = safe(function () { return rsResults; }, []), t = list[i]; if (!t || typeof window.lnTrackSheet !== 'function') return;
+        window.lnTrackSheet(t, list, i, {
+          play: function () { safe(function () { rsPlay(i); }); closeSheet(); },
+          onAction: function (a) {
+            if (a === 'next' || a === 'qadd') added[key(i)] = 1;
+            if (a === 'pl' || a === 'queue' || a === 'artist') closeSheet();   // tutup popup room supaya layar tujuan terlihat
+          }
+        });
+      }
       else if (b.dataset.a === 'retry') runSearch(safe(function () { return rsQuery; }, ''));
     });
     // memilih game -> popup menutup supaya game yang dibuka terlihat
@@ -294,7 +304,7 @@
         var by = safe(function () { return lnArH(t); }, esc(t.artist || ''));
         return '<article class="rm-it" data-i="' + i + '"><div class="rm-th' + (vid ? ' v' : '') + '"><img src="' + esc(t.thumb || '') + '" alt="" loading="lazy" decoding="async" onerror="this.style.visibility=\'hidden\'">' + (vid ? '<span>VIDEO</span>' : '') + '</div>' +
           '<div class="rm-in"><b>' + esc(t.title) + '</b><small>' + by + '</small><div class="rm-ac"><button type="button" class="rm-play" data-a="play">' + PLAY_SVG + ' Putar</button>' +
-          '<button type="button" class="rm-add' + (done ? ' ok' : '') + '" data-a="add"' + (done ? ' disabled' : '') + '>' + PLUS_SVG + (done ? ' Masuk' : ' Antre') + '</button></div></div></article>';
+          '</div></div><button type="button" class="rm-more" data-a="more" title="Opsi lainnya" aria-label="Opsi lainnya"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></article>';
       }).join('');
     }
   }

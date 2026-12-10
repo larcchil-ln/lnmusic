@@ -22,7 +22,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#ln-ts{position:fixed;inset:0;z-index:120;display:none}' +
+    '#ln-ts{position:fixed;inset:0;z-index:100050;display:none}' +
     '#ln-ts.show{display:block}' +
     '#ln-ts .ts-ov{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s}' +
     '#ln-ts.open .ts-ov{opacity:1}' +
@@ -56,7 +56,7 @@
   (document.body || document.documentElement).appendChild(root);
   var sheet = root.querySelector('.ts-sh'), head = root.querySelector('.ts-hd'), listEl = root.querySelector('.ts-ls');
 
-  var cur = null, curList = null, curIdx = -1, hideT = 0, lastFocus = null;
+  var cur = null, curList = null, curIdx = -1, curOpts = null, hideT = 0, lastFocus = null;
 
   function canArtist(t) {
     var nm = String(t && t.artist || '');
@@ -72,9 +72,10 @@
     { k: 'artist', label: 'Buka artis', icon: 'artist', when: canArtist }
   ];
 
-  function open(t, list, idx) {
+  // opts (opsional): { play: fn(track) untuk mengganti aksi Putar, onAction: fn(aksi, track) dipanggil sebelum aksi jalan }
+  function open(t, list, idx, opts) {
     if (!t) return;
-    cur = t; curList = Array.isArray(list) ? list : null; curIdx = typeof idx === 'number' ? idx : -1;
+    cur = t; curList = Array.isArray(list) ? list : null; curIdx = typeof idx === 'number' ? idx : -1; curOpts = opts || null;
     var art = clean(t.artist);
     head.innerHTML = '<img src="' + esc(t.thumb || DEF()) + '" alt=""><div><b>' + esc(t.title) + '</b><small>' + esc(art || (t.isVideo ? 'Video' : '')) + '</small></div>';
     listEl.innerHTML = ACTIONS.filter(function (a) { return !a.when || a.when(t); }).map(function (a) {
@@ -99,8 +100,10 @@
   }
 
   function run(a) {
-    var t = cur; if (!t) return;
+    var t = cur, o = curOpts || {}; if (!t) return;
     close();
+    if (o.onAction) { try { o.onAction(a, t); } catch (e) {} }
+    if (a === 'play' && o.play) { try { o.play(t); } catch (e) {} return; }
     if (a === 'play') {
       try { if (curList && curIdx >= 0 && curList[curIdx] === t) playTrackFromList(curList, curIdx, true); else playTrackFromList([t], 0, true); } catch (e) {}
     } else if (a === 'pl') {
