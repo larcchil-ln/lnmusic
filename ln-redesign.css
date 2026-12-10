@@ -7,7 +7,8 @@ html {
   --lr-line: rgba(34, 211, 106, .16);
   --lr-grad: linear-gradient(100deg, #16a34a 0%, #22d36a 100%);
   --lr-glow: rgba(34, 211, 106, .45);
-  --lr-side: 232px;
+  --lr-side: 76px;        /* sidebar ringkas: hanya ikon */
+  --lr-side-open: 232px;  /* lebar saat terbuka (hover / klik) */
   --lr-top: 68px;
 }
 html:not(.ln-android) body {
@@ -46,18 +47,26 @@ html:not(.ln-android) .glass { background: var(--lr-panel) !important; border-co
 #lr-side { display: none; }
 @media (min-width: 1024px) {
   html:not(.ln-android) #lr-side {
-    display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; top: 0; bottom: 84px; width: var(--lr-side);
-    padding: 22px 14px; z-index: 30; border-right: 1px solid var(--lr-line); background: linear-gradient(180deg, rgba(8, 8, 10, .96), rgba(8, 8, 10, .9));
+    display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; top: 0; bottom: 0; width: var(--lr-side); box-sizing: border-box;
+    padding: 22px 14px 96px; z-index: 30; border-right: 1px solid var(--lr-line); background: linear-gradient(180deg, rgba(8, 8, 10, .97), rgba(8, 8, 10, .94));
+    overflow-x: hidden; overflow-y: auto; scrollbar-width: none; transition: width .22s ease, box-shadow .22s ease;
   }
+  html:not(.ln-android) #lr-side::-webkit-scrollbar { display: none; }
+  /* terbuka: melebar menimpa konten (konten tidak bergeser), latar gelap tetap penuh sampai bawah layar */
+  html:not(.ln-android) #lr-side.open { width: var(--lr-side-open); box-shadow: 22px 0 50px -22px rgba(0, 0, 0, .9); }
   html:not(.ln-android) body > main { padding-left: var(--lr-side); }
   html:not(.ln-android) #ln-top { display: none !important; }
-  .lr-brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 18px; font-weight: 800; font-size: 1.2rem; letter-spacing: -.02em; }
+  .lr-brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 18px; white-space: nowrap; font-weight: 800; font-size: 1.2rem; letter-spacing: -.02em; }
   .lr-brand img { height: 36px; width: auto; border-radius: 8px; }
-  .lr-sb { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 16px; border-radius: 14px; font-size: 14.5px; font-weight: 600; color: #b4b4c6; border: 1px solid transparent; text-align: left; transition: background .2s, color .2s; }
+  .lr-sb { display: flex; align-items: center; flex: none; gap: 14px; width: 100%; padding: 13px 13px; white-space: nowrap; overflow: hidden; border-radius: 14px; font-size: 14.5px; font-weight: 600; color: #b4b4c6; border: 1px solid transparent; text-align: left; transition: background .2s, color .2s; }
   .lr-sb:hover { color: #fff; background: rgba(255, 255, 255, .05); }
   .lr-sb.on { color: #fff; background: linear-gradient(100deg, rgba(34, 211, 106, .42), rgba(34, 211, 106, .16)); border-color: rgba(34, 211, 106, .4); box-shadow: 0 8px 24px -14px var(--lr-glow); }
   .lr-sb.on .lr-ic { color: #86efac; }
   .lr-sb-gap { flex: 1; }
+  /* ringkas: label disembunyikan, tinggal ikon */
+  #lr-side .lr-sb > span, #lr-side .lr-brand > span:last-child { transition: opacity .15s; }
+  #lr-side:not(.open) .lr-sb > span, #lr-side:not(.open) .lr-brand > span:last-child { opacity: 0; }
+  #lr-side:not(.open) .lr-sb[data-t="chat"] .ln-cb { top: 6px; right: 6px; transform: none; }
 }
 
 /* ---------- Player bawah ---------- */
@@ -328,3 +337,15 @@ html[data-ln-tab="playlists"] #ln-appbar .ln-hd-theme, html[data-ln-tab="playlis
 
 /* Mini player (web): sembunyi otomatis sampai ada lagu; tetap tampil saat dijeda (ln-miniauto.js menambah .ln-has-track) */
 html:not(.ln-android) #ln-mini:not(.ln-has-track) { display: none !important; }
+
+/* ---------- Video call (tab Call): layar penuh sampai tepi bawah jendela (desktop & tab) ----------
+   Dulu berupa kartu mengambang yang tertimpa sidebar; sekarang menutup seluruh layar (sidebar + mini player ikut tersembunyi).
+   Tombol "Perkecil" di pojok tetap ada untuk kembali ke halaman. */
+@media (min-width: 768px) {
+  html:root #vc.full:not(.mini) { top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; height: auto !important;
+    border-radius: 0 !important; border: 0 !important; box-shadow: none !important; z-index: 48; }
+  html:has(#vc.full:not(.mini)) #ln-mini { display: none !important; }
+  html:root #vc.full:not(.mini) #vc-ctl { bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+/* panggilan chat fullscreen: sidebar benar-benar disembunyikan */
+html.ln-chat-callfs #lr-side { display: none !important; }

@@ -39,12 +39,22 @@
       '<button type="button" class="lr-sb" data-q="1">' + svg('search') + '<span>Cari</span></button>' + TABS.map(function (t) {
       return '<button type="button" class="lr-sb" data-t="' + t[0] + '">' + svg(t[2]) + '<span>' + t[1] + '</span></button>';
     }).join('') + '<div class="lr-sb-gap"></div><button type="button" class="lr-sb" data-pf="1">' + svg('user') + '<span>Profil Saya</span></button><button type="button" class="lr-sb" data-set="1">' + svg('gear') + '<span>Pengaturan</span></button><button type="button" class="lr-sb" data-out="1">' + svg('out') + '<span>Keluar akun</span></button>';
+    // Sidebar ringkas (ikon saja): mouse -> buka saat kursor diarahkan; layar sentuh -> ketukan pertama membuka, ketukan berikutnya memilih
+    var fine = window.matchMedia ? matchMedia('(hover: hover) and (pointer: fine)') : { matches: true };
+    function sbOpen(v) { s.classList.toggle('open', !!v); }
+    s.addEventListener('mouseenter', function () { if (fine.matches) sbOpen(1); });
+    s.addEventListener('mouseleave', function () { if (fine.matches) sbOpen(0); });
+    s.addEventListener('focusin', function () { if (fine.matches) sbOpen(1); });
+    s.addEventListener('focusout', function (e) { if (fine.matches && !s.contains(e.relatedTarget) && !s.matches(':hover')) sbOpen(0); });
+    document.addEventListener('pointerdown', function (e) { if (!s.contains(e.target)) sbOpen(0); });
     s.addEventListener('click', function (e) {
-      var b = e.target.closest('.lr-sb'); if (!b) return;
+      var b = e.target.closest('.lr-sb');
+      if (!b || !s.classList.contains('open')) { if (!fine.matches) { sbOpen(1); return; } if (!b) return; }
       if (b.dataset.q) { switchTab('online'); setTimeout(function () { var q = $('yt-search-input'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } }, 350); }
       else if (b.dataset.pf) { try { openMyProfile(); } catch (x) {} }
       else if (b.dataset.out) { try { lnLogout(); } catch (x) {} }
       else if (b.dataset.set) { try { openSettingsModal(); } catch (x) {} } else { switchTab(b.dataset.t); }
+      if (!fine.matches) setTimeout(function () { sbOpen(0); }, 120);
     });
     document.body.appendChild(s);
     var lg = document.querySelector('#ln-top img[data-ln-logo]');
