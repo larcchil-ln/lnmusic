@@ -47,7 +47,7 @@
   // ---------- pulihkan ----------
   function restore() {
     try {
-      if (currentTrack) return;
+      if (currentTrack || pending) return;
       if (/[?&](room|join)=/.test(location.search)) return;          // buka lewat undangan room: jangan ganggu
       try { if (isRoomConnected) return; } catch (e) {}
       var d = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -113,8 +113,10 @@
     window.playTrack = function () { pending = null; return origPlay.apply(this, arguments); };
   }
 
-  if (document.readyState === 'complete') setTimeout(restore, 1200);
-  else window.addEventListener('load', function () { setTimeout(restore, 1200); });
+  // Pulihkan secepatnya (tidak menunggu semua gambar/iframe selesai dimuat), lalu coba lagi saat 'load' sebagai cadangan
+  function soon() { setTimeout(restore, 600); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon); else soon();
+  window.addEventListener('load', function () { setTimeout(restore, 800); });
 
-  window.lnLastTrack = { save: save, resume: playPending };
+  window.lnLastTrack = { save: save, resume: playPending, hasPending: function () { return !!pending; } };
 })();
