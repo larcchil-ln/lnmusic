@@ -31,7 +31,31 @@ const toTrack = (id, sn, isVideo) => ({
   ch: sn.channelId || ''
 });
 
+// Rekomendasi kata saat mengetik: /api/search?suggest=1&q=sesi%20potret  -> { items: ["sesi potret koplo", ...] }
+// Memakai Google Suggest (YouTube), TIDAK memakai kuota YouTube Data API.
+async function suggest(req, res) {
+  const q = String((req.query && req.query.q) || '').trim().slice(0, 100);
+  if (!q) return res.status(200).json({ items: [] });
+  try {
+    const r = await fetch('https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=id&gl=id&oe=utf-8&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) throw new Error('suggest ' + r.status);
+    const m = /charset=([^;]+)/i.exec(r.headers.get('content-type') || '');
+    let txt; try { txt = new TextDecoder(m ? m[1].trim() : 'utf-8').decode(await r.arrayBuffer()); } catch (e) { txt = await r.text(); }
+    const d = JSON.parse(txt);
+    const items = (Array.isArray(d && d[1]) ? d[1] : []).map(x => decode(Array.isArray(x) ? x[0] : x)).filter(Boolean).slice(0, 8);
+    res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=172800');
+    return res.status(200).json({ items });
+  } catch (e) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ items: [] });
+  }
+}
+
 module.exports = async (req, res) => {
+  if (req.method === 'GET' && req.query && req.query.suggest) {
+    if (await guard(req, res)) return;
+    return suggest(req, res);
+  }
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return res.status(500).json({ error: 'YOUTUBE_API_KEY belum diatur di Vercel' });
   if (req.method !== 'GET') return res.status(405).json({ error: 'Metode tidak didukung' });
