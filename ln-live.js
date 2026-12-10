@@ -309,11 +309,15 @@
       var r = bub.getBoundingClientRect(); ox = r.left; oy = r.top;
       try { bub.setPointerCapture(e.pointerId); } catch (x) {}
     });
+    // tarik ke bawah (HP) / ke tepi kanan (desktop) lalu lepas = keluar dari room
+    function closeRoom() { try { if (typeof window.logout === 'function') window.logout(); } catch (x) {} }
     bub.addEventListener('pointermove', function (e) {
       if (!down) return;
       var dx = e.clientX - sx, dy = e.clientY - sy;
       if (!drag && Math.hypot(dx, dy) < 6) return;
+      if (!drag && window.lnBubbleClose) window.lnBubbleClose.start(bub, closeRoom);
       drag = true; bub.style.cursor = 'grabbing';
+      if (window.lnBubbleClose) window.lnBubbleClose.move(e.clientX, e.clientY);
       var w = bub.offsetWidth, h = bub.offsetHeight;
       bub.style.left = Math.max(4, Math.min(ox + dx, window.innerWidth - w - 4)) + 'px';
       bub.style.top = Math.max(60, Math.min(oy + dy, window.innerHeight - h - 90)) + 'px';
@@ -324,6 +328,10 @@
       if (!down) return; down = false; bub.style.cursor = 'grab';
       try { bub.releasePointerCapture(e.pointerId); } catch (x) {}
       if (!drag) { goBack(); return; }
+      if (window.lnBubbleClose) {
+        if (e.type === 'pointercancel') window.lnBubbleClose.cancel();
+        else if (window.lnBubbleClose.end()) return;   // dilepas di zona tutup -> keluar room
+      }
       var r = bub.getBoundingClientRect(), side = (r.left + r.width / 2) < window.innerWidth / 2 ? 'l' : 'r';
       var p = { side: side, top: r.top };
       try { localStorage.setItem(POSK, JSON.stringify(p)); } catch (x) {}

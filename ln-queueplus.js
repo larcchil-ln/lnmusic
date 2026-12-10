@@ -13,7 +13,14 @@
   if (mini) mini.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest('button, input, select, textarea, a, label, [role="button"]')) return;          // tombol punya aksi sendiri
+    // Pakai composedPath(): ikon tombol (mis. putar/jeda) diganti ulang oleh handler-nya, sehingga e.target
+    // sudah lepas dari DOM saat event naik ke sini dan t.closest('button') gagal -> Full Player ikut terbuka.
+    var path = (e.composedPath && e.composedPath()) || [], i, n;
+    for (i = 0; i < path.length && path[i] !== mini; i++) {
+      n = path[i];
+      if (n && n.matches && n.matches('button, input, select, textarea, a, label, [role="button"]')) return;   // tombol punya aksi sendiri
+    }
+    if (t.closest('button, input, select, textarea, a, label, [role="button"]')) return;
     if (t.closest('[onclick*="openFullscreenPlayer"]')) return;                                     // area judul sudah membukanya sendiri
     try { openFullscreenPlayer(); } catch (x) {}
   });

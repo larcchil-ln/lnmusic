@@ -3728,6 +3728,7 @@ window.addEventListener('message',function(e){
   if(e.origin!==location.origin||e.source!==window.parent)return;
   var d=e.data||{};if(d.ln!=='chat-in')return;
   if(d.call)callFromNative(d.call);
+  if(d.callEnd&&CL)endCall(CL.st==='ring'?(CL.dir==='out'?'cancel':'declined'):'done');   // pil panggilan ditarik ke zona tutup
   if('shown' in d){shown=!!d.shown;if(seen()&&cur){sb.rpc('mark_read',{cid:cur.id}).then(loadList)}}
   if(d.open){
     var go=function(){var i=cmap[String(d.open)];if(i)openChat(i)};

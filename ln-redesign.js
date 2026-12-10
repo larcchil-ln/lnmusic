@@ -360,23 +360,40 @@
     cpPos = { x: c[0], y: c[1] };
     if (snap) { try { sessionStorage.setItem('ln-cp-pos', JSON.stringify(cpPos)); } catch (x) {} }
   }
+  // Tarik pil ke bawah (HP) / ke tepi kanan (desktop) lalu lepas = akhiri panggilan & tutup pil
+  var cpSuppress = false;
+  function cpClose() {
+    var c = chatCall; if (!c) return;
+    if (c.st === 'end') { chatCall = null; callPill(); return; }
+    cpSuppress = true;   // jangan munculkan lagi pil "Berakhir" setelah ditutup manual
+    var fr = $('ln-chat-frame');
+    try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ ln: 'chat-in', callEnd: 1 }, location.origin); } catch (x) {}
+  }
   function cpDrag(el) {
-    var st = null, moved = false;
+    var st = null, moved = false, BC = function () { return window.lnBubbleClose; };
     function start(px, py) { var r = el.getBoundingClientRect(); st = { x: px, y: py, l: r.left, t: r.top }; moved = false; el.classList.remove('snap'); }
     function move(px, py) {
       if (!st) return false;
       var dx = px - st.x, dy = py - st.y;
       if (!moved && Math.hypot(dx, dy) < 8) return false;
-      moved = true; el.classList.add('drag'); cpPlace(el, st.l + dx, st.t + dy, false); return true;
+      if (!moved && BC()) BC().start(el, cpClose);
+      moved = true; el.classList.add('drag'); cpPlace(el, st.l + dx, st.t + dy, false);
+      if (BC()) BC().move(px, py);
+      return true;
     }
-    function end() { if (!st) return; st = null; el.classList.remove('drag'); if (moved) { el.classList.add('snap'); cpPlace(el, cpPos ? cpPos.x : 0, cpPos ? cpPos.y : 0, true); } }
+    function end(cancelled) {
+      if (!st) return; st = null; el.classList.remove('drag');
+      if (!moved) return;
+      if (BC()) { if (cancelled) BC().cancel(); else if (BC().end()) return; }
+      el.classList.add('snap'); cpPlace(el, cpPos ? cpPos.x : 0, cpPos ? cpPos.y : 0, true);
+    }
     el.addEventListener('touchstart', function (e) { if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
     el.addEventListener('touchmove', function (e) { if (move(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
-    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    el.addEventListener('touchend', function () { end(false); }); el.addEventListener('touchcancel', function () { end(true); });
     el.addEventListener('mousedown', function (e) {
       if (e.button) return; start(e.clientX, e.clientY);
       var mv = function (ev) { move(ev.clientX, ev.clientY); };
-      var up = function () { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); end(); };
+      var up = function () { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); end(false); };
       document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
     });
     el.addEventListener('click', function (e) { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; } cpOpen(); }, true);
@@ -475,7 +492,12 @@
       var d = e.data || {}; if (d.ln !== 'chat') return;
       if ('open' in d) { chatConv = !!d.open; sync(); }
       if ('unread' in d) { chatUnread = d.unread | 0; chatBadge(); }
-      if ('call' in d) { chatCall = d.call || null; callPill(); }
+      if ('call' in d) {
+        var nc = d.call || null;
+        if (cpSuppress && nc && nc.st === 'end') nc = null;          // panggilan baru saja ditutup dari pil
+        else if (!nc || nc.st !== 'end') cpSuppress = false;
+        chatCall = nc; callPill();
+      }
       if (d.msg) { if (document.hidden) chatSys(d.msg); else chatToast(d.msg); }
     });
     // Izin notifikasi diminta saat pertama kali menekan menu Chat (harus lewat ketukan pengguna)
