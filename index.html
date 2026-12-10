@@ -625,6 +625,15 @@
   .yt-row .rk{width:26px;text-align:center;font-size:16px;font-style:normal;font-weight:800;color:#a1a1aa;flex:none}
   .yt-add{flex:none;font-size:13px;font-weight:700;color:#e4e4e7;padding:.45rem .8rem;border-radius:999px;background:rgba(255,255,255,.1)}
   .yt-add:hover{background:rgba(244,63,94,.3)}
+  .yt-more{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:999px;color:#a1a1aa;transition:background .15s,color .15s}
+  .yt-more:hover,.yt-more:focus-visible{background:rgba(255,255,255,.1);color:#fff}
+  .yt-more:active{transform:scale(.92)}
+  .yt-skel i{display:block;background:rgba(255,255,255,.08);border-radius:6px;animation:ytSk 1.1s ease-in-out infinite alternate}
+  .yt-skel .sk-img{width:56px;height:56px;flex:none}
+  .yt-skel .sk-l1{height:14px;width:70%;margin-bottom:8px}
+  .yt-skel .sk-l2{height:11px;width:45%}
+  @keyframes ytSk{from{opacity:.45}to{opacity:1}}
+  .yt-empty{grid-column:1/-1;text-align:center;font-size:13px;line-height:1.6;color:#a1a1aa;padding:28px 12px}
   .yt-tabs{order:3}
   @media (max-width:639px){
     .yt-row img{width:60px;height:60px}.yt-row b{font-size:16.5px}
@@ -1061,7 +1070,10 @@
                 id="yt-search-input"
                 placeholder="Cari lagu, film, video YT, atau tempel link YouTube..."
                 class="w-full bg-zinc-950/85 border border-white/10 focus:border-rose-500 rounded-xl pl-12 pr-16 py-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none transition"
-                oninput="handleRealtimeSearch(this.value)"
+                enterkeyhint="search"
+                autocomplete="off"
+                oninput="lnSearchTyping(this.value)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();lnSearchSubmit();}"
               />
               <button onclick="clearSearch()" id="clear-search-btn" class="hidden absolute right-10 text-zinc-400 hover:text-white p-1" title="Bersihkan Pencarian">
                 <i data-lucide="x" class="w-4 h-4"></i>
@@ -2155,13 +2167,36 @@
       if (currentQ) handleRealtimeSearch(currentQ);
     }
 
+    // Pencarian baru jalan setelah Enter (atau tombol cari di keyboard HP). Mengetik saja tidak memicu pencarian.
+    let lnSearchSeq = 0;
+    window.lnSearchQ = '';
+    function lnSearchTyping(value) {
+      const q = String(value || '').trim();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !q);
+      if (!q && window.lnSearchQ) handleRealtimeSearch('');
+    }
+    function lnSearchSubmit() {
+      const input = document.getElementById('yt-search-input');
+      if (!input) return;
+      handleRealtimeSearch(input.value);
+      try { input.blur(); } catch (e) {}
+    }
+    function renderSearchLoading() {
+      const grid = document.getElementById('online-tracks-grid');
+      if (!grid) return;
+      grid.innerHTML = Array.from({ length: 6 }, () => '<div class="yt-row yt-skel" aria-hidden="true"><i class="sk-img"></i><span class="yt-mid"><i class="sk-l1"></i><i class="sk-l2"></i></span></div>').join('');
+    }
+
     function handleRealtimeSearch(query) {
-      const q = query.trim();
+      const q = String(query || '').trim();
+      const seq = ++lnSearchSeq;
+      window.lnSearchQ = q;
       document.getElementById('clear-search-btn').classList.toggle('hidden', !q);
       document.getElementById('hits-shelves').classList.toggle('hidden', !!q);
       clearTimeout(searchTimeout);
 
       if (!q) {
+        document.getElementById('search-spinner').classList.add('hidden');
         onlineTracks = [...starterTracks];
         document.getElementById('online-section-title').innerHTML = `<i data-lucide="flame" class="w-5 h-5 text-rose-500"></i> Pilihan Lagu Untuk`;
         document.getElementById('search-status-text').textContent = 'Siap diputar';
@@ -2171,6 +2206,7 @@
 
       const ytId = extractYouTubeID(q);
       if (ytId) {
+        document.getElementById('search-spinner').classList.add('hidden');
         const directTrack = {
           id: ytId,
           title: 'YouTube Stream (' + ytId + ')',
@@ -2186,20 +2222,26 @@
       }
 
       document.getElementById('search-spinner').classList.remove('hidden');
-      document.getElementById('search-status-text').textContent = 'Mencari secara realtime...';
+      document.getElementById('online-section-title').innerHTML = `<i data-lucide="search" class="w-5 h-5 text-rose-500"></i> Mencari: "${esc(q)}"`;
+      document.getElementById('search-status-text').textContent = 'Sedang memuat...';
+      renderSearchLoading();
       searchTimeout = setTimeout(async () => {
-        const results = await fetchSearchMore(q, searchMode);
-        if (document.getElementById('yt-search-input').value.trim() !== q) return;
+        let results = [];
+        try { results = await fetchSearchMore(q, searchMode); } catch (e) {}
+        if (seq !== lnSearchSeq) return;   // sudah ada pencarian baru / input dikosongkan
         document.getElementById('search-spinner').classList.add('hidden');
+        document.getElementById('online-section-title').innerHTML = `<i data-lucide="search" class="w-5 h-5 text-rose-500"></i> Hasil: "${esc(q)}"`;
         if (results.length > 0) {
           onlineTracks = results;
-          document.getElementById('online-section-title').innerHTML = `<i data-lucide="search" class="w-5 h-5 text-rose-500"></i> Hasil: "${esc(q)}"`;
           document.getElementById('search-status-text').textContent = `${onlineTracks.length} hasil ditemukan`;
           renderOnlineTracks();
         } else {
-          document.getElementById('search-status-text').textContent = 'Server sibuk — tempel link YouTube langsung';
+          onlineTracks = [];
+          document.getElementById('search-status-text').textContent = 'Tidak ada hasil';
+          document.getElementById('online-tracks-grid').innerHTML = `<p class="yt-empty">Tidak ada hasil untuk "${esc(q)}" atau server pencarian sedang sibuk.<br>Coba kata lain, tekan Enter lagi, atau tempel link YouTube.</p>`;
         }
-      }, 450);
+        try { lucide.createIcons(); } catch (e) {}
+      }, 0);
     }
 
     function quickSearch(term, mode = 'music') {
@@ -6277,7 +6319,7 @@
       const grid = document.getElementById('online-tracks-grid');
       grid.innerHTML = onlineTracks.map((t, idx) => {
         const active = currentTrack?.id === t.id;
-        return `<div class="yt-row ${active ? 'on' : ''}"><div onclick="playTrackFromList(onlineTracks, ${idx}, true)" class="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><span class="yt-mid"><b${active ? ' style="color:#fb7185"' : ''}>${esc(t.title)}</b><small>${lnArH(t)} • ${t.isVideo ? 'Video / Film' : 'YT Music'}</small></span></div><button onclick="openAddToPlaylistModal(onlineTracks[${idx}])" class="yt-add" title="Tambah ke Playlist">+ Playlist</button>${isRoomConnected ? `<button onclick="queueAdd(onlineTracks[${idx}]); showToast('Masuk antrean room');" class="yt-add" title="Tambah ke Antrean Room">+ Antre</button>` : ''}</div>`;
+        return `<div class="yt-row ${active ? 'on' : ''}"><div onclick="playTrackFromList(onlineTracks, ${idx}, true)" class="flex items-center gap-3.5 min-w-0 flex-1 cursor-pointer"><img src="${esc(t.thumb || DEFAULT_LOGO)}" loading="lazy" alt="" /><span class="yt-mid"><b${active ? ' style="color:#fb7185"' : ''}>${esc(t.title)}</b><small>${lnArH(t)} • ${t.isVideo ? 'Video / Film' : 'YT Music'}</small></span></div><button onclick="event.stopPropagation(); lnTrackSheet(onlineTracks[${idx}], onlineTracks, ${idx})" class="yt-more" title="Opsi lainnya" aria-label="Opsi lainnya untuk ${esc(t.title)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>`;
       }).join('');
     }
 
@@ -6712,6 +6754,7 @@
   <script src="./ln-trending.js"></script>
   <script src="./ln-playlist-plus.js"></script>
   <script src="./ln-playlist-edit.js"></script>
+  <script src="./ln-tracksheet.js"></script>
   <!-- Capacitor bridge loader. In the APK the website is bundled locally, so
        location.origin is https://localhost and the native bridge is served by Capacitor. -->
   <script>

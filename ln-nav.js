@@ -166,6 +166,7 @@
   function toast(m) { try { showToast(m); } catch (e) {} }
   function closeTop() {
     try { var cf = $('ln-chat-frame'), ct = $('tab-chat'); if (cf && ct && !ct.classList.contains('hidden') && cf.contentWindow && cf.contentWindow.lnChatBack && cf.contentWindow.lnChatBack()) return true; } catch (e) {}
+    try { if (window.lnTrackSheetBack && window.lnTrackSheetBack()) return true; } catch (e) {}
     try { if (window.lnPlusBack && window.lnPlusBack()) return true; } catch (e) {}
     try { if (window.lnBlockBusterBack && window.lnBlockBusterBack()) return true; } catch (e) {}
     try { if (window.lnZFruitBack && window.lnZFruitBack()) return true; } catch (e) {}

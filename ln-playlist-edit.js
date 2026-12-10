@@ -187,6 +187,33 @@
     return n;
   }
 
+  // Putar selanjutnya: taruh lagu tepat setelah lagu yang sedang diputar (di depan antrean lain)
+  function playNextTrack(t) {
+    if (!t || !t.id) return false;
+    var inRoom = false; try { inRoom = !!isRoomConnected && typeof queueAdd === 'function'; } catch (e) {}
+    if (inRoom && t.type === 'youtube') {
+      var item = Object.assign({}, t, { by: (typeof myDisplayName !== 'undefined' ? myDisplayName : ''), qid: Date.now() + Math.random().toString(36).slice(2, 6) });
+      var canSet = false; try { canSet = isHost || !partnerOnline(); } catch (e) {}
+      if (canSet) { roomQueue.unshift(item); broadcastQueue(); }
+      else queueAdd(Object.assign({}, t));
+      toast('Diputar setelah lagu ini');
+      return true;
+    }
+    if (!currentTrack) { try { playTrackFromList([t], 0, false); } catch (e) {} return true; }
+    if (t.id === currentTrack.id) { toast('Lagu itu sedang diputar'); return false; }
+    var ci = upIndex();
+    for (var k = queue.length - 1; k > ci; k--) if (queue[k] && queue[k].id === t.id) queue.splice(k, 1);
+    for (var j = 0; j <= ci && j < queue.length; j++) if (queue[j] && queue[j].id === t.id) { queue.splice(j, 1); ci--; break; }
+    try { if (ci >= 0) currentIndex = ci; } catch (e) {}
+    var c = Object.assign({}, t); delete c.blob;
+    uq.add(c); queue.splice(ci + 1, 0, c);
+    try { lnQLabel = 'Antrean'; } catch (e) {}
+    try { renderFullscreenQueue(); } catch (e) {}
+    try { var d = document.getElementById('ln-qd'); if (d && d.classList.contains('open')) lnRenderQD(); } catch (e) {}
+    toast('Diputar setelah lagu ini: ' + short(t.title, 22));
+    return true;
+  }
+
   // ---------- pasang ke tampilan ----------
   function btn(cls, label, icon, fn, size) {
     var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = label; b.setAttribute('aria-label', label);
@@ -273,5 +300,5 @@
   function init() { try { after(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  window.lnPlaylistEdit = { rename: openRename, move: move, addToQueue: addToQueue };
+  window.lnPlaylistEdit = { rename: openRename, move: move, addToQueue: addToQueue, playNext: playNextTrack };
 })();

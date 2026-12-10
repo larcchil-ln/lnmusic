@@ -27,12 +27,19 @@
 
   var q = document.getElementById('ln-top-q'), main = document.getElementById('yt-search-input');
   if (!main) { wrap.style.display = 'none'; return; }
+  q.setAttribute('enterkeyhint', 'search');
   q.addEventListener('input', function () {
-    try { if (curTab !== 'online') switchTab('online'); } catch (e) {}
     main.value = q.value;
-    try { handleRealtimeSearch(q.value); } catch (e) {}
+    try { lnSearchTyping(q.value); } catch (e) {}
   });
   q.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {   // pencarian baru jalan setelah Enter
+      e.preventDefault();
+      try { if (curTab !== 'online') switchTab('online'); } catch (x) {}
+      main.value = q.value;
+      try { handleRealtimeSearch(q.value); } catch (x) {}
+      return;
+    }
     if (e.key === 'Escape') { q.value = ''; main.value = ''; try { clearSearch(); } catch (x) {} q.blur(); }
   });
   main.addEventListener('input', function () { q.value = main.value; });

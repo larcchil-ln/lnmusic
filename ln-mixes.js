@@ -65,7 +65,7 @@
   document.body.appendChild(panel);
 
   // ---------- util ----------
-  function searching() { var i = $('yt-search-input'); return !!(i && i.value.trim()); }
+  function searching() { if (typeof window.lnSearchQ === 'string') return !!window.lnSearchQ; var i = $('yt-search-input'); return !!(i && i.value.trim()); }   // aktif setelah Enter, bukan saat mengetik
   function artists(m) {
     var seen = {}, out = [];
     m.tracks.forEach(function (t) { var a = String(t.artist || '').split(/,|&| feat\.?| ft\.?/i)[0].trim(); if (a && !seen[a]) { seen[a] = 1; out.push(a); } });
