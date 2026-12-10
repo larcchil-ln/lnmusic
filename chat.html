@@ -104,7 +104,7 @@ input:disabled{opacity:.55}
 }
 /* app */
 #app{height:100%;display:flex}
-#list{width:100%;max-width:400px;border-right:1px solid var(--ln);display:flex;flex-direction:column;background:var(--p1)}
+#list{width:100%;max-width:clamp(300px,27vw,360px);border-right:1px solid var(--ln);display:flex;flex-direction:column;background:var(--p1)}
 .top{display:flex;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 10px}
 .top h1{margin:0;font-size:27px;font-weight:800;letter-spacing:-.8px}
 #meBtn{padding:2px;border-radius:50%;border:2px solid rgba(46,224,122,.45)}
@@ -6178,17 +6178,24 @@ try{if(window.parent!==window){var pd=parent.document;if(!pd.getElementById('ln-
 
 <script id="ln-webpip">
 (function(){
-  if(window.Capacitor||!document.pictureInPictureEnabled)return;
+  if(window.Capacitor)return;
+  var STD=!!document.pictureInPictureEnabled;   // Chrome/Edge/Opera; browser lain (WebView, dll) memakai cadangan di bawah
   function $(i){return document.getElementById(i)}
   function remoteOK(v){return v&&v.srcObject&&v.style.display!=='none'&&v.readyState>=2&&v.videoWidth>0}
   function active(){var c=$('cl');return c&&!c.hidden&&$('vcR')}
-  function pipOn(){
+  function safariOK(v){return !!(v&&v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode('picture-in-picture'))}
+  function pipOn(manual){
     var v=$('vcR');
-    if(!active()||document.pictureInPictureElement===v)return Promise.resolve();
-    if(!remoteOK(v))return Promise.resolve();
-    window.__lnPipHold=true;
-    try{v.disablePictureInPicture=false}catch(e){}
-    return v.requestPictureInPicture().catch(function(){window.__lnPipHold=false});
+    if(!active())return Promise.resolve();
+    if(STD&&document.pictureInPictureElement===v)return Promise.resolve();
+    if(!remoteOK(v)){if(manual===true)toast('Jendela mengambang aktif setelah video lawan tersambung');return Promise.resolve()}
+    if(STD){
+      window.__lnPipHold=true;
+      try{v.disablePictureInPicture=false}catch(e){}
+      return v.requestPictureInPicture().catch(function(){window.__lnPipHold=false});
+    }
+    if(safariOK(v)){try{v.webkitSetPresentationMode('picture-in-picture')}catch(e){}}
+    return Promise.resolve();
   }
   function pipOff(){if(document.pictureInPictureElement)return document.exitPictureInPicture().catch(function(){})}
   window.lnWebPip=pipOn;
@@ -6197,7 +6204,16 @@ try{if(window.parent!==window){var pd=parent.document;if(!pd.getElementById('ln-
     var t=e.target&&e.target.closest&&e.target.closest('#vcMin');
     if(t)pipOn();
     var b=e.target&&e.target.closest&&e.target.closest('#vcPip');
-    if(b){e.stopPropagation();document.pictureInPictureElement?pipOff():pipOn()}
+    if(b){
+      e.stopPropagation();
+      if(STD&&document.pictureInPictureElement){pipOff();return}
+      if(!STD&&!safariOK($('vcR'))){
+        toast('Browser ini tidak mendukung jendela mengambang, panggilan dikecilkan di dalam aplikasi');
+        if(typeof clMin==='function')clMin();else if(typeof clMinimize==='function')clMinimize();
+        return;
+      }
+      pipOn(true);
+    }
   },true);
   // tombol PiP di header layar video call
   function inject(){

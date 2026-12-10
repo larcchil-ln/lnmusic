@@ -349,3 +349,11 @@ html:not(.ln-android) #ln-mini:not(.ln-has-track) { display: none !important; }
 }
 /* panggilan chat fullscreen: sidebar benar-benar disembunyikan */
 html.ln-chat-callfs #lr-side { display: none !important; }
+
+/* ---------- Mini player (web, layar >= 768px): lebih ramping supaya tidak menutupi halaman ---------- */
+@media (min-width: 768px) {
+  html:not(.ln-android) #ln-mini { padding-top: 7px !important; padding-bottom: 7px !important; }
+  html:not(.ln-android) #ln-mini #btn-play-pause { width: 40px !important; height: 40px !important; box-shadow: 0 0 18px var(--lr-glow) !important; }
+  html:not(.ln-android) #ln-mini .group > div.relative { width: 40px !important; height: 40px !important; }
+  html:not(.ln-android) #ln-mini #btn-queue { width: 36px !important; height: 36px !important; }
+}
