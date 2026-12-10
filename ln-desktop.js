@@ -29,6 +29,7 @@
   if (!main) { wrap.style.display = 'none'; return; }
   q.setAttribute('enterkeyhint', 'search');
   q.addEventListener('input', function () {
+    try { if (curTab !== 'online') switchTab('online'); } catch (e) {}
     main.value = q.value;
     try { lnSearchTyping(q.value); } catch (e) {}
   });

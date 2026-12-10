@@ -70,12 +70,14 @@ html.ln-ui #hero { display: none !important; }              /* banner lama digan
 /* Kotak pencarian ala M3 SearchBar */
 html.ln-ui #tab-online > .glass { background: none !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html.ln-ui #yt-search-input {
-  height: 54px; border-radius: 27px !important; background: var(--a-surface2) !important; border: 2px solid transparent !important;
-  padding: 0 52px 0 54px !important; font-size: 16px !important; color: var(--a-text);
+  height: 44px; border-radius: 22px !important; background: var(--a-surface2) !important; border: 2px solid transparent !important;
+  padding: 0 46px 0 46px !important; font-size: 16px !important; color: var(--a-text);
 }
 html.ln-ui #yt-search-input::placeholder { color: #8b8b96; }
 html.ln-ui #yt-search-input:focus { border-color: var(--a-primary) !important; }
-html.ln-ui #tab-online .relative > svg, html.ln-ui #tab-online .relative > i { left: 20px !important; }
+html.ln-ui #tab-online .relative > svg, html.ln-ui #tab-online .relative > i { left: 15px !important; width: 18px !important; height: 18px !important; }
+html.ln-ui #clear-search-btn { right: 12px !important; }
+html.ln-ui #search-spinner { right: 40px !important; }
 
 /* Pilihan Musik / Video = tombol segmen */
 html.ln-ui #mode-music, html.ln-ui #mode-video {

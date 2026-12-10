@@ -596,7 +596,15 @@
   #hero h2{font-size:clamp(1.7rem,3vw,2.4rem)!important;font-weight:800!important}
   #hero p{font-size:15px!important}
   #hero button,#hero label{font-size:14.5px!important;font-weight:700!important;padding:.7rem 1.1rem!important}
-  #yt-search-input{font-size:16px!important;padding-top:1rem!important;padding-bottom:1rem!important}
+  #yt-search-input{font-size:16px!important;padding-top:.65rem!important;padding-bottom:.65rem!important}
+  #ln-sugg{margin:2px -4px 0;padding:2px 0}
+  #ln-sugg .sg-row{display:flex;align-items:center}
+  #ln-sugg .sg-main{flex:1;min-width:0;display:flex;align-items:center;gap:18px;padding:11px 8px 11px 10px;text-align:left;font-size:16px;font-weight:600;color:#f4f4f5;border-radius:10px}
+  #ln-sugg .sg-main svg{flex:none;color:#d4d4d8}
+  #ln-sugg .sg-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #ln-sugg .sg-dim{color:#8b8b96;font-weight:500}
+  #ln-sugg .sg-fill{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;color:#a1a1aa;border-radius:999px}
+  #ln-sugg .sg-main:hover,#ln-sugg .sg-fill:hover{background:rgba(255,255,255,.07)}
   #mode-music,#mode-video{font-size:14.5px!important;font-weight:700!important;padding:.6rem 1rem!important}
   #tab-online .glass .no-scrollbar button{font-size:14.5px!important;font-weight:600!important;padding:.5rem 1.05rem!important}
   .yt-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:30px 0 10px}
@@ -1072,6 +1080,10 @@
                 class="w-full bg-zinc-950/85 border border-white/10 focus:border-rose-500 rounded-xl pl-12 pr-16 py-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none transition"
                 enterkeyhint="search"
                 autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                onfocus="lnSuggShow()"
+                onblur="setTimeout(lnSuggHide, 150)"
                 oninput="lnSearchTyping(this.value)"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();lnSearchSubmit();}"
               />
@@ -1090,15 +1102,8 @@
             </div>
           </div>
 
-          <!-- Quick Search Chips -->
-          <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-            <span class="text-xs text-zinc-500 shrink-0">Cepat:</span>
-            <button onclick="quickSearch('Lagu Pop Indonesia Romantis Terbaru', 'music')" class="px-3 py-1 rounded-full bg-white/5 hover:bg-rose-500/20 hover:text-rose-300 text-xs text-zinc-300 border border-white/5 transition shrink-0">Pop Indo Romantis</button>
-            <button onclick="quickSearch('Lofi Hip Hop Beats Relaxing', 'music')" class="px-3 py-1 rounded-full bg-white/5 hover:bg-rose-500/20 hover:text-rose-300 text-xs text-zinc-300 border border-white/5 transition shrink-0">Lofi Santai</button>
-            <button onclick="quickSearch('Film Pendek Romantis Indonesia Full Movie', 'video')" class="px-3 py-1 rounded-full bg-white/5 hover:bg-violet-500/20 hover:text-violet-300 text-xs text-zinc-300 border border-white/5 transition shrink-0">🎬 Film Pendek</button>
-            <button onclick="quickSearch('Anime Movie Full Sub Indo', 'video')" class="px-3 py-1 rounded-full bg-white/5 hover:bg-violet-500/20 hover:text-violet-300 text-xs text-zinc-300 border border-white/5 transition shrink-0">🎬 Anime Movie</button>
-            <button onclick="quickSearch('Tulus Nadin Amizah Hindia Mix', 'music')" class="px-3 py-1 rounded-full bg-white/5 hover:bg-rose-500/20 hover:text-rose-300 text-xs text-zinc-300 border border-white/5 transition shrink-0">Indie Indo</button>
-          </div>
+          <!-- Rekomendasi kata pencarian (muncul saat mengetik) -->
+          <div id="ln-sugg" class="hidden" role="listbox" aria-label="Rekomendasi pencarian"></div>
         </div>
 
         <div id="hits-shelves" class="space-y-5"></div>
@@ -2167,20 +2172,91 @@
       if (currentQ) handleRealtimeSearch(currentQ);
     }
 
-    // Pencarian baru jalan setelah Enter (atau tombol cari di keyboard HP). Mengetik saja tidak memicu pencarian.
-    let lnSearchSeq = 0;
+    // Pencarian ala Spotify: saat mengetik muncul rekomendasi kata, dan hasil lagu ikut dicari otomatis
+    // setelah jeda mengetik (tanpa Enter). Enter / ketuk rekomendasi = cari saat itu juga.
+    let lnSearchSeq = 0, lnAutoT = 0, lnSuggT = 0, lnSuggSeq = 0, lnSuggList = [], lnSuggFor = '';
+    const LN_AUTO_DELAY = 700, lnSearchCache = new Map();
     window.lnSearchQ = '';
     function lnSearchTyping(value) {
       const q = String(value || '').trim();
       document.getElementById('clear-search-btn').classList.toggle('hidden', !q);
-      if (!q && window.lnSearchQ) handleRealtimeSearch('');
+      clearTimeout(lnAutoT); clearTimeout(lnSuggT);
+      if (!q) { lnSuggList = []; lnSuggFor = ''; lnSuggHide(); if (window.lnSearchQ) handleRealtimeSearch(''); return; }
+      lnSuggT = setTimeout(() => lnFetchSugg(q), 180);
+      if (q.length >= 2 && !extractYouTubeID(q)) lnAutoT = setTimeout(() => { if (q !== window.lnSearchQ) handleRealtimeSearch(q); }, LN_AUTO_DELAY);
     }
     function lnSearchSubmit() {
       const input = document.getElementById('yt-search-input');
       if (!input) return;
+      clearTimeout(lnAutoT); clearTimeout(lnSuggT);
+      lnSuggHide();
       handleRealtimeSearch(input.value);
       try { input.blur(); } catch (e) {}
     }
+    function lnSuggPick(i) {
+      const t = lnSuggList[i]; if (t == null) return;
+      const input = document.getElementById('yt-search-input');
+      input.value = t;
+      try { const top = document.getElementById('ln-top-q'); if (top) top.value = t; } catch (e) {}
+      lnSearchSubmit();
+    }
+    function lnSuggFill(i) {   // tombol panah: isi kolom dengan rekomendasi, lanjut mengetik
+      const t = lnSuggList[i]; if (t == null) return;
+      const input = document.getElementById('yt-search-input');
+      input.value = t + ' ';
+      try { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+      lnSearchTyping(input.value);
+    }
+    async function lnFetchSugg(q) {
+      const seq = ++lnSuggSeq;
+      let list = [];
+      try {
+        const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 2500);
+        const r = await fetch(lnApiUrl('/api/search?suggest=1&q=' + encodeURIComponent(q)), { signal: ctrl.signal });
+        clearTimeout(tm);
+        if (r.ok) { const d = await r.json(); list = Array.isArray(d.items) ? d.items : []; }
+      } catch (e) {}
+      if (!list.length) list = await lnSuggJsonp(q);
+      if (seq !== lnSuggSeq) return;
+      const cur = document.getElementById('yt-search-input').value.trim();
+      if (cur !== q) return;
+      const ql = q.toLowerCase();
+      lnSuggList = [q, ...list.filter(x => x && String(x).toLowerCase() !== ql)].slice(0, 6);
+      lnSuggFor = q;
+      lnSuggRender();
+      if (document.activeElement === document.getElementById('yt-search-input')) lnSuggShow();
+    }
+    function lnSuggJsonp(q) {   // cadangan langsung ke Google Suggest kalau /api belum diperbarui
+      return new Promise(resolve => {
+        const cb = 'lnSg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const sc = document.createElement('script');
+        let done = false;
+        const fin = v => { if (done) return; done = true; try { delete window[cb]; } catch (e) { window[cb] = undefined; } sc.remove(); resolve(v); };
+        window[cb] = d => fin(Array.isArray(d && d[1]) ? d[1].map(x => Array.isArray(x) ? x[0] : x).filter(Boolean) : []);
+        sc.onerror = () => fin([]);
+        setTimeout(() => fin([]), 2500);
+        sc.src = 'https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&hl=id&gl=id&q=' + encodeURIComponent(q) + '&callback=' + cb;
+        document.head.appendChild(sc);
+      });
+    }
+    function lnSuggRender() {
+      const box = document.getElementById('ln-sugg'); if (!box) return;
+      const q = lnSuggFor, ql = q.toLowerCase();
+      const ic = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+      const ar = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17 7 7M7 15V7h8"/></svg>';
+      box.innerHTML = lnSuggList.map((t, i) => {
+        const s = String(t), hit = s.toLowerCase().startsWith(ql) && s.length > q.length;
+        const txt = hit ? `<span class="sg-dim">${esc(s.slice(0, q.length))}</span>${esc(s.slice(q.length))}` : esc(s);
+        return `<div class="sg-row" role="option"><button type="button" class="sg-main" onmousedown="event.preventDefault()" onclick="lnSuggPick(${i})">${ic}<span class="sg-t">${txt}</span></button><button type="button" class="sg-fill" onmousedown="event.preventDefault()" onclick="lnSuggFill(${i})" title="Pakai kata ini" aria-label="Pakai ${esc(s)}">${ar}</button></div>`;
+      }).join('');
+    }
+    function lnSuggShow() {
+      const box = document.getElementById('ln-sugg'), input = document.getElementById('yt-search-input');
+      if (!box || !input) return;
+      const ok = lnSuggList.length && input.value.trim() === lnSuggFor && lnSuggFor;
+      box.classList.toggle('hidden', !ok);
+    }
+    function lnSuggHide() { const box = document.getElementById('ln-sugg'); if (box) box.classList.add('hidden'); }
     function renderSearchLoading() {
       const grid = document.getElementById('online-tracks-grid');
       if (!grid) return;
@@ -2190,7 +2266,10 @@
     function handleRealtimeSearch(query) {
       const q = String(query || '').trim();
       const seq = ++lnSearchSeq;
+      const hadResults = !!window.lnSearchQ && onlineTracks.length > 0;
       window.lnSearchQ = q;
+      clearTimeout(lnAutoT);
+      document.getElementById('online-section-title').classList.toggle('hidden', !!q);
       document.getElementById('clear-search-btn').classList.toggle('hidden', !q);
       document.getElementById('hits-shelves').classList.toggle('hidden', !!q);
       clearTimeout(searchTimeout);
@@ -2221,16 +2300,23 @@
         return;
       }
 
+      const ck = searchMode + '|' + q.toLowerCase(), hit = lnSearchCache.get(ck);
+      if (hit && Date.now() - hit.t < 10 * 60 * 1000) {   // hemat kuota: query sama dalam 10 menit pakai hasil tersimpan
+        document.getElementById('search-spinner').classList.add('hidden');
+        onlineTracks = hit.r.slice();
+        document.getElementById('search-status-text').textContent = `${onlineTracks.length} hasil ditemukan`;
+        renderOnlineTracks();
+        return;
+      }
       document.getElementById('search-spinner').classList.remove('hidden');
-      document.getElementById('online-section-title').innerHTML = `<i data-lucide="search" class="w-5 h-5 text-rose-500"></i> Mencari: "${esc(q)}"`;
       document.getElementById('search-status-text').textContent = 'Sedang memuat...';
-      renderSearchLoading();
+      if (!hadResults) renderSearchLoading();
       searchTimeout = setTimeout(async () => {
         let results = [];
         try { results = await fetchSearchMore(q, searchMode); } catch (e) {}
+        if (results.length) { lnSearchCache.set(ck, { t: Date.now(), r: results }); if (lnSearchCache.size > 40) lnSearchCache.delete(lnSearchCache.keys().next().value); }
         if (seq !== lnSearchSeq) return;   // sudah ada pencarian baru / input dikosongkan
         document.getElementById('search-spinner').classList.add('hidden');
-        document.getElementById('online-section-title').innerHTML = `<i data-lucide="search" class="w-5 h-5 text-rose-500"></i> Hasil: "${esc(q)}"`;
         if (results.length > 0) {
           onlineTracks = results;
           document.getElementById('search-status-text').textContent = `${onlineTracks.length} hasil ditemukan`;
@@ -2253,6 +2339,7 @@
 
     function clearSearch() {
       const input = document.getElementById('yt-search-input');
+      clearTimeout(lnAutoT); clearTimeout(lnSuggT); lnSuggList = []; lnSuggFor = ''; lnSuggHide();
       input.value = '';
       handleRealtimeSearch('');
     }
