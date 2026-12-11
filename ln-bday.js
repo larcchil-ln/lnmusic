@@ -6,11 +6,15 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function sess() { try { return session; } catch (e) { return ''; } }
   function isAdmin() { try { return !!localStorage.getItem('ln_admin_tok'); } catch (e) { return false; } }
-  function seen(id) { try { return localStorage.getItem(KEY) === String(id); } catch (e) { return false; } }
-  function mark(id) { try { localStorage.setItem(KEY, String(id)); } catch (e) {} }
+  /* Tampil lagi setiap Nana login / halaman di-refresh (di perangkat mana pun) selama mode ultah masih nyala di admin.
+     Penanda hanya di memori: mencegah muncul berulang dalam satu kali buka halaman. */
+  var shownId = '';
+  function seen(id) { return shownId === String(id); }
+  function mark(id) { shownId = String(id); }
   function check() {
-    if (open || !cfg || !cfg.id || isAdmin() || seen(cfg.id)) return;
+    if (open || !cfg || !cfg.id || seen(cfg.id)) return;
     if (cfg.target !== 'all' && sess() !== 'nana') return;
+    if (isAdmin() && sess() !== 'nana') return;   // perangkat admin tidak diganggu, kecuali sedang login sebagai Nana
     run(cfg, false);
   }
   window.lnBday = function (c) { cfg = c || null; check(); };
