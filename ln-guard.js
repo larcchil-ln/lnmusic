@@ -28,6 +28,7 @@
   function unlock() { if (box) { box.remove(); box = null; location.reload(); } }
   function apply(d) {
     if (d.locked || d.banned) lock(d.banned ? 'Akses perangkatmu diblokir oleh admin.' : (d.msg || 'Website sedang dalam perbaikan. Coba lagi nanti.')); else unlock();
+    try { if (window.lnBday) window.lnBday(d.bday || null); } catch (e) {}
     if (d.closeRoom) { try { logout(); } catch (e) {} try { showToast('Room ditutup oleh admin'); } catch (e) {} }
     if (d.broadcast && d.bid !== lastB) { lastB = d.bid; try { showToast('📢 ' + d.broadcast); } catch (e) {} }
   }

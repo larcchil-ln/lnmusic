@@ -13,9 +13,9 @@ body{margin:0;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antial
 h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.01em}
 h2{font-size:15px;color:var(--tx);margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
 .c{background:var(--c);border:1px solid var(--bd);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
-input,select{font-size:14px;border-radius:8px;border:1px solid #d0d5dd;background:#fff;color:var(--tx);padding:10px 12px;width:100%;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}
+input,select,textarea{font-family:inherit;font-size:14px;border-radius:8px;border:1px solid #d0d5dd;background:#fff;color:var(--tx);padding:10px 12px;width:100%;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}
 input::placeholder{color:#98a2b3}
-input:focus,select:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 4px #2f54eb1f}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 4px #2f54eb1f}
 button{font-size:13.5px;border-radius:8px;border:1px solid var(--pri);background:var(--pri);color:#fff;font-weight:600;cursor:pointer;padding:9px 14px;width:auto;box-shadow:var(--sh);transition:background .15s,border-color .15s}
 button:hover{background:var(--pri-d);border-color:var(--pri-d)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
@@ -237,6 +237,14 @@ code{background:#f2f4f7;padding:1.5px 7px;border-radius:6px;font-size:12px;borde
 
     <div id="t-c" class="hide">
       <div class="c"><h2>Kunci website</h2><div class="row"><input id="lm" placeholder="Pesan untuk pengunjung (opsional)"></div><div class="row"><button id="lb" onclick="lockT()"></button></div></div>
+      <div class="c"><h2>🎂 Mode ultah (kejutan)</h2><div class="m" style="font-size:12px;margin-bottom:8px">Overlay kejutan: tiup lilin → 3 gembok teka-teki → surat + lagu. Kunci website biasa tidak diubah. Admin dengan "Lolos kunci" aktif tidak terkena overlay.</div><div class="m" id="bds" style="margin-bottom:8px"></div>
+        <div class="row"><select id="bdt"><option value="nana">Hanya Nana</option><option value="all">Semua pengunjung</option></select><input id="bdn" placeholder="Panggilan"></div>
+        <div class="row"><select id="bdf"><option value="1">Montase foto sinematik: ya</option><option value="0">Montase foto sinematik: tidak</option></select></div>
+        <div class="row"><input id="bq0" placeholder="Pertanyaan 1"><input id="ba0" placeholder="Jawaban (pisah koma kalau lebih dari satu)"></div>
+        <div class="row"><input id="bq1" placeholder="Pertanyaan 2"><input id="ba1" placeholder="Jawaban"></div>
+        <div class="row"><input id="bq2" placeholder="Pertanyaan 3"><input id="ba2" placeholder="Jawaban"></div>
+        <textarea id="bdl" placeholder="Isi surat" style="min-height:170px;width:100%;margin-bottom:8px"></textarea>
+        <div class="row"><button onclick="bdOn()">Simpan &amp; nyalakan</button><button class="g" onclick="bdOff()">Matikan</button><button class="g" onclick="bdTest()">Tes di perangkat ini</button></div></div>
       <div class="c"><h2>Halaman login di awal</h2><div class="m" style="font-size:12px;margin-bottom:8px">Kalau dimatikan, pengunjung langsung masuk ke beranda tanpa halaman Masuk/Daftar. Yang sudah punya akun tetap bisa masuk lewat avatar di header. Berlaku untuk web (dan APK yang memakai server yang sama).</div><div class="m" id="aus" style="margin-bottom:8px"></div><button id="aub" onclick="A({action:'toggleAuth',off:!D.cfg.authOff})"></button></div>
       <div class="c"><h2>Fitur Anatomi</h2><div class="m" style="font-size:12px;margin-bottom:8px">Sembunyikan tab & fitur kamera "Cermin Anatomi" dari semua pengunjung. Tinggal nyalakan lagi kapan pun mau dipakai.</div><button id="anb" onclick="A({action:'toggleAnatomy',off:!D.cfg.anatomyOff})"></button></div>
       <div class="c"><h2>Perangkat ini</h2><div class="m" style="font-size:12px;margin-bottom:8px">Default: kunci berlaku juga untuk perangkat ini, jadi kamu bisa mengetes. Aktifkan hanya kalau ingin memakai web saat terkunci.</div><button class="g" id="bp" onclick="bypass()"></button></div>
@@ -262,6 +270,15 @@ async function A(b){D=await api(b);draw()}
 function start(){$('login').classList.add('hide');$('app').classList.remove('hide');A({action:'overview'});clearInterval(tm);tm=setInterval(()=>A({action:'overview'}).catch(()=>{}),10000)}
 function bypass(){try{if(localStorage.getItem('ln_admin_tok'))localStorage.removeItem('ln_admin_tok');else localStorage.setItem('ln_admin_tok',tok)}catch(x){}bpUI()}
 function bpUI(){try{$('bp').textContent=localStorage.getItem('ln_admin_tok')?'Lolos kunci: AKTIF (ketuk untuk matikan)':'Lolos kunci: MATI (ketuk untuk aktifkan)'}catch(x){}}
+const BD0={target:'nana',nick:'Nabow Sayang',qs:[{q:'Kota asalku?',a:['Palembang']},{q:'Dimana kita pertama kenal?',a:['Litmatch']},{q:'Lagu favorit kamu yang sering dinyanyiin?',a:['MMG','My Mine Gue']}],letter:`HBG sabrinaww ciee tua hehe semakin bertambah usia, semoga kita juga semakin dewasa dalam memahami, semakin bijak dalam menyikapi, dan semakin baik dalam menjaga satu sama lain.
+Bahagia selalu, Na. Semoga tahun ini menjadi salah satu bab terbaik dalam hidupmu. Aku bersyukur bisa mengenal dan berjalan bersamamu. ❤️`};
+let bdInit=false;
+function bdFill(o){$('bdt').value=o.target||'nana';$('bdn').value=o.nick||'';$('bdf').value=o.film===false?'0':'1';for(let i=0;i<3;i++){const q=(o.qs||[])[i]||{};$('bq'+i).value=q.q||'';$('ba'+i).value=(q.a||[]).join(', ')}$('bdl').value=o.letter||''}
+function bdForm(){return{target:$('bdt').value,nick:$('bdn').value.trim(),qs:[0,1,2].map(i=>({q:$('bq'+i).value.trim(),a:$('ba'+i).value.split(',').map(x=>x.trim()).filter(Boolean)})),letter:$('bdl').value,film:$('bdf').value==='1',song:'/happy-birthday.mp3'}}
+function bdDraw(c){const o=c.bday;if(!bdInit){bdFill(o&&o.qs?o:BD0);bdInit=true}$('bds').innerHTML=o&&o.on?'<span class="pill ok">Mode ultah NYALA</span>':'<span class="pill bad">Mode ultah mati</span>'}
+const bdOn=()=>A({action:'bday',on:true,data:bdForm()});
+const bdOff=()=>A({action:'bday',on:false});
+function bdTest(){try{localStorage.setItem('ln_bday_preview',JSON.stringify(bdForm()))}catch(x){}window.open('/?bdaytest=1','_blank')}
 const lockT=()=>A({action:'lock',on:!D.cfg.locked,msg:$('lm').value});
 const ban=(k,v)=>v&&confirm('Blokir '+v+'?')&&A({action:'ban',kind:k,value:v});
 function banAllSus(){const ips=[...new Set(curSus.map(v=>v.ip))];if(!ips.length)return;if(confirm('Blokir '+ips.length+' IP asing yang sedang terlihat?'))A({action:'banBulk',values:ips})}
@@ -271,7 +288,7 @@ async function clearAllGps(){if(!confirm('Hapus SEMUA koordinat GPS dan data aku
 let curSus=[], chA=null, chC=null;
 function flagVisitor(v){const home=(D.cfg.homeCountry||'').toUpperCase();const cc=(v.countryCode||v.country||'').toUpperCase().slice(0,2);const foreign=home&&v.country&&cc&&cc!==home.slice(0,2)&&v.country.toUpperCase().slice(0,2)!==home;const sus=v.hits>60;return {foreign: home? v.country && v.country.toUpperCase()!==home && cc!==home : false, sus}}
 
-function draw(){bpUI();const c=D.cfg;
+function draw(){bpUI();const c=D.cfg;try{bdDraw(c)}catch(e){console.error(e)}
   $('kon').textContent=D.online;$('kro').textContent=D.rooms.length;$('kto').textContent=D.total;$('kfa').textContent=D.failTotal||0;
   $('lk').innerHTML=c.locked?'<span class="pill bad">Website terkunci</span>':'<span class="pill ok">Website terbuka</span>';
   $('lb').textContent=c.locked?'Buka kunci website':'Kunci website sekarang';

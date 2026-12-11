@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v107-bubble-drag-close';
+const VERSION = 'v108-bday';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -28,6 +28,7 @@ const SHELL = [
   '/ln-chatpush.js',
   '/ln-wp.js',
   '/ln-guard.js',
+  '/ln-bday.js',
   '/ln-extras.js',
   '/ln-nav.js',
   '/ln-paste.js',
@@ -138,6 +139,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   // File APK besar: langsung ke jaringan, jangan di-cache / jangan ikut logika navigasi
   if (/\.apk$/i.test(url.pathname)) return;
+  // Audio (Range request / respons 206) jangan lewat cache SW, biar bisa diputar di semua browser
+  if (/\.(mp3|m4a|ogg|wav)$/i.test(url.pathname)) return;
 
   // Navigasi (buka halaman): tampilkan index.html dari cache SEKETIKA, lalu perbarui cache di belakang layar.
   // Belum ada cache (buka pertama) -> jaringan; jaringan mati -> cache.
