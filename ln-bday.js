@@ -74,6 +74,7 @@
     '.lnb-bu{position:fixed;z-index:1;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,170,205,.75),rgba(255,120,170,.25) 55%,rgba(255,120,170,0));animation:lnbbu 1.4s ease-out forwards}',
     '.lnb-wd{position:fixed;z-index:4;pointer-events:none;white-space:nowrap;font-family:' + FF + ';font-weight:800;font-size:var(--fs);letter-spacing:-.3px;color:var(--c);text-shadow:0 0 18px rgba(255,90,150,.7),0 2px 10px rgba(0,0,0,.5);opacity:0;animation:lnbwd 2.6s ease-out forwards}',
     /* film kenangan */
+    '#ln-bday .lnb-vd{width:100%;border-radius:18px;overflow:hidden;border:1px solid rgba(255,159,192,.25);background:#000;box-shadow:0 12px 34px rgba(0,0,0,.5);animation:lnbin .8s ease both}#ln-bday .lnb-vd video{display:block;width:100%;max-height:72vh;background:#000}',
     '.lnb-fm{position:fixed;inset:0;background:#000;z-index:2;overflow:hidden;transition:opacity .8s}',
     '.lnb-ly{position:absolute;inset:0;opacity:0;transition:opacity 1.3s ease;overflow:hidden}.lnb-ly.on{opacity:1}',
     '.lnb-ly img{position:absolute;inset:0;width:100%;height:100%;filter:saturate(1.1) contrast(1.06) sepia(.08);animation:lnbkb0 7s linear forwards}',
@@ -304,7 +305,19 @@
       var w = view('<div class="lnb-lk">' + locks(qs.length) + '</div><h1 class="lnb-t">Semua gembok terbuka! 💛</h1><div class="lnb-l" id="lnb-L"></div><button class="lnb-b" id="lnb-end" style="display:none">Masuk ke Room Kita 💛</button>');
       confetti(60); petals(30); hearts = setInterval(heart, 700);
       var box = w.querySelector('#lnb-L'), end = w.querySelector('#lnb-end'), txt = String(c.letter || ''), i = 0, tm;
-      function fin() { clearInterval(tm); box.textContent = txt; end.style.display = ''; }
+      var done = false, resume = false;
+      function vid() {   // video penutup: muncul setelah surat selesai; lagu latar dijeda selagi video jalan
+        if (c.video === false) return;
+        var vb = el('div', 'lnb-vd', '<video playsinline controls preload="auto"></video>'), v = vb.firstChild;
+        v.src = c.video || '/bday/bday-video.mp4';
+        v.onplay = function () { if (audio && !audio.paused) { audio.pause(); resume = true; } };
+        v.onpause = v.onended = function () { if (resume && audio) { resume = false; audio.play().catch(function () {}); } };
+        v.onerror = function () { vb.remove(); };
+        box.parentNode.insertBefore(vb, end);
+        var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+        setTimeout(function () { try { vb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 300);
+      }
+      function fin() { clearInterval(tm); box.textContent = txt; if (done) return; done = true; vid(); end.style.display = ''; }
       box.onclick = fin;
       tm = setInterval(function () { i++; box.textContent = txt.slice(0, i); root.scrollTop = root.scrollHeight; if (i >= txt.length) fin(); }, 38);
       end.onclick = close;
