@@ -28,6 +28,19 @@ module.exports = async (q, s) => {
   const del = (k, v) => { cfg[k] = arr(k).filter(x => x !== v); };
   switch (b.action) {
     case 'lock': cfg.locked = !!b.on; if (typeof b.msg === 'string') cfg.msg = b.msg.slice(0, 200); await save(); break;
+    case 'bday': {
+      const o = cfg.bday || {}, d = b.data, t = (x, n) => String(x == null ? '' : x).slice(0, n);
+      if (d && typeof d === 'object') {
+        o.target = d.target === 'all' ? 'all' : 'nana';
+        o.nick = t(d.nick, 40) || 'Sayang';
+        o.qs = (Array.isArray(d.qs) ? d.qs : []).slice(0, 3).map(x => ({ q: t(x && x.q, 140), a: (Array.isArray(x && x.a) ? x.a : []).slice(0, 6).map(y => t(y, 60)).filter(Boolean) })).filter(x => x.q && x.a.length);
+        o.letter = t(d.letter, 1500);
+        o.film = d.film !== false;
+        o.song = /^\/[\w\-.\/]+\.(mp3|m4a|ogg|wav)$/i.test(String(d.song || '')) ? d.song : '/happy-birthday.mp3';
+      }
+      if (typeof b.on === 'boolean') { o.on = b.on; if (b.on) o.id = String(now); }   // id baru tiap dinyalakan = tampil lagi
+      cfg.bday = o; await save(); break;
+    }
     case 'ban': add(b.kind === 'vid' ? 'banVids' : 'banIps', String(b.value || '').slice(0, 60)); await save(); break;
     case 'unban': del(b.kind === 'vid' ? 'banVids' : 'banIps', String(b.value || '')); await save(); break;
     case 'banBulk': (Array.isArray(b.values) ? b.values : []).slice(0, 200).forEach(v => add('banIps', String(v || '').slice(0, 60))); await save(); break;

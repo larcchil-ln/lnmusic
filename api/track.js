@@ -35,5 +35,6 @@ module.exports = async (q, s) => {
   }
   try { await rp(cmds); } catch (e) {}
   const closeRoom = !!(rm && !admin && (cfg.closed || []).includes(rm.code));
-  s.json({ locked: !!cfg.locked && !admin, msg: cfg.msg || '', banned, closeRoom, broadcast: cfg.bc ? cfg.bc.text : '', bid: cfg.bc ? cfg.bc.id : '' });
+  const bd = cfg.bday, sendBd = !!(bd && bd.on && (bd.target === 'all' || v.session === 'nana'));
+  s.json({ bday: sendBd ? { id: bd.id, target: bd.target, nick: bd.nick, qs: bd.qs, letter: bd.letter, song: bd.song, film: bd.film !== false } : null, locked: !!cfg.locked && !admin, msg: cfg.msg || '', banned, closeRoom, broadcast: cfg.bc ? cfg.bc.text : '', bid: cfg.bc ? cfg.bc.id : '' });
 };
