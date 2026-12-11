@@ -44,6 +44,8 @@
   var FF = "'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif";
   var RM = false; try { RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); } catch (e) {}
   var rnd = function (a, b) { return a + Math.random() * (b - a); };
+  /* Di APK halaman jalan dari localhost (file bawaan APK), sedangkan /bday/* dan lagu ada di server web -> pakai alamat web (sama seperti lnApiUrl). */
+  var U = function (p) { p = String(p || ''); if (/^(https?:|data:|blob:)/i.test(p)) return p; try { return typeof lnApiUrl === 'function' ? lnApiUrl(p) : p; } catch (e) { return p; } };
 
   var CSS = [
     '#ln-bday{position:fixed;inset:0;z-index:2147483000;overflow:auto;color:#ffeef3;font-family:' + FF + ';-webkit-font-smoothing:antialiased;' +
@@ -75,6 +77,17 @@
     '.lnb-wd{position:fixed;z-index:4;pointer-events:none;white-space:nowrap;font-family:' + FF + ';font-weight:800;font-size:var(--fs);letter-spacing:-.3px;color:var(--c);text-shadow:0 0 18px rgba(255,90,150,.7),0 2px 10px rgba(0,0,0,.5);opacity:0;animation:lnbwd 2.6s ease-out forwards}',
     /* film kenangan */
     '#ln-bday .lnb-vd{width:100%;border-radius:18px;overflow:hidden;border:1px solid rgba(255,159,192,.25);background:#000;box-shadow:0 12px 34px rgba(0,0,0,.5);animation:lnbin .8s ease both}#ln-bday .lnb-vd video{display:block;width:100%;max-height:72vh;background:#000}',
+    '.lnb-vs{--d:min(80vw,340px);position:fixed;inset:0;z-index:1;overflow:hidden;background:radial-gradient(60% 45% at 50% 48%,rgba(120,25,70,.45),rgba(0,0,0,0) 70%),#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;animation:lnbin 1s ease both}',
+    '.lnb-vw{position:relative;z-index:1;width:var(--d);height:var(--d)}',
+    '.lnb-vw:before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#ff8fb1,#e8c4a0,#d6477f,#fff1f5,#ff8fb1);filter:drop-shadow(0 0 22px rgba(255,90,150,.6));animation:lnbrot 6s linear infinite}',
+    '.lnb-vr{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#000;animation:lnbpul 2.4s ease-in-out infinite alternate}',
+    '.lnb-vr video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#000}',
+    '.lnb-pl{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:24px;padding:0 0 0 4px}',
+    '.lnb-vt{position:relative;z-index:1;font-family:' + FF + ';font-weight:700;font-size:18px;color:#ffeef3;text-shadow:0 0 18px rgba(255,90,150,.7)}',
+    '.lnb-vs .lnb-b{position:relative;z-index:1}',
+    '.lnb-bl{position:absolute;bottom:-130px;z-index:0;width:var(--w);height:calc(var(--w) * 1.22);border-radius:50% 50% 47% 47%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(255,255,255,0) 38%),var(--c);box-shadow:inset -6px -8px 14px rgba(0,0,0,.18);pointer-events:none;animation:lnbbl linear forwards}',
+    '.lnb-bl:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:60px;background:rgba(255,255,255,.35)}',
+    '@keyframes lnbrot{to{transform:rotate(360deg)}}@keyframes lnbpul{from{box-shadow:0 0 30px rgba(255,90,150,.3)}to{box-shadow:0 0 70px rgba(255,90,150,.6)}}@keyframes lnbbl{to{transform:translate(var(--sw),-125vh) rotate(8deg)}}',
     '.lnb-fm{position:fixed;inset:0;background:#000;z-index:2;overflow:hidden;transition:opacity .8s}',
     '.lnb-ly{position:absolute;inset:0;opacity:0;transition:opacity 1.3s ease;overflow:hidden}.lnb-ly.on{opacity:1}',
     '.lnb-ly img{position:absolute;inset:0;width:100%;height:100%;filter:saturate(1.1) contrast(1.06) sepia(.08);animation:lnbkb0 7s linear forwards}',
@@ -94,7 +107,7 @@
     '@keyframes lnbsp{0%{transform:translate(0,0) scale(.2) rotate(0);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(1) rotate(90deg);opacity:0}}',
     '@keyframes lnbbu{to{transform:scale(14);opacity:0}}',
     '@keyframes lnbwd{0%{opacity:0;transform:translateY(24px) scale(.4) rotate(var(--r))}14%{opacity:1;transform:translateY(0) scale(1.12) rotate(var(--r))}26%{transform:translateY(0) scale(1) rotate(var(--r))}78%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1) rotate(var(--r))}}',
-    '@media (prefers-reduced-motion:reduce){#ln-bday:before,#ln-bday .lnb-f,.lnb-gr,.lnb-ly img{animation:none}}'
+    '@media (prefers-reduced-motion:reduce){#ln-bday:before,#ln-bday .lnb-f,.lnb-gr,.lnb-ly img,.lnb-vw:before,.lnb-vr{animation:none}}'
   ].join('');
 
   /* ---- adegan: kue + 5 lilin + buket mawar besar ---- */
@@ -150,7 +163,8 @@
     if (!document.getElementById('ln-bday-css')) { var st = el('style'); st.id = 'ln-bday-css'; st.textContent = CSS; document.head.appendChild(st); }
     var root = el('div'); root.id = 'ln-bday'; document.body.appendChild(root);
     var wrap = el('div', 'lnb-w'); root.appendChild(wrap);
-    var nick = c.nick || 'Sayang', qs = (c.qs || []).slice(0, 3), audio = null, stopMic = null, hearts = null, wt = null;
+    var nick = c.nick || 'Sayang', qs = (c.qs || []).slice(0, 3), audio = null, stopMic = null, hearts = null, wt = null, vt = [];
+    function stopFx() { vt.forEach(clearInterval); vt = []; }
     var view = function (h) { wrap.innerHTML = h; root.scrollTop = 0; return wrap; };
 
     var mb = el('button', 'lnb-m', '🔊'); mb.setAttribute('aria-label', 'Suara');
@@ -158,7 +172,7 @@
     root.appendChild(mb);
 
     function play() {
-      try { try { ytPlayer.pauseVideo(); } catch (e) {} audio = new Audio(c.song || '/happy-birthday.mp3'); audio.loop = true; audio.volume = .85; audio.play().catch(function () {}); mb.style.display = 'block'; } catch (e) {}
+      try { try { ytPlayer.pauseVideo(); } catch (e) {} audio = new Audio(U(c.song || '/happy-birthday.mp3')); audio.loop = true; audio.volume = .85; audio.play().catch(function () {}); mb.style.display = 'block'; } catch (e) {}
     }
     var PINK = ['#ff8fb1', '#f4a6c0', '#ffd7e4', '#e8c4a0', '#fff1f5', '#d94f84'];
     function drop(n, make, ttl) {
@@ -196,12 +210,19 @@
       if (RM) return;
       var g = el('i', 'lnb-bu'); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px'; root.appendChild(g); setTimeout(function () { g.remove(); }, 1600);
     }
+    var BAL = ['#ff7aa8', '#e0457b', '#ffb3cb', '#e8c4a0', '#d6477f'];
+    function balloon(host) {
+      if (RM || !host) return;
+      var b = el('i', 'lnb-bl');
+      b.style.cssText = 'left:' + rnd(2, 92) + '%;--c:' + BAL[Math.random() * BAL.length | 0] + ';--w:' + rnd(34, 56) + 'px;--sw:' + rnd(-40, 40) + 'px;animation-duration:' + rnd(7, 11) + 's';
+      host.appendChild(b); setTimeout(function () { b.remove(); }, 11500);
+    }
     var WISH = ['HBD', 'Cieee tua', 'HBD cantik'], lastW = -1;
-    function wish() {   // teks ucapan muncul acak
+    function wish(edge) {   // teks ucapan muncul acak (edge = hanya di atas/bawah layar)
       if (RM) return;
       var k; do { k = Math.random() * WISH.length | 0; } while (k === lastW); lastW = k;
       var fs = rnd(24, 40), vw = window.innerWidth, vh = window.innerHeight, t = el('span', 'lnb-wd', WISH[k]);
-      t.style.cssText = 'left:' + rnd(12, Math.max(14, vw - fs * 6.2)) + 'px;top:' + rnd(vh * .12, vh * .78) + 'px;--fs:' + fs + 'px;--r:' + rnd(-12, 12) + 'deg;--c:' + ['#ffffff', '#ffc2d6', '#ff8fb1', '#f6d9b8'][Math.random() * 4 | 0];
+      t.style.cssText = 'left:' + rnd(12, Math.max(14, vw - fs * 6.2)) + 'px;top:' + (edge ? (Math.random() < .5 ? rnd(vh * .05, vh * .14) : rnd(vh * .82, vh * .9)) : rnd(vh * .12, vh * .78)) + 'px;--fs:' + fs + 'px;--r:' + rnd(-12, 12) + 'deg;--c:' + ['#ffffff', '#ffc2d6', '#ff8fb1', '#f6d9b8'][Math.random() * 4 | 0];
       root.appendChild(t); setTimeout(function () { t.remove(); }, 2900);
     }
     function mic(onBlow, onFail) {
@@ -242,7 +263,7 @@
       };
     }
 
-    var PHOTOS = c.photos && c.photos.length ? c.photos : PH;
+    var PHOTOS = (c.photos && c.photos.length ? c.photos : PH).map(function (p) { if (!p || !p.s) return p; var o = {}; for (var k in p) o[k] = p[k]; o.s = U(p.s); return o; });
     var wrong = ['Hmm… masa lupa sih? 🥺', 'Belum tepat, coba ingat-ingat lagi ya 💭', 'Ayo dong, kamu pasti tahu 😘', 'Dikit lagi! Jangan nyerah 💪'];
     var okm = ['Benar! Pinter banget, ' + nick + ' 🥰', 'Yup! Dari situlah cerita kita mulai ✨', 'Tepat! Lagu itu selalu bikin aku senyum 🎶'];
     var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
@@ -306,18 +327,32 @@
       confetti(60); petals(30); hearts = setInterval(heart, 700);
       var box = w.querySelector('#lnb-L'), end = w.querySelector('#lnb-end'), txt = String(c.letter || ''), i = 0, tm;
       var done = false, resume = false;
-      function vid() {   // video penutup: muncul setelah surat selesai; lagu latar dijeda selagi video jalan
-        if (c.video === false) return;
-        var vb = el('div', 'lnb-vd', '<video playsinline controls preload="auto"></video>'), v = vb.firstChild;
-        v.src = c.video || '/bday/bday-video.mp4';
+      function vscene() {   // layar hitam: video membulat di tengah + efek ulang tahun
+        if (c.video === false) { end.style.display = ''; return; }
+        var sc = el('div', 'lnb-vs', '<div class="lnb-vw"><div class="lnb-vr"><video playsinline preload="auto"></video><button class="lnb-pl" style="display:none" aria-label="Putar">\u25B6</button></div></div>' +
+          '<div class="lnb-vt">Selamat ulang tahun, ' + esc(nick) + ' \u2665</div><button class="lnb-b" style="display:none">Masuk ke Room Kita \u{1F49B}</button><button class="lnb-sk">Lewati \u25B8</button>');
+        root.appendChild(sc);
+        var v = sc.querySelector('video'), pl = sc.querySelector('.lnb-pl'), eb = sc.querySelector('.lnb-b'), started = false, gone = false;
+        function showEnd() { eb.style.display = ''; }
+        function fail() { if (gone) return; gone = true; stopFx(); sc.remove(); end.style.display = ''; }   // video gagal dimuat -> kembali ke surat + tombol masuk
+        eb.onclick = sc.querySelector('.lnb-sk').onclick = function () { gone = true; stopFx(); v.pause(); close(); };
+        v.onplaying = function () { started = true; pl.style.display = 'none'; };
         v.onplay = function () { if (audio && !audio.paused) { audio.pause(); resume = true; } };
-        v.onpause = v.onended = function () { if (resume && audio) { resume = false; audio.play().catch(function () {}); } };
-        v.onerror = function () { vb.remove(); };
-        box.parentNode.insertBefore(vb, end);
-        var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
-        setTimeout(function () { try { vb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 300);
+        v.onended = function () { if (resume && audio) { resume = false; audio.play().catch(function () {}); } showEnd(); };
+        v.onerror = fail;
+        setTimeout(function () { if (!started && !gone && v.readyState < 2 && pl.style.display === 'none') fail(); }, 12000);
+        setTimeout(showEnd, 45000);
+        pl.onclick = function () { v.play().catch(function () {}); };
+        v.src = U(c.video || '/bday/bday-video.mp4');
+        var pr = v.play(); if (pr && pr.catch) pr.catch(function () { pl.style.display = ''; });
+        var rg = sc.querySelector('.lnb-vw').getBoundingClientRect(), cx = rg.left + rg.width / 2, cy = rg.top + rg.height / 2, i;
+        glow(cx, cy); sparks(cx, cy, 30); confetti(70); petals(36);
+        for (i = 0; i < 7; i++) setTimeout(function () { balloon(sc); }, i * 260);
+        vt.push(setInterval(function () { confetti(14); }, 2200), setInterval(function () { petals(8); }, 2600),
+          setInterval(function () { wish(true); }, 1300), setInterval(function () { balloon(sc); }, 1100),
+          setInterval(function () { var r = sc.querySelector('.lnb-vw').getBoundingClientRect(); sparks(r.left + rnd(0, r.width), r.top + rnd(0, r.height), 6); }, 1500));
       }
-      function fin() { clearInterval(tm); box.textContent = txt; if (done) return; done = true; vid(); end.style.display = ''; }
+      function fin() { clearInterval(tm); box.textContent = txt; if (done) return; done = true; if (c.video === false) { end.style.display = ''; } else setTimeout(vscene, 1800); }
       box.onclick = fin;
       tm = setInterval(function () { i++; box.textContent = txt.slice(0, i); root.scrollTop = root.scrollHeight; if (i >= txt.length) fin(); }, 38);
       end.onclick = close;
@@ -325,7 +360,8 @@
 
     function close() {
       if (!test) mark(c.id);
-      clearInterval(hearts); clearInterval(wt); if (stopMic) stopMic();
+      try { if (typeof switchTab === 'function') switchTab('together'); } catch (e) {}   // setelah kejutan: buka tab Bareng di room
+      clearInterval(hearts); clearInterval(wt); stopFx(); if (stopMic) stopMic();
       var a = audio; if (a) { var f = setInterval(function () { if (a.volume > .1) a.volume -= .08; else { clearInterval(f); a.pause(); } }, 120); }
       root.style.transition = 'opacity .7s'; root.style.opacity = 0;
       setTimeout(function () { root.remove(); open = false; if (test) { try { history.replaceState(null, '', location.pathname); } catch (e) {} } }, 750);
