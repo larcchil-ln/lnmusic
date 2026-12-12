@@ -274,15 +274,16 @@
   const canFilter = (() => { try { return 'filter' in document.createElement('canvas').getContext('2d'); } catch (e) { return false; } })();
   const isNative = () => { try { const c = window.Capacitor; return !!(c && ((c.isNativePlatform && c.isNativePlatform()) || (c.getPlatform && c.getPlatform() !== 'web'))); } catch (e) { return false; } };
 
+  const RM = window.LNPBRoom || null;
   const cellsOf = c => c.c * c.r;
-  const roundsOf = c => c.m === 'pair' ? cellsOf(c) : Math.ceil(cellsOf(c) / 2);
+  const roundsOf = c => c.m !== 'alt' ? cellsOf(c) : Math.ceil(cellsOf(c) / 2);
   const cleanCfg = c => {
-    const o = { c: Math.min(4, Math.max(1, (c && c.c) | 0 || 2)), r: Math.min(4, Math.max(1, (c && c.r) | 0 || 2)), m: c && c.m === 'pair' ? 'pair' : 'alt', t: c && THEMES[c.t] ? c.t : 'blush', f: c && FILTERS[c.f] ? c.f : 'normal' };
-    const cap = o.m === 'pair' ? PAIR_MAX : MAX_CELLS;
+    const o = { c: Math.min(4, Math.max(1, (c && c.c) | 0 || 2)), r: Math.min(4, Math.max(1, (c && c.r) | 0 || 2)), m: c && (c.m === 'pair' || (c.m === 'room' && RM)) ? c.m : 'alt', bg: c && RM && RM.ROOMS[c.bg] ? c.bg : 'bilik', t: c && THEMES[c.t] ? c.t : 'blush', f: c && FILTERS[c.f] ? c.f : 'normal' };
+    const cap = o.m !== 'alt' ? PAIR_MAX : MAX_CELLS;
     while (o.c * o.r > cap) { if (o.c >= o.r) o.c--; else o.r--; }
     return o;
   };
-  const cfgText = c => c.c + '×' + c.r + ' · ' + (c.m === 'pair' ? 'satu frame berdua' : 'selang-seling') + ' · ' + THEMES[c.t].n;
+  const cfgText = c => c.c + '×' + c.r + ' · ' + (c.m === 'room' ? 'satu ruangan' : c.m === 'pair' ? 'satu frame berdua' : 'selang-seling') + ' · ' + THEMES[c.t].n;
 
   // ---------- state ----------
   const S = {
@@ -394,8 +395,13 @@
   const chip = (a, v, label, on) => '<button type="button" class="pb-chip' + (on ? ' on' : '') + '" data-a="' + a + '" data-v="' + v + '">' + label + '</button>';
 
   function miniGrid(c) {
-    const cells = cellsOf(c), w = c.m === 'pair' ? 22 : 15, h = c.m === 'pair' ? 15 : 20;
+    const cells = cellsOf(c), w = c.m !== 'alt' ? 22 : 15, h = c.m !== 'alt' ? 15 : 20;
     return '<div class="pb-mini" style="grid-template-columns:repeat(' + c.c + ',' + w + 'px)">' + Array.from({ length: cells }, () => '<i style="width:' + w + 'px;height:' + h + 'px"></i>').join('') + '</div>';
+  }
+  function roomSec(a) {
+    const c = S.cfg; if (!RM || c.m !== 'room') return '';
+    return '<div class="pb-sec"><b>' + (a === 'bg' ? 'RUANGAN' : 'GANTI RUANGAN') + '</b><div class="pb-chips">' + Object.keys(RM.ROOMS).map(k => chip(a, k, RM.ROOMS[k].e + ' ' + RM.ROOMS[k].n, c.bg === k)).join('') + '</div>' +
+      (a === 'bg' ? '<small class="pb-hint">Latar kalian dihapus otomatis. Paling rapi kalau wajah terang, badan kelihatan sampai dada, dan tidak terlalu dekat ke kamera.</small>' : '') + '</div>';
   }
   function setupHtml() {
     const c = S.cfg, n = peerOpen().length, cells = cellsOf(c), rd = roundsOf(c);
@@ -403,7 +409,7 @@
       '<div class="pb-sec"><b>UKURAN GRID</b><div class="pb-chips">' + PRESETS.map(p => chip('pre', p[0] + 'x' + p[1], p[2], c.c === p[0] && c.r === p[1])).join('') + '</div>' +
       '<div class="pb-step"><div class="g"><small>Kolom</small><button type="button" data-a="cm">−</button><strong>' + c.c + '</strong><button type="button" data-a="cp">+</button></div>' +
       '<div class="g"><small>Baris</small><button type="button" data-a="rm">−</button><strong>' + c.r + '</strong><button type="button" data-a="rp">+</button></div></div></div>' +
-      '<div class="pb-sec"><b>GAYA FRAME</b><div class="pb-chips">' + chip('mode', 'alt', '🔀 Selang-seling', c.m === 'alt') + chip('mode', 'pair', '👫 Satu frame berdua', c.m === 'pair') + '</div></div>' +
+      '<div class="pb-sec"><b>GAYA FRAME</b><div class="pb-chips">' + chip('mode', 'alt', '🔀 Selang-seling', c.m === 'alt') + chip('mode', 'pair', '👫 Satu frame berdua', c.m === 'pair') + (RM ? chip('mode', 'room', '🏠 Satu ruangan', c.m === 'room') : '') + '</div></div>' + roomSec('bg') +
       '<div class="pb-sec"><b>TEMA</b><div class="pb-chips">' + Object.keys(THEMES).map(k => chip('theme', k, THEMES[k].e + ' ' + THEMES[k].n, c.t === k)).join('') + '</div></div>' +
       '<div class="pb-sec"><b>FILTER</b><div class="pb-chips">' + Object.keys(FILTERS).map(k => chip('filt', k, FILTERS[k].n, c.f === k)).join('') + '</div></div>' +
       accSetup() + miniGrid(c) + '<div class="pb-sum">' + cells + ' frame · ' + rd + '× jepret · sekitar ' + Math.max(1, Math.round(rd * 11 / 60 * 10) / 10) + ' menit</div>' +
@@ -424,7 +430,7 @@
       else if (!S.out) h = '<div style="font-size:40px">🙈</div><h3>Belum ada foto</h3><p>' + esc(S.note || 'Sesi photobooth berakhir sebelum ada foto yang masuk.') + '</p><div class="pb-row">' + btn('inv', '🔁 Coba lagi') + btn('close', 'Tutup', 1) + '</div>';
       else {
         const c = S.cfg;
-        h = '<div class="pb-tag">HASIL FOTO KALIAN 💞</div>' + (S.note ? '<p>' + esc(S.note) + '</p>' : '') + '<div class="pb-out" id="pb-out"></div>' +
+        h = '<div class="pb-tag">HASIL FOTO KALIAN 💞</div>' + (S.note ? '<p>' + esc(S.note) + '</p>' : '') + '<div class="pb-out" id="pb-out"></div>' + roomSec('rbg') +
           '<div class="pb-sec"><b>GANTI TEMA</b><div class="pb-chips">' + Object.keys(THEMES).map(k => chip('rtheme', k, THEMES[k].e + ' ' + THEMES[k].n, c.t === k)).join('') + '</div></div>' +
           '<div class="pb-sec"><b>GANTI FILTER</b><div class="pb-chips">' + Object.keys(FILTERS).map(k => chip('rfilt', k, FILTERS[k].n, c.f === k)).join('') + '</div></div>' +
           '<div class="pb-row">' + btn('save', '💾 Simpan') + (navigator.share ? btn('share', '📤 Bagikan', 1) : '') + '</div>' +
@@ -473,12 +479,13 @@
   cd.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, v = b.dataset.v, c = S.cfg;
     const set = o => { S.cfg = cleanCfg(Object.assign({}, c, o)); render(); };
-    const cap = c.m === 'pair' ? PAIR_MAX : MAX_CELLS;
+    const cap = c.m !== 'alt' ? PAIR_MAX : MAX_CELLS;
     if (a === 'pre') { const p = v.split('x'); set({ c: +p[0], r: +p[1] }); }
     else if (a === 'cm') set({ c: c.c - 1 }); else if (a === 'rm') set({ r: c.r - 1 });
     else if (a === 'cp') { if ((c.c + 1) * c.r > cap) toast('Maksimal ' + cap + ' frame untuk gaya ini'); else set({ c: c.c + 1 }); }
     else if (a === 'rp') { if (c.c * (c.r + 1) > cap) toast('Maksimal ' + cap + ' frame untuk gaya ini'); else set({ r: c.r + 1 }); }
-    else if (a === 'mode') set({ m: v });
+    else if (a === 'mode') set({ m: v }); else if (a === 'bg') set({ bg: v });
+    else if (a === 'rbg') { S.cfg = cleanCfg(Object.assign({}, c, { bg: v })); compose(); render(); }
     else if (a === 'theme') set({ t: v }); else if (a === 'filt') set({ f: v });
     else if (a === 'rtheme' || a === 'rfilt') { S.cfg = cleanCfg(Object.assign({}, c, a === 'rtheme' ? { t: v } : { f: v })); compose(); render(); }
     else if (a === 'inv') { if (S.phase === 'end') { S.phase = 'idle'; S.note = ''; S.out = null; render(); } else invite(); } else if (a === 'acc') accept();
@@ -572,6 +579,7 @@
     S.r = 0; S.photos = []; S.rx = {}; S.meReady = 0; S.opReady = 0; S.invite = null; S.note = ''; S.ov = null; S.out = null; S.miss = 0; S.facing = 'user';
     S.lastMsg = performance.now(); S.camAt = performance.now() + 25000;
     S.open = true; ui.classList.add('on'); S.phase = 'cam'; render(); startCamera(false);
+    if (RM && S.cfg.m === 'room') RM.load().catch(() => {});   // siapkan penghapus latar dari awal
   }
   function tryStart() { if (S.phase === 'cam' && S.role === 0 && S.meReady && S.opReady) goRound(0, true); }
   function goRound(r, announce) { if (announce) send({ k: 'go', to: S.opp.id, r }); startRound(r); }
@@ -588,8 +596,9 @@
       g.save(); if (S.facing === 'user') { g.translate(CAP_W, 0); g.scale(-1, 1); } g.drawImage(vid, sx, sy, sw, sh, 0, 0, CAP_W, CAP_H); g.restore();
     } else { g.fillStyle = '#ffb7d3'; g.fillRect(0, 0, CAP_W, CAP_H); g.font = '120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🙈', CAP_W / 2, CAP_H / 2); }
     try { if (PFX && AS.sel.length) PFX.burn(g, AS.sel, AS.adj, vid, S.facing); } catch (e) {}
-    const sc = document.createElement('canvas'); sc.width = NET_W; sc.height = NET_H; sc.getContext('2d').drawImage(cv, 0, 0, NET_W, NET_H);
-    const url = sc.toDataURL('image/jpeg', NET_Q);
+    const hi = S.cfg.m === 'room', nw = hi ? 420 : NET_W, nh = hi ? 560 : NET_H;
+    const sc = document.createElement('canvas'); sc.width = nw; sc.height = nh; sc.getContext('2d').drawImage(cv, 0, 0, nw, nh);
+    const url = sc.toDataURL('image/jpeg', hi ? .8 : NET_Q);
     const f = S.photos[S.r] = S.photos[S.r] || {}; f.me = cv; f.meUrl = url;
     const fl = $('pb-fl'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
     S.phase = 'shot'; S.shotAt = performance.now(); render(); sendPhoto(S.r, url); check();
@@ -654,9 +663,23 @@
     g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(x, y); g.rotate(rot || 0); g.font = Math.round(size) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, 0); g.restore();
   }
+  // hapus latar di belakang layar; setelah selesai, hasil digambar ulang
+  function cutLater(r, role) {
+    const f = S.photos[r], im = photoOf(r, role); if (!f || !im) return;
+    f.cut = f.cut || {}; if (f.cut[role] !== undefined) return;
+    f.cut[role] = null;   // sedang diproses
+    const photos = S.photos, redo = () => { if (photos === S.photos && S.phase === 'end' && S.out) compose(); };
+    RM.cut(im).then(p => { f.cut[role] = p; redo(); }).catch(() => { f.cut[role] = false; toast('Latar belum bisa dihapus di salah satu foto, ditampilkan apa adanya'); redo(); });
+  }
+  function drawRoom(g, k, x, y, w, h, F) {
+    cutLater(k, 0); cutLater(k, 1);
+    const f = S.photos[k], a = f && f.cut && f.cut[0], b = f && f.cut && f.cut[1];
+    if (a && b) drawPhoto(g, RM.scene(w, h, S.cfg.bg, a, b), x, y, w, h, F);
+    else { drawPhoto(g, photoOf(k, 0), x, y, w / 2, h, F); drawPhoto(g, photoOf(k, 1), x + w / 2, y, w / 2, h, F); }
+  }
   function compose() {
-    const c = S.cfg, T = THEMES[c.t], F = FILTERS[c.f], pair = c.m === 'pair', cells = cellsOf(c);
-    const pad = T.pad != null ? T.pad : 44, gap = T.gap || 26, aspect = T.asp && !pair ? T.asp : pair ? 3 / 2 : 3 / 4;
+    const c = S.cfg, T = THEMES[c.t], F = FILTERS[c.f], room = c.m === 'room', pair = c.m === 'pair' || room, cells = cellsOf(c);
+    const pad = T.pad != null ? T.pad : 44, gap = T.gap || 26, aspect = room ? 4 / 3 : T.asp && !pair ? T.asp : pair ? 3 / 2 : 3 / 4;
     let cw = Math.floor((1400 - pad * 2 - gap * (c.c - 1)) / c.c); cw = Math.min(cw, T.cwMax || (pair ? 720 : 480));
     const ch = Math.round(cw / aspect), W = pad * 2 + cw * c.c + gap * (c.c - 1), foot = Math.max(150, Math.round(W * .17));
     const H = pad + ch * c.r + gap * (c.r - 1) + foot;
@@ -671,14 +694,16 @@
       const col = k % c.c, row = Math.floor(k / c.c), x = pad + col * (cw + gap), y = pad + row * (ch + gap);
       frameBox(g, T, x, y, cw, ch, rad, gap); rects.push({ x, y, w: cw, h: ch });
       g.save(); rr(g, x, y, cw, ch, rad); g.clip();
-      if (pair) {
+      if (room) drawRoom(g, k, x, y, cw, ch, F);
+      else if (pair) {
         const hw = cw / 2; drawPhoto(g, photoOf(k, 0), x, y, hw, ch, F); drawPhoto(g, photoOf(k, 1), x + hw, y, hw, ch, F);
       } else if (cells % 2 === 1 && k === cells - 1) {
         const rd = S.rounds - 1, hh = ch / 2; drawPhoto(g, photoOf(rd, 0), x, y, cw, hh, F); drawPhoto(g, photoOf(rd, 1), x, y + hh, cw, hh, F);
       } else drawPhoto(g, photoOf(Math.floor(k / 2), k % 2), x, y, cw, ch, F);
       g.restore();
       // hati di sambungan dua foto
-      if (pair) { g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; emoji(g, T.mono ? '♡' : '💗', x + cw / 2, y + ch / 2, cw * .12, 0, 1); g.restore(); }
+      if (room) { /* tanpa hati di tengah */ }
+      else if (pair) { g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; emoji(g, T.mono ? '♡' : '💗', x + cw / 2, y + ch / 2, cw * .12, 0, 1); g.restore(); }
       else if (cells % 2 === 1 && k === cells - 1) { g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 10; emoji(g, T.mono ? '♡' : '💗', x + cw / 2, y + ch / 2, cw * .16, 0, 1); g.restore(); }
       frameTop(g, T, x, y, cw, ch);
       // stiker lucu di sudut frame

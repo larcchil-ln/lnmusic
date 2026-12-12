@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v109-bday';
+const VERSION = 'v110-photoroom';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -54,6 +54,7 @@ const SHELL = [
   '/ln-roomtop.js',
   '/ln-media.js',
   '/ln-photobooth-fx.js',
+  '/ln-photobooth-room.js',
   '/ln-photobooth.js',
   '/ln-gamegrid.js',
   '/ln-desktop.js',
