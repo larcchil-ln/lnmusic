@@ -4,7 +4,7 @@
    - Mode "Selang-seling" (frame bergantian foto kamu & dia) atau "Satu frame berdua" (tiap frame berisi dua orang).
    - 6 tema bingkai, 5 filter, pose acak lucu & romantis tiap jepretan.
    - Foto dikirim lewat koneksi room (PeerJS) dalam potongan kecil: pesan type "PHOTO" otomatis diteruskan host.
-   - Video tidak pernah dikirim; hanya foto hasil jepretan yang dikirim ke pasangan. */
+   - Mode "Satu ruangan": video kamera dikirim langsung (WebRTC) ke pasangan untuk preview live. Mode lain hanya mengirim foto. */
 (function () {
   'use strict';
   if (window.__lnPhoto) return; window.__lnPhoto = 1;
@@ -333,6 +333,9 @@
   .pb-cam{position:relative;width:100%;margin:0 auto;aspect-ratio:3/4;width:min(100%,420px,43.5vh);border-radius:26px;overflow:hidden;background:#150912;border:2px solid rgba(255,170,200,.4);box-shadow:0 20px 60px -24px rgba(255,100,160,.7)}
   .pb-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#150912}
   .pb-cam video.mir{transform:scaleX(-1)}
+  #pb-live{position:absolute;inset:0;width:100%;height:100%;display:none}
+  .pb-cam.room{aspect-ratio:4/3;width:min(100%,500px)}.pb-cam.room video{opacity:0;pointer-events:none}.pb-cam.room #pb-live{display:block}
+  .pb-cam.room #pb-ov{display:none}.pb-cam.room .pb-cnt{font-size:5rem}.pb-cam.room .pb-shut{bottom:40px;padding:10px 22px}
   .pb-cnt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7rem;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(255,80,140,.9);pointer-events:none}
   .pb-shut{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);padding:14px 30px;border:0;border-radius:999px;font-size:1.05rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff5c9a,#ff8a5c);box-shadow:0 6px 24px rgba(255,80,140,.6);z-index:5}
   .pb-shut:active{transform:translateX(-50%) scale(.95)}
@@ -381,7 +384,7 @@
     '<div class="pb-card" id="pb-cd"></div>' +
     '<div class="pb-stage" id="pb-stage">' +
       '<div class="pb-pose" id="pb-pose"></div>' +
-      '<div class="pb-cam"><video id="pb-v" autoplay playsinline muted></video><canvas id="pb-ov" width="480" height="640"></canvas><div class="pb-cnt" id="pb-ct"></div><div class="pb-fl" id="pb-fl"></div><div class="pb-msg" id="pb-sm"></div><button class="pb-shut" id="pb-shut" type="button" style="display:none">📸 Jepret</button>' +
+      '<div class="pb-cam"><video id="pb-v" autoplay playsinline muted></video><video id="pb-rv" autoplay playsinline muted></video><canvas id="pb-live" width="640" height="480"></canvas><canvas id="pb-ov" width="480" height="640"></canvas><div class="pb-cnt" id="pb-ct"></div><div class="pb-fl" id="pb-fl"></div><div class="pb-msg" id="pb-sm"></div><button class="pb-shut" id="pb-shut" type="button" style="display:none">📸 Jepret</button>' +
       '<div class="pb-rev" id="pb-rev"></div></div>' +
       '<div class="pb-sec" id="pb-accs"><div class="pb-chips" id="pb-acc"></div><div class="pb-adj"><button type="button" data-ad="-">A−</button><button type="button" data-ad="+">A+</button><button type="button" data-ad="0">↺ Reset posisi</button><span id="pb-trk"></span></div></div>' +
       '<div class="pb-info"><span class="pb-pill" id="pb-me"></span><span class="pb-pill" id="pb-op"></span><button class="pb-flip" id="pb-flip" type="button">🔄 Putar kamera</button><button class="pb-flip" id="pb-man" type="button">🖐 Manual: Mati</button></div>' +
@@ -389,7 +392,8 @@
     '</div></div>';
   document.body.appendChild(ui);
   const big = document.createElement('div'); big.className = 'pb-big'; big.id = 'pb-big'; document.body.appendChild(big);
-  const cd = $('pb-cd'), vid = $('pb-v');
+  const cd = $('pb-cd'), vid = $('pb-v'), rv = $('pb-rv'), lv = $('pb-live'), cam = vid.parentNode;
+  const isRoom = () => !!RM && S.cfg.m === 'room';
 
   const btn = (a, label, alt) => '<button type="button" class="pb-btn ' + (alt ? 'alt' : '') + '" data-a="' + a + '">' + label + '</button>';
   const chip = (a, v, label, on) => '<button type="button" class="pb-chip' + (on ? ' on' : '') + '" data-a="' + a + '" data-v="' + v + '">' + label + '</button>';
@@ -401,7 +405,7 @@
   function roomSec(a) {
     const c = S.cfg; if (!RM || c.m !== 'room') return '';
     return '<div class="pb-sec"><b>' + (a === 'bg' ? 'RUANGAN' : 'GANTI RUANGAN') + '</b><div class="pb-chips">' + Object.keys(RM.ROOMS).map(k => chip(a, k, RM.ROOMS[k].e + ' ' + RM.ROOMS[k].n, c.bg === k)).join('') + '</div>' +
-      (a === 'bg' ? '<small class="pb-hint">Latar kalian dihapus otomatis. Paling rapi kalau wajah terang, badan kelihatan sampai dada, dan tidak terlalu dekat ke kamera.</small>' : '') + '</div>';
+      (a === 'bg' ? '<small class="pb-hint">Kalian tampil berdua secara live sebelum dijepret (video terkirim langsung ke pasangan). Aksesoris belum tersedia di mode ini. Paling rapi kalau wajah terang, badan kelihatan sampai dada, dan tidak terlalu dekat ke kamera.</small>' : '') + '</div>';
   }
   function setupHtml() {
     const c = S.cfg, n = peerOpen().length, cells = cellsOf(c), rd = roundsOf(c);
@@ -412,7 +416,7 @@
       '<div class="pb-sec"><b>GAYA FRAME</b><div class="pb-chips">' + chip('mode', 'alt', '🔀 Selang-seling', c.m === 'alt') + chip('mode', 'pair', '👫 Satu frame berdua', c.m === 'pair') + (RM ? chip('mode', 'room', '🏠 Satu ruangan', c.m === 'room') : '') + '</div></div>' + roomSec('bg') +
       '<div class="pb-sec"><b>TEMA</b><div class="pb-chips">' + Object.keys(THEMES).map(k => chip('theme', k, THEMES[k].e + ' ' + THEMES[k].n, c.t === k)).join('') + '</div></div>' +
       '<div class="pb-sec"><b>FILTER</b><div class="pb-chips">' + Object.keys(FILTERS).map(k => chip('filt', k, FILTERS[k].n, c.f === k)).join('') + '</div></div>' +
-      accSetup() + miniGrid(c) + '<div class="pb-sum">' + cells + ' frame · ' + rd + '× jepret · sekitar ' + Math.max(1, Math.round(rd * 11 / 60 * 10) / 10) + ' menit</div>' +
+      (c.m === 'room' ? '' : accSetup()) + miniGrid(c) + '<div class="pb-sum">' + cells + ' frame · ' + rd + '× jepret · sekitar ' + Math.max(1, Math.round(rd * 11 / 60 * 10) / 10) + ' menit</div>' +
       (n ? '' : '<p style="color:#ffb9a6">Masuk room bareng dulu untuk mengajak pasangan.</p>') +
       '<div class="pb-row">' + (n ? btn('inv', 'Ajak foto bareng') : '') + btn('close', 'Tutup', 1) + '</div>';
   }
@@ -450,9 +454,10 @@
     const pose = S.poses[S.r] || POSES[0];
     $('pb-pose').innerHTML = p === 'cam' ? '<small>KAMERA</small><b>Mengaktifkan kamera…</b>' :
       '<small>JEPRETAN ' + (S.r + 1) + ' DARI ' + S.rounds + '</small><b>' + esc(pose[0]) + '</b>';
-    rev.classList.toggle('on', p === 'reveal');
+    rev.classList.toggle('on', p === 'reveal' && !isRoom());
+    cam.classList.toggle('room', isRoom());
     if (p !== 'count') ct.textContent = '';
-    sm.textContent = p === 'cam' ? (S.meReady ? 'Menunggu ' + S.opp.name + ' siap…' : 'Izinkan akses kamera saat diminta') :
+    sm.textContent = p === 'reveal' && isRoom() ? 'Cekrek! 💖' : p === 'cam' ? (S.meReady ? (isRoom() && S.opReady ? 'Menyambungkan kalian ke ruangan…' : 'Menunggu ' + S.opp.name + ' siap…') : 'Izinkan akses kamera saat diminta') :
       p === 'shot' ? 'Menunggu foto ' + S.opp.name + '…' : p === 'next' ? 'Bersiap jepretan berikutnya…' : p === 'count' ? (S.manual ? 'Berpose dulu, tekan 📸 Jepret kalau sudah siap' : 'Lihat kamera dan berpose!') : '';
     $('pb-shut').style.display = (p === 'count' && S.manual) ? '' : 'none';
     $('pb-man').textContent = '🖐 Manual: ' + (S.manual ? 'Hidup' : 'Mati');
@@ -532,8 +537,8 @@
   }
   function fxSync() {
     const F = FILTERS[S.cfg.f]; vid.style.filter = F && F.css !== 'none' ? F.css : '';
-    if (!PFX) return; accRefresh();
-    PFX.start({ video: vid, canvas: $('pb-ov'), active: () => S.open && showStage(), facing: () => S.facing, sel: () => AS.sel, adj: () => AS.adj, onState: s => { trkSt = s; trkText(); } });
+    $('pb-accs').style.display = isRoom() ? 'none' : ''; if (!PFX || isRoom()) return; accRefresh();
+    PFX.start({ video: vid, canvas: $('pb-ov'), active: () => S.open && showStage() && !isRoom(), facing: () => S.facing, sel: () => AS.sel, adj: () => AS.adj, onState: s => { trkSt = s; trkText(); } });
   }
   ui.addEventListener('click', e => {
     const a = e.target.closest('[data-acc]'); if (a) { accTap(a.dataset.acc); return; }
@@ -555,6 +560,7 @@
       stopCam();
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: S.facing }, width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false });
       vid.srcObject = stream; await vid.play().catch(() => {});
+      if (L.pc) L.pc.getSenders().forEach(x => { if (x.track && x.track.kind === 'video') x.replaceTrack(stream.getVideoTracks()[0]).catch(() => {}); });
       if (!S.meReady) { S.meReady = 1; send({ k: 'rdy', to: S.opp && S.opp.id }); }
       vid.classList.toggle('mir', S.facing === 'user');
       if (!switching) tryStart();
@@ -564,6 +570,68 @@
     }
   }
   function camFail(msg) { if (S.opp) send({ k: 'bye', to: S.opp.id }); finishGame(msg, true); }
+
+  // ---------- preview live "satu ruangan" ----------
+  const L = { pc: null, q: [], ok: false, peerOk: false, model: false, mir: true, since: 0, gaveUp: false, id: 0, timer: 0 };
+  function linkStop() {
+    L.id++; if (L.pc) { try { L.pc.close(); } catch (e) {} }
+    clearTimeout(L.timer); Object.assign(L, { pc: null, q: [], ok: false, peerOk: false, mir: true, since: 0, gaveUp: false });
+    try { rv.srcObject = null; } catch (e) {}
+  }
+  function liveCheck() {
+    if (L.ok || !L.model || !rv.videoWidth || !S.opp) return;
+    L.ok = true; send({ k: 'live', to: S.opp.id }); tryStart();
+  }
+  async function linkMake() {
+    const id = L.id;
+    let ice = [{ urls: 'stun:stun.l.google.com:19302' }];
+    try { if (typeof getIceServers === 'function') ice = await getIceServers(); } catch (e) {}
+    if (id !== L.id || !stream) return null;
+    const pc = new RTCPeerConnection({ iceServers: ice }), to = S.opp.id;
+    stream.getVideoTracks().forEach(t => pc.addTrack(t, stream));
+    pc.onicecandidate = e => { if (e.candidate && id === L.id) send({ k: 'sig', to, ice: e.candidate.toJSON() }); };
+    pc.ontrack = e => { if (id !== L.id) return; rv.srcObject = e.streams[0] || new MediaStream([e.track]); rv.play().catch(() => {}); };
+    L.pc = pc; return pc;
+  }
+  async function linkOffer() {
+    if (L.since) return; L.since = performance.now();
+    try {
+      const pc = await linkMake(); if (!pc) return;
+      await pc.setLocalDescription(await pc.createOffer());
+      send({ k: 'sig', to: S.opp.id, sdp: { type: 'offer', sdp: pc.localDescription.sdp } });
+    } catch (e) { console.warn('preview live gagal', e); }
+  }
+  let sigChain = Promise.resolve();
+  function linkSignal(d) {
+    const id = L.id;
+    sigChain = sigChain.then(async () => {
+      if (id !== L.id || !S.opp) return;
+      if (d.sdp && d.sdp.type === 'offer' && S.role === 1) {
+        const pc = await linkMake(); if (!pc) return;
+        await pc.setRemoteDescription(d.sdp);
+        await pc.setLocalDescription(await pc.createAnswer());
+        send({ k: 'sig', to: S.opp.id, sdp: { type: 'answer', sdp: pc.localDescription.sdp } });
+      } else if (d.sdp && d.sdp.type === 'answer' && L.pc) await L.pc.setRemoteDescription(d.sdp);
+      else if (d.ice) L.q.push(d.ice);
+      if (L.pc && L.pc.remoteDescription) while (L.q.length) await L.pc.addIceCandidate(L.q.shift()).catch(() => {});
+    }).catch(e => console.warn('sinyal preview', e));
+  }
+  function paint() {
+    if (!S.open || !isRoom() || !inGame() || !S.opp) return;
+    liveCheck();
+    if (S.phase !== 'shot' && S.phase !== 'reveal') {   // saat dijepret, gambar dibekukan sebentar
+      const F = FILTERS[S.cfg.f]; lv.style.filter = F && F.css !== 'none' ? F.css : '';
+      try {
+        const me = L.model && RM.matte(vid, S.facing === 'user'), op = L.model && RM.matte(rv, L.mir);
+        const a = me ? { cv: me } : null, b = op ? { cv: op } : null;
+        RM.scene(640, 480, S.cfg.bg, S.role === 0 ? a : b, S.role === 0 ? b : a, lv);
+        const g = lv.getContext('2d'); g.font = '700 18px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 6;
+        if (!b) g.fillText(L.gaveUp ? 'Preview pasangan tidak tersambung' : 'Menunggu ' + S.opp.name + ' masuk ruangan…', S.role === 0 ? 455 : 185, 200);
+        g.shadowBlur = 0;
+      } catch (e) { console.warn('preview', e); }
+    }
+    clearTimeout(L.timer); L.timer = setTimeout(paint, 60);
+  }
 
   // ---------- jalannya game ----------
   function invite() {
@@ -579,9 +647,18 @@
     S.r = 0; S.photos = []; S.rx = {}; S.meReady = 0; S.opReady = 0; S.invite = null; S.note = ''; S.ov = null; S.out = null; S.miss = 0; S.facing = 'user';
     S.lastMsg = performance.now(); S.camAt = performance.now() + 25000;
     S.open = true; ui.classList.add('on'); S.phase = 'cam'; render(); startCamera(false);
-    if (RM && S.cfg.m === 'room') RM.load().catch(() => {});   // siapkan penghapus latar dari awal
+    linkStop(); sigChain = Promise.resolve();
+    if (isRoom()) {
+      S.camAt = performance.now() + 60000;
+      RM.load().then(() => { L.model = true; }).catch(() => toast('Penghapus latar gagal dimuat, cek internet'));
+      paint();
+    }
   }
-  function tryStart() { if (S.phase === 'cam' && S.role === 0 && S.meReady && S.opReady) goRound(0, true); }
+  function tryStart() {
+    if (S.phase !== 'cam' || S.role !== 0 || !S.meReady || !S.opReady) return;
+    if (isRoom() && !L.gaveUp) { linkOffer(); if (!(L.ok && L.peerOk)) return; }   // tunggu sampai kalian berdua kelihatan
+    goRound(0, true);
+  }
   function goRound(r, announce) { if (announce) send({ k: 'go', to: S.opp.id, r }); startRound(r); }
   const CD_FROM = 5, CD_PREP = 2000;   // jeda siap-siap 2 detik, lalu hitung mundur 5-4-3-2-1
   function startRound(r) {
@@ -595,7 +672,7 @@
       if (va > ta) { sw = vh * ta; sx = (vw - sw) / 2; } else { sh = vw / ta; sy = (vh - sh) / 2; }
       g.save(); if (S.facing === 'user') { g.translate(CAP_W, 0); g.scale(-1, 1); } g.drawImage(vid, sx, sy, sw, sh, 0, 0, CAP_W, CAP_H); g.restore();
     } else { g.fillStyle = '#ffb7d3'; g.fillRect(0, 0, CAP_W, CAP_H); g.font = '120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🙈', CAP_W / 2, CAP_H / 2); }
-    try { if (PFX && AS.sel.length) PFX.burn(g, AS.sel, AS.adj, vid, S.facing); } catch (e) {}
+    try { if (PFX && AS.sel.length && !isRoom()) PFX.burn(g, AS.sel, AS.adj, vid, S.facing); } catch (e) {}
     const hi = S.cfg.m === 'room', nw = hi ? 420 : NET_W, nh = hi ? 560 : NET_H;
     const sc = document.createElement('canvas'); sc.width = nw; sc.height = nh; sc.getContext('2d').drawImage(cv, 0, 0, nw, nh);
     const url = sc.toDataURL('image/jpeg', hi ? .8 : NET_Q);
@@ -628,7 +705,7 @@
   }
   function toReveal() { S.phase = 'reveal'; S.revEnd = performance.now() + 3000; render(); }
   function finishGame(note, noPhotos) {
-    stopCam(); S.phase = 'end'; S.note = note || ''; S.ov = null; S.out = null;
+    stopCam(); linkStop(); S.phase = 'end'; S.note = note || ''; S.ov = null; S.out = null;
     const have = S.photos.some(f => f && f.me);
     if (have && !noPhotos) compose(); else if (!have) S.note = S.note || 'Belum ada foto yang berhasil diambil.';
     ui.classList.add('on'); render();
@@ -767,7 +844,9 @@
     if (d.k === 'hb' && !mine) { S.seen[d.from] = now; return; }
     if (!mine || !S.opp || d.from !== S.opp.id) return;
     S.lastMsg = now;
-    if (d.k === 'hb') { if (d.rdy && !S.opReady) { S.opReady = 1; tryStart(); if (S.phase === 'cam') render(); } }
+    if (d.k === 'sig') { if (inGame() && isRoom()) linkSignal(d); }
+    else if (d.k === 'live') { L.peerOk = true; tryStart(); }
+    else if (d.k === 'hb') { L.mir = d.fm !== 0; if (d.rdy && !S.opReady) { S.opReady = 1; tryStart(); if (S.phase === 'cam') render(); } }
     else if (d.k === 'rdy') { S.opReady = 1; tryStart(); if (S.phase === 'cam') render(); }
     else if (d.k === 'go') { const r = d.r | 0; if (S.role === 1 && r >= 0 && r < S.rounds && (S.phase === 'cam' || r > S.r || S.phase === 'next')) startRound(r); }
     else if (d.k === 'pc') gotChunk(d);
@@ -801,7 +880,8 @@
     } else if (S.phase === 'next' && now > S.nextAt) finishGame('Koneksi pasanganmu terputus.');
     else if (S.phase === 'cam' && now > S.camAt) { if (S.opp) send({ k: 'bye', to: S.opp.id }); finishGame('Pasangan belum siap. Coba ajak lagi.', true); }
     if (inGame()) {
-      send({ k: 'hb', to: S.opp.id, rdy: S.meReady ? 1 : 0 });
+      send({ k: 'hb', to: S.opp.id, rdy: S.meReady ? 1 : 0, fm: S.facing === 'user' ? 1 : 0 });
+      if (isRoom() && S.phase === 'cam' && S.role === 0 && L.since && !L.gaveUp && now - L.since > 20000) { L.gaveUp = true; toast('Preview live belum tersambung, lanjut foto saja'); tryStart(); }
       if (now - S.lastMsg > 15000) { finishGame(S.photos.some(f => f && f.me) ? 'Koneksi pasanganmu terputus. Ini foto yang sempat diambil.' : 'Koneksi pasanganmu terputus.', !S.photos.some(f => f && f.me)); toast('Koneksi pasangan terputus'); }
     }
     if (S.phase === 'wait' && now > S.waitT) { S.phase = 'idle'; render(); }
@@ -821,7 +901,7 @@
     if (!force && (inGame() || S.ov === 'confirm')) { S.ov = 'confirm'; ui.classList.add('on'); showConfirm(); return; }
     if (inGame() && S.opp) send({ k: 'bye', to: S.opp.id });
     if (S.phase === 'wait') send({ k: 'cx' });
-    stopCam(); big.classList.remove('on');
+    stopCam(); linkStop(); big.classList.remove('on');
     S.open = false; S.phase = 'idle'; S.ov = null; S.opp = null; S.note = ''; S.photos = []; S.rx = {}; S.out = null; S.meReady = 0; S.opReady = 0;
     ui.classList.remove('on'); render(); refreshCard();
   }

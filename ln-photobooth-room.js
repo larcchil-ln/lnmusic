@@ -30,28 +30,37 @@
 
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
-  // foto -> potongan orang (latar transparan) + kotak batas badannya
-  async function cut(img) {
-    const s = await load();
-    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    const src = canvas(w, h), sg = src.getContext('2d'); sg.drawImage(img, 0, 0, w, h);
-    const res = s.segment(src), masks = res.confidenceMasks;
-    const m = masks[0], mw = m.width, mh = m.height, a = m.getAsFloat32Array();
+  const buf = new WeakMap();
+  function bufs(src) {
+    let b = buf.get(src); if (!b) { b = { img: canvas(360, 480), mask: canvas(1, 1) }; buf.set(src, b); }
+    return b;
+  }
+  // gambar/video -> potongan orang 3:4 (latar transparan). Sinkron; panggil setelah load() selesai.
+  function matte(source, mirror) {
+    if (!seg) return null;
+    const sw = source.videoWidth || source.naturalWidth || source.width, sh = source.videoHeight || source.naturalHeight || source.height;
+    if (!sw || !sh) return null;
+    const b = bufs(source), img = b.img, w = img.width, h = img.height, g = img.getContext('2d');
+    let cw = sw, ch = sh; if (sw / sh > .75) cw = sh * .75; else ch = sw / .75;
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+    g.save(); if (mirror) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(source, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h); g.restore();
+    const res = seg.segment(img), masks = res.confidenceMasks, m = masks[0], mw = m.width, mh = m.height, a = m.getAsFloat32Array();
     const flip = masks.length > 1;   // model multi-kelas: mask 0 = latar
-    const mc = canvas(mw, mh), mg = mc.getContext('2d'), id = mg.createImageData(mw, mh);
-    let x0 = mw, y0 = mh, x1 = -1, y1 = -1;
+    const mc = b.mask; if (mc.width !== mw || mc.height !== mh) { mc.width = mw; mc.height = mh; }
+    const mg = mc.getContext('2d'), id = mg.createImageData(mw, mh);
     for (let i = 0; i < a.length; i++) {
-      const p = flip ? 1 - a[i] : a[i];
-      let t = Math.min(1, Math.max(0, (p - .3) / .45)); t = t * t * (3 - 2 * t);   // tepi lembut
-      id.data[i * 4 + 3] = t * 255;
-      if (p > .6) { const x = i % mw, y = (i / mw) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      let t = Math.min(1, Math.max(0, ((flip ? 1 - a[i] : a[i]) - .3) / .45));
+      id.data[i * 4 + 3] = t * t * (3 - 2 * t) * 255;   // tepi lembut
     }
     try { res.close(); } catch (e) {}
-    if (x1 < 0 || (x1 - x0) * (y1 - y0) < mw * mh * .04) throw new Error('orang tidak terdeteksi');
     mg.putImageData(id, 0, 0);
-    sg.globalCompositeOperation = 'destination-in'; sg.drawImage(mc, 0, 0, w, h);
-    const kx = w / mw, ky = h / mh;
-    return { cv: src, x: x0 * kx, y: y0 * ky, w: (x1 - x0 + 1) * kx, h: (y1 - y0 + 1) * ky };
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(mc, 0, 0, w, h); g.globalCompositeOperation = 'source-over';
+    return img;
+  }
+  async function cut(img) {
+    await window.LNPBRoom.load();
+    const out = window.LNPBRoom.matte(img, false); if (!out) throw new Error('gagal memotong');
+    return { cv: out };
   }
 
   function box(g, x, y, w, h, r, fill) {
@@ -116,26 +125,34 @@
     kafe(g, W, H) { table(g, W, H, '#7b4c2d', '#3f2415'); cup(g, W * .42, H * .935, W * .065, '#fff'); cup(g, W * .58, H * .935, W * .065, '#fff'); }
   };
 
+  let tint = null;
   function person(g, p, cx, W, H, light) {
-    // samakan tinggi badan; bagian bawah selalu menempel ke dasar supaya tepi potongan tertutup meja
-    const k = Math.min(H * .8 / p.h, W * .62 / p.w);
-    const dw = p.w * k, dh = p.h * k, x = cx - dw / 2, y = H - dh;
-    const c = canvas(Math.ceil(dw), Math.ceil(dh)), q = c.getContext('2d');
-    q.drawImage(p.cv, p.x, p.y, p.w, p.h, 0, 0, c.width, c.height);
-    q.globalCompositeOperation = 'source-atop'; q.fillStyle = light; q.fillRect(0, 0, c.width, c.height);   // cahaya ruangan
-    g.save(); g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = W * .035; g.shadowOffsetX = W * .014; g.shadowOffsetY = W * .008;
-    g.drawImage(c, x, y); g.restore();
+    // posisi & ukuran tetap, supaya preview live persis sama dengan hasil foto
+    const dh = Math.round(H * .95), dw = Math.round(dh * .75);
+    tint = tint || canvas(1, 1); if (tint.width !== dw || tint.height !== dh) { tint.width = dw; tint.height = dh; }
+    const q = tint.getContext('2d');
+    q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, dw, dh); q.drawImage(p.cv, 0, 0, dw, dh);
+    q.globalCompositeOperation = 'source-atop'; q.fillStyle = light; q.fillRect(0, 0, dw, dh);   // cahaya ruangan
+    g.save(); g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = W * .03; g.shadowOffsetX = W * .012; g.shadowOffsetY = W * .007;
+    g.drawImage(tint, cx - dw / 2, H - dh); g.restore();
   }
 
-  // a & b = hasil cut(); menghasilkan satu foto ruangan
-  function scene(W, H, key, a, b) {
-    const R = ROOMS[key] ? key : 'bilik', cv = canvas(W, H), g = cv.getContext('2d');
-    BACK[R](g, W, H);
-    if (a) person(g, a, W * .32, W, H, ROOMS[R].light);
-    if (b) person(g, b, W * .68, W, H, ROOMS[R].light);
-    FRONT[R](g, W, H);
+  const layers = {};
+  function layer(kind, R, W, H) {
+    const k = kind + R + W + 'x' + H;
+    if (!layers[k]) { layers[k] = canvas(W, H); (kind === 'b' ? BACK : FRONT)[R](layers[k].getContext('2d'), W, H); }
+    return layers[k];
+  }
+  // a = orang kiri, b = orang kanan ({cv}); target opsional untuk preview
+  function scene(W, H, key, a, b, target) {
+    const R = ROOMS[key] ? key : 'bilik', cv = target || canvas(W, H), g = cv.getContext('2d');
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    g.drawImage(layer('b', R, W, H), 0, 0);
+    if (a) person(g, a, W * .29, W, H, ROOMS[R].light);
+    if (b) person(g, b, W * .71, W, H, ROOMS[R].light);
+    g.drawImage(layer('f', R, W, H), 0, 0);
     return cv;
   }
 
-  window.LNPBRoom = { ROOMS, load, cut, scene };
+  window.LNPBRoom = { ROOMS, load, matte, cut, scene };
 })();
