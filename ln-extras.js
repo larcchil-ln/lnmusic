@@ -136,12 +136,6 @@
     const diffMs = now - JADIAN_DATE;
     const daysTogether = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
 
-    let nextAnniv = new Date(now.getFullYear(), 10, 15);
-    if (now > nextAnniv && now.toDateString() !== nextAnniv.toDateString()) {
-      nextAnniv.setFullYear(now.getFullYear() + 1);
-    }
-    const daysToAnniv = Math.ceil((nextAnniv - now) / (1000 * 60 * 60 * 24));
-
     function nextBirthday(dateStr, name) {
       if (!dateStr) return null;
       const [, m, d] = dateStr.split('-').map(Number);
@@ -158,19 +152,13 @@
     const nearestBday = !bLeo ? bNana : !bNana ? bLeo : bLeo.days <= bNana.days ? bLeo : bNana;
 
     let autoGreeting = null;
-    if (now.getMonth() === 10 && now.getDate() === 15 && daysTogether >= 365) {
-      const yrs = Math.floor(daysTogether / 365);
-      autoGreeting = `🎉 Happy ${yrs}st Anniversary Leo & Nana! Terima kasih sudah bertahan & tumbuh bareng sejauh ini ❤️`;
-    } else if (now.getDate() === 15 && daysTogether > 0) {
-      const months = Math.max(1, Math.round(daysTogether / 30));
-      autoGreeting = `💖 Happy ${months} Month Mensiversary Leo & Nana! Semoga makin sayang tiap harinya ✨`;
-    } else if (bNana && bNana.isToday) {
+    if (bNana && bNana.isToday) {
       autoGreeting = `🎂 Selamat Ulang Tahun Sayangku Nana! Semoga selalu bahagia, sehat, dan lagu-lagu di sini selalu nemenin kamu ❤️`;
     } else if (bLeo && bLeo.isToday) {
       autoGreeting = `🎂 Selamat Ulang Tahun Leo! Makasih sudah bikin ruang spesial ini buat kita berdua ❤️`;
     }
 
-    return { daysTogether, daysToAnniv, nearestBday, autoGreeting };
+    return { daysTogether, nearestBday, autoGreeting };
   }
 
   // 3. HOOK KE FUNGSI BAWAAN INDEX.HTML
