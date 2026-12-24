@@ -274,6 +274,7 @@ module.exports = async (q, s) => {
   // Batas paket Hobby Vercel = 12 fungsi. /api/config dan /api/resolve digabung ke sini lewat rewrite di vercel.json
   // (file aslinya jadi api/_config.js dan api/_resolve.js; awalan _ = bukan fungsi). Alamat lama tetap berfungsi.
   const fn = q.query && q.query._fn;
+  if (fn === 'turn') return require('./_turn')(q, s);
   if (fn === 'config') return require('./_config')(q, s);
   if (fn === 'resolve') return require('./_resolve')(q, s);
   if (fn === 'artist') return require('./_artist')(q, s);
