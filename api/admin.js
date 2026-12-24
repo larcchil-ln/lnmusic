@@ -27,7 +27,7 @@ module.exports = async (q, s) => {
   const add = (k, v) => { if (v && !arr(k).includes(v)) arr(k).push(v); };
   const del = (k, v) => { cfg[k] = arr(k).filter(x => x !== v); };
   switch (b.action) {
-    case 'lock': cfg.locked = !!b.on; if (typeof b.msg === 'string') cfg.msg = b.msg.slice(0, 200); await save(); break;
+    case 'lock': cfg.locked = !!b.on; if (typeof b.msg === 'string') cfg.msg = b.msg.slice(0, 4000); await save(); break;
     case 'bday': {
       const o = cfg.bday || {}, d = b.data, t = (x, n) => String(x == null ? '' : x).slice(0, n);
       if (d && typeof d === 'object') {
