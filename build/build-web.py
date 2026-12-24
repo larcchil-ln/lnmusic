@@ -20,7 +20,7 @@ WWW = PROJECT / "www"
 DIST = ROOT / "dist"
 
 # bukan bagian situs yang disajikan
-EXCLUDE = {"api", "node_modules", "dist", ".build", ".git", ".github", "build", "package.json",
+EXCLUDE = {"api", "middleware.js", "node_modules", "dist", ".build", ".git", ".github", "build", "package.json",
            "package-lock.json", "vercel.json", "NATIVE-READCHUNK.md", ".vercel"}
 
 
