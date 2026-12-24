@@ -53,6 +53,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/turn",
+      "destination": "/api/import?_fn=turn"
+    },
+    {
       "source": "/api/config",
       "destination": "/api/import?_fn=config"
     },
