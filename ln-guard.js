@@ -16,14 +16,23 @@
   }
   var lastB = '', box = null;
   function lock(msg) {
-    if (!box) {
+    if (!box) {   // dibuat sekali saja, supaya video tidak mengulang dari awal tiap cek server
       box = document.createElement('div');
-      box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#000;color:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:12px;font-family:system-ui,sans-serif';
+      box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#050303;color:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0;gap:20px;font-family:system-ui,sans-serif';
+      var v = document.createElement('video');
+      v.src = '/lock.mp4'; v.muted = v.autoplay = v.loop = v.playsInline = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      var m = 'radial-gradient(closest-side,#000 70%,transparent 100%)';
+      v.style.cssText = 'width:100%;max-width:900px;max-height:75%;aspect-ratio:57/34;object-fit:cover;-webkit-mask-image:' + m + ';mask-image:' + m;
+      var t = document.createElement('div'); t.style.cssText = 'font-size:14px;color:#d4d4d8;max-width:320px;padding:0 24px';
+      var h = document.createElement('div'); h.textContent = 'Ketuk layar untuk suara'; h.style.cssText = 'font-size:11px;color:#71717a';
+      box.append(v, t, h);
+      box.onclick = function () { v.muted = !v.muted; h.textContent = v.muted ? 'Ketuk layar untuk suara' : 'Ketuk lagi untuk senyap'; v.play().catch(function () {}); };
       document.body.appendChild(box);
+      v.play().catch(function () {});
       try { teardownPeer(); } catch (e) {} try { ytPlayer.pauseVideo(); } catch (e) {}
     }
-    box.innerHTML = '<div style="font-size:48px">✌︎㋡</div><div style="font-size:18px;font-weight:700">Bad mood</div><div style="font-size:13px;color:#a1a1aa;max-width:320px"></div>';
-    box.lastChild.textContent = msg;
+    box.children[1].textContent = msg;
   }
   function unlock() { if (box) { box.remove(); box = null; location.reload(); } }
   function apply(d) {
