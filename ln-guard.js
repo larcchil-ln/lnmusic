@@ -29,7 +29,7 @@
       var m = 'radial-gradient(closest-side,#000 70%,transparent 100%)';
       v.style.cssText = 'pointer-events:none;width:100%;max-width:900px;max-height:75%;aspect-ratio:57/34;object-fit:cover;-webkit-mask-image:' + m + ';mask-image:' + m;
       var t = document.createElement('pre'); t.style.cssText = 'margin:0;padding:0 12px;max-width:100%;max-height:40vh;overflow:auto;box-sizing:border-box;white-space:pre;text-align:left;font:14px/1.2 monospace;color:#d4d4d8';
-      var h = document.createElement('div'); h.textContent = 'Ketuk layar untuk suara'; h.style.cssText = 'font-size:11px;color:#71717a';
+      var h = document.createElement('div'); h.textContent = '⏹️ Stop'; h.style.cssText = 'font-size:11px;color:#71717a';
       box.append(v, t, h);
       box.onclick = function () { v.muted = !v.muted; h.textContent = v.muted ? 'Ketuk layar untuk suara' : 'Ketuk lagi untuk senyap'; v.play().catch(function () {}); };
       document.body.appendChild(box);
