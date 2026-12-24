@@ -37,7 +37,7 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 video{width:100%;max-width:900px;max-height:75%;object-fit:cover;aspect-ratio:57/34;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent);mask-image:radial-gradient(closest-side,#000 70%,transparent)}
 pre{margin:0;padding:0 12px;max-width:100%;max-height:40vh;overflow:auto;box-sizing:border-box;white-space:pre;text-align:left;font:14px/1.2 monospace;color:#d4d4d8}small{color:#71717a;font-size:11px}</style></head><body>
 <video src="/lock.mp4" autoplay muted loop playsinline preload="auto" disablepictureinpicture controlslist="nodownload noremoteplayback"></video>
-<pre>${esc(msg)}</pre><small>Ketuk layar untuk suara</small>
+<pre>${esc(msg)}</pre><small>▶️ play</small>
 <script>
 var v=document.querySelector('video');v.muted=true;v.play().catch(function(){});
 document.addEventListener('contextmenu',function(e){e.preventDefault()});
