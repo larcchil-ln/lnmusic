@@ -17,13 +17,16 @@
   var lastB = '', box = null;
   function lock(msg) {
     if (!box) {   // dibuat sekali saja, supaya video tidak mengulang dari awal tiap cek server
-      box = document.createElement('div');
+      box = document.createElement('div'); box.id = 'ln-lock';
       box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#050303;color:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0;gap:20px;font-family:system-ui,sans-serif';
       var v = document.createElement('video');
       v.src = '/lock.mp4'; v.muted = v.autoplay = v.loop = v.playsInline = true;
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      v.disablePictureInPicture = true; v.setAttribute('controlslist', 'nodownload noremoteplayback');
+      box.oncontextmenu = function (e) { e.preventDefault(); };
+      box.style.userSelect = box.style.webkitUserSelect = box.style.webkitTouchCallout = 'none';
       var m = 'radial-gradient(closest-side,#000 70%,transparent 100%)';
-      v.style.cssText = 'width:100%;max-width:900px;max-height:75%;aspect-ratio:57/34;object-fit:cover;-webkit-mask-image:' + m + ';mask-image:' + m;
+      v.style.cssText = 'pointer-events:none;width:100%;max-width:900px;max-height:75%;aspect-ratio:57/34;object-fit:cover;-webkit-mask-image:' + m + ';mask-image:' + m;
       var t = document.createElement('div'); t.style.cssText = 'font-size:14px;color:#d4d4d8;max-width:320px;padding:0 24px';
       var h = document.createElement('div'); h.textContent = 'Ketuk layar untuk suara'; h.style.cssText = 'font-size:11px;color:#71717a';
       box.append(v, t, h);

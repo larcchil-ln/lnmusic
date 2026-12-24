@@ -6,7 +6,7 @@
  * - TIDAK menyentuh: /api/*, YouTube, signaling PeerJS, LRCLIB, atau request non-GET.
  * Naikkan VERSION setiap kali daftar SHELL berubah.
  */
-const VERSION = 'v112-lockvideo';
+const VERSION = 'v114-lockserver';
 const SHELL_CACHE = 'lnmusic-shell-' + VERSION;
 const CDN_CACHE = 'lnmusic-cdn-' + VERSION;
 const SHELL = [
@@ -160,8 +160,11 @@ self.addEventListener('fetch', event => {
     if (isLogin) { event.respondWith(refresh().catch(() => caches.match('/index.html').then(clean))); return; }
     event.respondWith(
       caches.match('/index.html').then(cached => {
-        if (cached) { event.waitUntil(refresh().catch(() => {})); return clean(cached); }
-        return refresh().catch(() => caches.match('/').then(clean));
+        const net = refresh();   // jaringan dulu, supaya layar kunci dari server langsung tampil
+        if (!cached) return net.catch(() => caches.match('/').then(clean));
+        event.waitUntil(net.catch(() => {}));
+        const lambat = new Promise(ok => setTimeout(() => ok(clean(cached)), 3000));
+        return Promise.race([net.catch(() => clean(cached)), lambat]);
       })
     );
     return;

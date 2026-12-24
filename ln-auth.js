@@ -381,8 +381,13 @@
   function isNative() { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) || location.hostname === 'localhost' || location.protocol === 'file:' || location.protocol === 'capacitor:'; } catch (e) { return false; } }
   function toLogin() {
     if (isNative() || guestInvite()) return false;
-    try { var c = +sessionStorage.getItem('ln_lr') || 0; if (c >= 3) return false; sessionStorage.setItem('ln_lr', String(c + 1)); } catch (e) {}
-    try { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search + location.hash)); return true; } catch (e) { return false; }
+    try { var c = +sessionStorage.getItem('ln_lr') || 0; if (c >= 3) return false; } catch (e) {}
+    (window.lnLockP || Promise.resolve(false)).then(function (k) {
+      if (k) return;   // website terkunci: tetap di sini, ln-guard.js menampilkan video
+      try { sessionStorage.setItem('ln_lr', String((+sessionStorage.getItem('ln_lr') || 0) + 1)); } catch (e) {}
+      location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
+    });
+    return true;
   }
   function show(instant) {
     if (!isOpen() && toLogin()) return;
