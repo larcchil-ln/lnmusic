@@ -35,9 +35,9 @@ const page = msg => `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <style>html,body{margin:0;height:100%;background:#050303;font-family:system-ui,sans-serif;text-align:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
 video{width:100%;max-width:900px;max-height:75%;object-fit:cover;aspect-ratio:57/34;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent);mask-image:radial-gradient(closest-side,#000 70%,transparent)}
-p{margin:0;padding:0 24px;max-width:320px;color:#d4d4d8;font-size:14px}small{color:#71717a;font-size:11px}</style></head><body>
+pre{margin:0;padding:0 12px;max-width:100%;max-height:40vh;overflow:auto;box-sizing:border-box;white-space:pre;text-align:left;font:14px/1.2 monospace;color:#d4d4d8}small{color:#71717a;font-size:11px}</style></head><body>
 <video src="/lock.mp4" autoplay muted loop playsinline preload="auto" disablepictureinpicture controlslist="nodownload noremoteplayback"></video>
-<p>${esc(msg)}</p><small>Ketuk layar untuk suara</small>
+<pre>${esc(msg)}</pre><small>Ketuk layar untuk suara</small>
 <script>
 var v=document.querySelector('video');v.muted=true;v.play().catch(function(){});
 document.addEventListener('contextmenu',function(e){e.preventDefault()});
@@ -47,5 +47,7 @@ function cek(){fetch('/api/config',{cache:'no-store',headers:{'x-admin-token':t}
 if(j.locked!==false)return;
 if(t){if(sessionStorage.getItem('ln_try'))return;sessionStorage.setItem('ln_try','1');document.cookie='ln_adm='+t+';path=/;max-age=43200;secure;samesite=lax'}
 location.reload()}).catch(function(){})}
+function pas(p){p.style.fontSize='14px';var w=p.scrollWidth,c=p.clientWidth;if(w>c)p.style.fontSize=Math.max(4,14*(c-24)/(w-24))+'px'}
+var p=document.querySelector('pre');pas(p);addEventListener('resize',function(){pas(p)});
 cek();setInterval(cek,10000);
 </script></body></html>`;

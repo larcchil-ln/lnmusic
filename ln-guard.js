@@ -15,6 +15,7 @@
     return s;
   }
   var lastB = '', box = null;
+  function pas(p){p.style.fontSize='14px';var w=p.scrollWidth,c=p.clientWidth;if(w>c)p.style.fontSize=Math.max(4,14*(c-24)/(w-24))+'px'}
   function lock(msg) {
     if (!box) {   // dibuat sekali saja, supaya video tidak mengulang dari awal tiap cek server
       box = document.createElement('div'); box.id = 'ln-lock';
@@ -27,7 +28,7 @@
       box.style.userSelect = box.style.webkitUserSelect = box.style.webkitTouchCallout = 'none';
       var m = 'radial-gradient(closest-side,#000 70%,transparent 100%)';
       v.style.cssText = 'pointer-events:none;width:100%;max-width:900px;max-height:75%;aspect-ratio:57/34;object-fit:cover;-webkit-mask-image:' + m + ';mask-image:' + m;
-      var t = document.createElement('div'); t.style.cssText = 'font-size:14px;color:#d4d4d8;max-width:320px;padding:0 24px';
+      var t = document.createElement('pre'); t.style.cssText = 'margin:0;padding:0 12px;max-width:100%;max-height:40vh;overflow:auto;box-sizing:border-box;white-space:pre;text-align:left;font:14px/1.2 monospace;color:#d4d4d8';
       var h = document.createElement('div'); h.textContent = 'Ketuk layar untuk suara'; h.style.cssText = 'font-size:11px;color:#71717a';
       box.append(v, t, h);
       box.onclick = function () { v.muted = !v.muted; h.textContent = v.muted ? 'Ketuk layar untuk suara' : 'Ketuk lagi untuk senyap'; v.play().catch(function () {}); };
@@ -35,7 +36,7 @@
       v.play().catch(function () {});
       try { teardownPeer(); } catch (e) {} try { ytPlayer.pauseVideo(); } catch (e) {}
     }
-    box.children[1].textContent = msg;
+    box.children[1].textContent = msg; pas(box.children[1]);
   }
   function unlock() { if (box) { box.remove(); box = null; location.reload(); } }
   function apply(d) {
