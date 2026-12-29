@@ -3,17 +3,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Senar Cahaya</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:14px system-ui,sans-serif}
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
+:root{--c:#4fe3ff}
+html,body{margin:0;height:100%;overflow:hidden;color:#d9f8ff;font:14px 'Chakra Petch',system-ui,sans-serif;background:#020a12}
 body{display:flex;flex-direction:column;height:100dvh}
 canvas{flex:1;min-height:0;width:100%;object-fit:contain}
-#bar{padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#0009}
-button,select{font:inherit;padding:9px 11px;border-radius:8px;border:0;background:#eee;color:#000}
-#s{width:100%;text-align:center}
+#bar{padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:640px;margin:auto;box-sizing:border-box;border-top:1px solid #4fe3ff66;box-shadow:0 -6px 24px #4fe3ff22}
+button,select{font:500 13px 'Chakra Petch',system-ui,sans-serif;padding:10px 4px;border:1px solid #4fe3ff77;border-radius:4px 12px;background:#06202e;color:#d9f8ff;min-width:0}
+button:active,button:focus-visible,select:focus-visible{background:var(--c);color:#02131c}
+button:disabled{opacity:.4}
+#go,#rec{grid-column:span 2;font-weight:700;font-size:15px}
+#s{grid-column:1/-1;text-align:center;color:var(--c)}
 </style></head><body>
 <canvas id="c" width="480" height="640"></canvas>
 <div id="bar"><div id="s">Pilih nada, lalu nyalakan kamera.</div>
 <select id="root" aria-label="Nada dasar"></select>
 <select id="mode" aria-label="Tangga nada"><option value="maj">Mayor</option><option value="min">Minor</option></select>
+<select id="inst" aria-label="Suara"><option value="gitar">Gitar akustik</option><option value="piano">Piano</option><option value="synth">Synth</option></select>
 <select id="play" aria-label="Jenis bunyi"><option value="note">Nada</option><option value="chord">Chord</option></select>
 <button id="go">Nyalakan kamera</button><button id="rec">Mulai rekam</button><button id="clr">Hapus senar</button><button id="full">Layar penuh</button></div>
 <script type="module">
@@ -22,7 +28,7 @@ v.muted=true; v.playsInline=true;
 const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const HUE=['#c9a6ff','#ffe08a','#ff9ad5','#9ad8ff'];
-let lm, strings=[], draft=null, pinched={}, last={}, audio, recorder;
+let bus, eq, lm, strings=[], draft=null, pinched={}, last={}, audio, recorder;
 
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 NOTES.forEach((n,i)=>$('root').add(new Option(n,i)));
@@ -33,18 +39,37 @@ function burst(x,y,color,n=18){
   for(let i=0;i<n;i++){const a=Math.random()*7,v=1+Math.random()*4;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,color})}
   if(sparks.length>150)sparks.splice(0,sparks.length-150);
 }
+const cache={};
+function guitar(m){ // Karplus-Strong: tiruan senar yang dipetik
+  if(cache[m])return cache[m];
+  const sr=audio.sampleRate, N=Math.round(sr/note2hz(m)), buf=audio.createBuffer(1,sr*2,sr), d=buf.getChannelData(0);
+  let prev=0;
+  for(let i=0;i<N;i++){prev=(prev+Math.random()*2-1)/2;d[i]=prev*1.6}
+  for(let i=N;i<d.length;i++)d[i]=.498*(d[i-N]+d[i-N+1]);
+  return cache[m]=buf;
+}
+function sound(inst,m,t,vol){
+  const a=audio.createGain(), end=t+2;
+  a.connect(bus);
+  a.gain.setValueAtTime(vol,t); a.gain.exponentialRampToValueAtTime(.001,end);
+  if(inst==='gitar'){const src=audio.createBufferSource();src.buffer=guitar(m);src.connect(a);src.start(t);src.stop(end);return}
+  const parts=inst==='piano'?[[1,1,'sine'],[2,.4,'sine'],[3,.15,'sine'],[4,.08,'sine']]:[[1,1,'triangle']];
+  for(const [mult,amp,type] of parts){
+    const o=audio.createOscillator(), h=audio.createGain();
+    o.type=type;o.frequency.value=note2hz(m)*mult;
+    h.gain.setValueAtTime(amp*.7,t);h.gain.exponentialRampToValueAtTime(.001,t+2/mult);
+    o.connect(h);h.connect(a);o.start(t);o.stop(end);
+  }
+}
 function pluck(i){
   const scale=$('mode').value==='maj'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10];
   const at=d=>60+Number($('root').value)+scale[d%7]+12*Math.floor(d/7);
   const chord=$('play').value==='chord';
   const tones=chord?[at(i),at(i+2),at(i+4)]:[at(i)];
-  for(const m of tones){
-    const o=audio.createOscillator(), a=audio.createGain(), n=audio.currentTime;
-    o.type='triangle'; o.frequency.value=note2hz(m);
-    a.gain.setValueAtTime(.3/tones.length,n); a.gain.exponentialRampToValueAtTime(.001,n+1.4);
-    o.connect(a); a.connect(audio.destination); if(audio.rec)a.connect(audio.rec);
-    o.start(n); o.stop(n+1.4);
-  }
+  const inst=$('inst').value;
+  // gitar: chord dibunyikan 6 senar berurutan seperti digenjreng
+  const voices=inst==='gitar'&&chord?[tones[0]-12,tones[2]-12,tones[0],tones[1],tones[2],tones[0]+12]:tones;
+  voices.forEach((m,k)=>sound(inst,m,audio.currentTime+(inst==='gitar'?k*.022:0),.5/Math.sqrt(voices.length)));
   lit=tones.map(m=>m%12);
   const third=(tones[1]-tones[0]+12)%12;
   say2('petik '+note(tones[0])+(chord?(third===4?' mayor':(tones[2]-tones[0]+12)%12===6?' dim':' minor'):''));
@@ -57,13 +82,19 @@ function effects(u){
 }
 function panel(u,hands){
   const W=c.width, w=230*u, h=128*u, x=W-w-8*u, y=8*u;
-  g.fillStyle='#000b';g.fillRect(x,y,w,h);
-  g.font=11*u+'px monospace';g.textAlign='left';g.fillStyle='#8dffb0';
+  g.fillStyle='#021420cc';g.fillRect(x,y,w,h);g.strokeStyle='#4fe3ff';g.lineWidth=u;g.strokeRect(x,y,w,h);
+  // bingkai sudut dan equalizer
+  const L=30*u,H=c.height;g.lineWidth=3*u;g.beginPath();
+  for(const [px,py,dx,dy] of [[6,6,1,1],[W-6,6,-1,1],[6,H-6,1,-1],[W-6,H-6,-1,-1]]){g.moveTo(px+dx*L,py);g.lineTo(px,py);g.lineTo(px,py+dy*L)}
+  g.stroke();
+  if(eq){const f=new Uint8Array(eq.frequencyBinCount);eq.getByteFrequencyData(f);g.fillStyle='#4fe3ffaa';
+    f.forEach((val,i)=>{const bw=(W-80*u)/f.length,bh=val/255*60*u;g.fillRect(40*u+i*bw,H-10*u-bh,bw*.6,bh)})}
+  g.font=11*u+'px "Chakra Petch",monospace';g.textAlign='left';g.fillStyle='#4fe3ff';
   g.fillText('Live tracking  '+fps.toFixed(0)+' fps',x+8*u,y+16*u);
   g.fillText('tangan '+hands+'  senar '+strings.length+'  '+note(Number($('root').value))+' '+$('mode').value,x+8*u,y+31*u);
   g.fillStyle='#fff';log.forEach((t,i)=>g.fillText('> '+t,x+8*u,y+(48+i*14)*u));
-  g.textAlign='center';g.font=9*u+'px monospace';
-  NOTES.forEach((n,i)=>{const nx=x+4*u+i*18.5*u;g.fillStyle=lit.includes(i)?'#ffe08a':'#333';g.fillRect(nx,y+105*u,17*u,17*u);g.fillStyle=lit.includes(i)?'#000':'#fff';g.fillText(n,nx+8.5*u,y+117*u)});
+  g.textAlign='center';g.font=9*u+'px "Chakra Petch",monospace';
+  NOTES.forEach((n,i)=>{const nx=x+4*u+i*18.5*u;g.fillStyle=lit.includes(i)?'#4fe3ff':'#0b3346';g.fillRect(nx,y+105*u,17*u,17*u);g.fillStyle=lit.includes(i)?'#000':'#fff';g.fillText(n,nx+8.5*u,y+117*u)});
 }
 const side=(p,a,b)=>Math.sign((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x));
 const crosses=(p,q,a,b)=>side(p,a,b)!==side(q,a,b)&&side(a,p,q)!==side(b,p,q);
@@ -91,11 +122,13 @@ function frame(){
     const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y), r=d(4,8)/d(0,9);
     pinched[j]=pinched[j]? r<.5 : r<.3;
     if(pinched[j]) pins.push({x:(p[4].x+p[8].x)/2,y:(p[4].y+p[8].y)/2});
-    g.strokeStyle='#ff3b30'; g.lineWidth=3;
+    g.strokeStyle='#4fe3ffaa'; g.lineWidth=3;
     for(const [a,b] of BONES){g.beginPath();g.moveTo(p[a].x,p[a].y);g.lineTo(p[b].x,p[b].y);g.stroke()}
-    g.fillStyle='#d8ff3b';
-    for(const q of p){g.beginPath();g.arc(q.x,q.y,5,0,7);g.fill()}
+    g.fillStyle='#e8fdff';
+    for(const q of p){g.beginPath();g.arc(q.x,q.y,3,0,7);g.fill()}
     const tip=p[8];
+    g.strokeStyle='#4fe3ff'; g.lineWidth=2*u;
+    for(const [r,dir] of [[14,1],[21,-1]]){const t=now/400*dir;g.beginPath();g.arc(tip.x,tip.y,r*u,t,t+4);g.stroke()}
     if(last[j]&&!pinched[j]) strings.forEach((s,i)=>{
       if(performance.now()-s.hit>200&&crosses(last[j],tip,s.a,s.b)){s.hit=performance.now();pluck(i)}
     });
@@ -119,7 +152,13 @@ let running=false;
 $('go').onclick=async()=>{
   $('go').disabled=true;
   try{
-    audio??=new AudioContext();
+    if(!audio){
+      audio=new AudioContext(); bus=audio.createDynamicsCompressor(); eq=audio.createAnalyser(); eq.fftSize=64;
+      audio.rec=audio.createMediaStreamDestination();
+      bus.connect(audio.destination); bus.connect(audio.rec); bus.connect(eq);
+      const idle=audio.createConstantSource(); idle.offset.value=0; idle.connect(audio.rec); idle.start();
+    }
+    audio.resume();
     if(!v.srcObject){
       say('1/3 Membuka kamera... pilih Izinkan kalau ditanya.');
       v.srcObject=await limit(navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}}),'Kamera');
@@ -149,11 +188,12 @@ $('rec').onclick=()=>{
   if(recorder?.state==='recording'){recorder.stop();$('rec').textContent='Mulai rekam';return}
   if(!lm){$('s').textContent='Nyalakan kamera dulu.';return}
   const out=c.captureStream(30);
-  audio.rec=audio.createMediaStreamDestination(); out.addTrack(audio.rec.stream.getAudioTracks()[0]);
-  const type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm', parts=[];
+  audio.resume(); out.addTrack(audio.rec.stream.getAudioTracks()[0]);
+  // audio AAC di mp4 supaya kebaca di galeri HP
+  const type=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)), parts=[];
   recorder=new MediaRecorder(out,{mimeType:type});
   recorder.ondataavailable=e=>parts.push(e.data);
-  recorder.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='senar.'+type.split('/')[1];a.click()};
+  recorder.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='senar.'+type.split(/[\/;]/)[1];a.click()};
   recorder.start(); $('rec').textContent='Stop & simpan';
 };
 </script></body></html>
