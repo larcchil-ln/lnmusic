@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Senar Cahaya</title>
+<style>
+body{margin:0;background:#0d0e10;color:#fff;font:16px system-ui,sans-serif;text-align:center}
+canvas{display:block;margin:auto;max-width:100%;max-height:78vh}
+button,input{font:inherit;padding:10px 14px;margin:4px;border-radius:8px;border:0}
+input{width:min(80%,320px)}
+#s{padding:6px;color:#bbc}
+</style></head><body>
+<input id="t" value="Google engineers on holidays" aria-label="Judul video">
+<canvas id="c" width="720" height="960"></canvas>
+<button id="go">Nyalakan kamera</button><button id="rec">Mulai rekam</button><button id="clr">Hapus senar</button>
+<div id="s">Cubit pakai dua tangan, tarik, lalu lepas.</div>
+<script type="module">
+const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d'), v=document.createElement('video');
+v.muted=true; v.playsInline=true;
+const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const HUE=['#c9a6ff','#ffe08a','#ff9ad5','#9ad8ff'];
+let lm, strings=[], draft=null, pinched={}, last={}, audio, recorder;
+
+function pluck(i){
+  const o=audio.createOscillator(), a=audio.createGain(), n=audio.currentTime;
+  o.type='triangle'; o.frequency.value=[262,294,330,392,440,523,587][i%7];
+  a.gain.setValueAtTime(.3,n); a.gain.exponentialRampToValueAtTime(.001,n+1);
+  o.connect(a); a.connect(audio.destination); if(audio.rec)a.connect(audio.rec);
+  o.start(n); o.stop(n+1);
+}
+const side=(p,a,b)=>Math.sign((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x));
+const crosses=(p,q,a,b)=>side(p,a,b)!==side(q,a,b)&&side(a,p,q)!==side(b,p,q);
+
+function line(a,b,color,shake){
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2+Math.sin(performance.now()/18)*shake;
+  g.shadowColor=color; g.shadowBlur=22;
+  for(const [w,col] of [[9,color],[3,'#fff']]){
+    g.lineWidth=w; g.strokeStyle=col; g.beginPath(); g.moveTo(a.x,a.y); g.quadraticCurveTo(mx,my,b.x,b.y); g.stroke();
+  }
+  g.shadowBlur=0;
+}
+function frame(){
+  const W=c.width,H=c.height, k=Math.max(W/v.videoWidth,H/v.videoHeight), w=v.videoWidth*k, h=v.videoHeight*k;
+  g.save(); g.translate(W,0); g.scale(-1,1); g.drawImage(v,(W-w)/2,(H-h)/2,w,h); g.restore();
+  const hands=lm.detectForVideo(v,performance.now()).landmarks.map(m=>m.map(p=>({x:W-((W-w)/2+p.x*w),y:(H-h)/2+p.y*h})));
+  hands.sort((a,b)=>a[0].x-b[0].x);
+  const pins=[];
+  hands.forEach((p,j)=>{
+    const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y), r=d(4,8)/d(0,9);
+    pinched[j]=pinched[j]? r<.5 : r<.3;
+    if(pinched[j]) pins.push({x:(p[4].x+p[8].x)/2,y:(p[4].y+p[8].y)/2});
+    g.strokeStyle='#ff3b30'; g.lineWidth=3;
+    for(const [a,b] of BONES){g.beginPath();g.moveTo(p[a].x,p[a].y);g.lineTo(p[b].x,p[b].y);g.stroke()}
+    g.fillStyle='#d8ff3b';
+    for(const q of p){g.beginPath();g.arc(q.x,q.y,5,0,7);g.fill()}
+    const tip=p[8];
+    if(last[j]&&!pinched[j]) strings.forEach((s,i)=>{
+      if(performance.now()-s.hit>200&&crosses(last[j],tip,s.a,s.b)){s.hit=performance.now();pluck(i)}
+    });
+    last[j]=tip;
+  });
+  if(pins.length===2) draft={a:pins[0],b:pins[1]};
+  else if(draft){
+    if(Math.hypot(draft.a.x-draft.b.x,draft.a.y-draft.b.y)>120){
+      strings.push({...draft,hit:0}); if(strings.length>7)strings.shift(); pluck(strings.length-1);
+    }
+    draft=null;
+  }
+  strings.forEach((s,i)=>line(s.a,s.b,HUE[i%4],Math.max(0,1-(performance.now()-s.hit)/600)*26));
+  if(draft) line(draft.a,draft.b,HUE[strings.length%4],0);
+  const title=$('t').value;
+  if(title){
+    g.font='bold 40px system-ui'; g.textAlign='center';
+    const tw=Math.min(g.measureText(title).width+32,W-20);
+    g.fillStyle='#fff'; g.beginPath(); g.roundRect((W-tw)/2,40,tw,64,12); g.fill();
+    g.fillStyle='#000'; g.fillText(title,W/2,86,W-50);
+  }
+  requestAnimationFrame(frame);
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('s').textContent='Memuat, tunggu sebentar...';
+  try{
+    audio=new AudioContext();
+    const {FilesetResolver,HandLandmarker}=await import(CDN+'/vision_bundle.mjs');
+    lm=await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(CDN+'/wasm'),{
+      baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
+      runningMode:'VIDEO',numHands:2});
+    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+    await v.play(); frame();
+    $('s').textContent='Cubit dua tangan, tarik, lepas. Petik pakai telunjuk.';
+  }catch(e){ $('s').textContent='Gagal: '+e.message+'. Buka lewat link https di Chrome/Safari dan izinkan kamera.'; $('go').disabled=false }
+};
+$('clr').onclick=()=>strings=[];
+$('rec').onclick=()=>{
+  if(recorder?.state==='recording'){recorder.stop();$('rec').textContent='Mulai rekam';return}
+  if(!lm){$('s').textContent='Nyalakan kamera dulu.';return}
+  const out=c.captureStream(30);
+  audio.rec=audio.createMediaStreamDestination(); out.addTrack(audio.rec.stream.getAudioTracks()[0]);
+  const type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm', parts=[];
+  recorder=new MediaRecorder(out,{mimeType:type});
+  recorder.ondataavailable=e=>parts.push(e.data);
+  recorder.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='senar.'+type.split('/')[1];a.click()};
+  recorder.start(); $('rec').textContent='Stop & simpan';
+};
+</script></body></html>

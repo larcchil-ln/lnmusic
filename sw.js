@@ -149,7 +149,7 @@ self.addEventListener('fetch', event => {
     const isLogin = /^\/login/.test(url.pathname);
     // Halaman lain (Chat di dalam iframe, admin) JANGAN dijawab dengan index.html: kalau dijawab index.html,
     // iframe chat berisi aplikasi lagi (menu bawah & mini player jadi dobel) dan cache index.html tertimpa halaman chat.
-    if (/^\/(chat|admin)(\.html)?\/?$/.test(url.pathname)) {
+    if (/^\/(chat|admin|object)(\.html)?\/?$/.test(url.pathname)) {
       event.respondWith(fetch(req).then(clean).catch(() => caches.match(req).then(r => r || Response.error())));
       return;
     }
