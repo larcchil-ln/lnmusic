@@ -43,9 +43,9 @@ select{min-width:150px}option{color:#000}
 <canvas id="c" width="480" height="640"></canvas>
 <div id="s">Ketuk ikon kamera untuk mulai.</div>
 <div class="sheet" id="pStyle" hidden><label>Nada dasar<select id="root" aria-label="Nada dasar"></select></label><label>Tangga nada<select id="mode" aria-label="Tangga nada"><option value="maj">Mayor</option><option value="min">Minor</option></select></label><label>Alat musik<select id="inst" aria-label="Suara"><option value="gitar">Gitar akustik</option><option value="piano">Piano</option><option value="pianika">Pianika</option><option value="sax">Saxophone</option><option value="strings">Strings</option><option value="synth">Synth</option></select></label><label>Bunyi<select id="play" aria-label="Jenis bunyi"><option value="note">Nada</option><option value="chord">Chord</option></select></label></div>
-<div class="sheet" id="pSet" hidden><button id="lite"></button><button id="jari">Mode jari: mati</button><button id="full">Layar penuh</button></div>
+<div class="sheet" id="pSet" hidden><label>Tema<select id="theme"><option value="kaca">Kaca blur</option><option value="neon">Neon (awal)</option><option value="hitam">Hitam</option><option value="putih">Putih gading</option><option value="marun">Marun</option><option value="hijau">Hijau botol</option><option value="mustard">Mustard</option></select></label><button id="lite"></button><button id="jari">Mode jari: AKTIF</button><button id="full">Layar penuh</button></div>
 <button id="clr" hidden>✕ Hapus senar</button>
-<nav id="dock"><button id="style" aria-label="Style musik"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2 1-1-1-4.2 4.2c.6 2.2-.4 3.300-2 3.800-.4 2.500-3.200 4-5.800 2.800-2.300-1.100-3.400-3.600-2.600-5.700.6-1.500 1.900-2.100 3.400-2 .5-1.800 2-2.800 3.900-2.300L14.500 6l-1-1z"/><circle cx="9" cy="15" r="1.8"/></svg>Musik</button><button id="go" aria-label="Nyalakan kamera"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13.5" height="12" rx="3.5"/><path d="M16 10.5l5.5-3v9l-5.5-3z"/><circle cx="9.2" cy="12" r="2.6"/></svg>Kamera</button><button id="rec" aria-label="Rekam"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle class="dot solid" cx="12" cy="12" r="4.5"/><rect class="stop solid" x="8" y="8" width="8" height="8" rx="1.5"/></svg>Rekam</button><button id="set" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M5 3v8M5 15v6M12 3v3M12 10v11M19 3v11M19 18v3"/><circle cx="5" cy="13" r="2.2"/><circle cx="12" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/></svg>Atur</button></nav>
+<nav id="dock"><button id="style" aria-label="Style musik"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2 1-1-1-4.2 4.2c.6 2.2-.4 3.300-2 3.800-.4 2.500-3.200 4-5.800 2.800-2.300-1.100-3.400-3.600-2.600-5.700.6-1.500 1.900-2.100 3.400-2 .5-1.800 2-2.800 3.900-2.300L14.500 6l-1-1z"/><circle cx="9" cy="15" r="1.8"/></svg>Musik</button><button id="go" aria-label="Nyalakan kamera"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13.5" height="12" rx="3.5"/><path d="M16 10.5l5.5-3v9l-5.5-3z"/><circle cx="9.2" cy="12" r="2.6"/></svg>Kamera</button><button id="rec" aria-label="Rekam"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle class="dot solid" cx="12" cy="12" r="4.5"/><rect class="stop solid" x="8" y="8" width="8" height="8" rx="1.5"/></svg>Rekam</button><button id="set" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M5 3v8M5 15v6M12 3v3M12 10v11M19 3v11M19 18v3"/><circle cx="5" cy="13" r="2.2"/><circle cx="12" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/></svg>Atur</button><button id="hide" aria-label="Sembunyikan menu">﹀</button></nav>
 <script type="module">
 const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d'), v=document.createElement('video');
 v.muted=true; v.playsInline=true;
@@ -192,7 +192,7 @@ function layout(){
   const px=c.height/(c.clientHeight||c.height); // satuan kanvas per piksel layar
   const u=px*Math.min(1.5,Math.max(.8,Math.min(innerWidth,innerHeight)/480));
   const d=$('dock').getBoundingClientRect(), side=d.height>d.width;
-  return {u, mid:side?c.height-34*u:d.top*px-30*u, x0:side?(innerWidth-d.left+8)*px:16*u};
+  return {u, mid:side?c.height-34*u:Math.min(d.top,innerHeight-36)*px-30*u, x0:side?Math.max(16*u,(innerWidth-d.left+8)*px):16*u};
 }
 function spectrum(){
   if(!eq)return;
@@ -233,7 +233,7 @@ function panel(hands){
 // Dua tangan. tangan KIRI = akar: 1-5 jari = A B C D E, jempol+kelingking = F, telunjuk+kelingking = G
 //   jumlah jari tangan KANAN: 1 mayor, 2 minor, 3 kres mayor, 4 kres minor
 const FINGER=[59,64,65,67,69], LEFT=[57,59,60,62,64], SPECIAL={'0,4':65,'1,4':67};
-let fingerMode=false, held=[], heldKey='', pending='', count=0, seenRaw=null;
+let fingerMode=true, held=[], heldKey='', pending='', count=0, seenRaw=null;
 function pick(hands){ // hands sudah urut dari kiri layar ke kanan
   const ups=hands.map(raised).filter(u=>u.length);
   const root=Number($('root').value);
@@ -392,7 +392,7 @@ $('go').onclick=async()=>{
       baseOptions:{delegate,modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
       runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.6,minHandPresenceConfidence:.6,minTrackingConfidence:.6}),'Model');
     lm=await make('GPU').catch(()=>make('CPU'));
-    say('Siap. Cubit dua tangan, tarik, lepas. Petik pakai telunjuk.');
+    say(fingerMode?'Siap. Angkat jarimu.':'Siap. Cubit dua tangan, tarik, lepas. Petik pakai telunjuk.');
   }catch(e){ say('Gagal: '+e.message+'. Coba matikan Brave Shields atau pakai Chrome, lalu tekan lagi.'); $('go').disabled=false }
 };
 $('full').onclick=()=>{
@@ -430,4 +430,118 @@ $('rec').onclick=()=>{
   recorder.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='senar.'+type.split(/[\/;]/)[1];a.click()};
   recorder.start(); $('rec').classList.add('on'); say('Merekam...');
 };
-</script></body></html>
+</script><button id="help" aria-label="Panduan"><svg viewBox="0 0 24 24"><path d="M12 2l8.700 5v10L12 22l-8.700-5V7z"/><path d="M12 7.500v5.500M12 16.500v.01"/></svg></button>
+<button id="show" aria-label="Tampilkan menu">︿</button>
+<div id="guide" hidden>
+  <div class="card">
+    <header><b>Panduan Gerakan</b><button id="gx" aria-label="Tutup">✕</button></header>
+    <div id="tabs"></div>
+    <div id="stage"></div>
+    <div id="gname"></div>
+    <p id="gtext"></p>
+    <div id="dots"></div>
+  </div>
+</div>
+<style>
+#help{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;padding:5px;border:0;background:none;cursor:pointer}
+#help svg{width:100%;height:100%;fill:#4fe3ff22;stroke:#4fe3ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px #4fe3ff)}
+#dock{transition:transform .4s cubic-bezier(.5,-.2,.3,1.2)}
+#dock #hide{width:24px;font-size:16px;color:#9fbccc}
+body.nodock #dock{transform:translate(-50%,calc(100% + 40px))}
+#show{position:fixed;left:50%;transform:translate(-50%,80px);bottom:calc(6px + env(safe-area-inset-bottom));width:60px;height:26px;border:1px solid #4fe3ff88;border-radius:14px 14px 6px 6px;background:#071420d9;color:#4fe3ff;transition:transform .35s;cursor:pointer}
+body.nodock #show{transform:translate(-50%,0)}
+@media (orientation:landscape) and (max-height:560px){
+  body.nodock #dock{transform:translate(calc(100% + 40px),50%)}
+  #dock #hide{width:58px;height:24px}
+}
+#guide{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#01060bd9;padding:12px}
+#guide[hidden]{display:none}
+.card{width:min(100%,420px);max-height:100%;overflow:auto;box-sizing:border-box;padding:14px;text-align:center;border-radius:18px 34px;border:1.5px solid #4fe3ff88;background:radial-gradient(circle at 50% 30%,#0d3350,#06121d 70%);box-shadow:0 0 30px #4fe3ff44}
+.card header{display:flex;justify-content:space-between;align-items:center;font-size:17px;color:#4fe3ff}
+.card button{font:700 12px 'Chakra Petch',system-ui,sans-serif;color:#d9f8ff;background:#ffffff14;border:1px solid #4fe3ff44;border-radius:8px 14px;padding:8px 10px;cursor:pointer}
+.card button.on{background:#4fe3ff;color:#02131c}
+#tabs,#dots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+#stage{display:flex;justify-content:center;gap:8px;height:min(220px,34vh);margin-top:8px}
+#stage svg{height:100%;max-width:50%;overflow:visible}
+#stage figure{margin:0;display:contents}
+.f{transition:transform .45s cubic-bezier(.3,1.6,.5,1),stroke .3s,filter .3s;stroke:#35566b;stroke-width:17;stroke-linecap:round}
+.f.up{stroke:#4fe3ff;filter:drop-shadow(0 0 7px #4fe3ff)}
+.palm{fill:#1b3a50;stroke:#4fe3ff66;stroke-width:2}
+#stage text{fill:#9fbccc;font:700 11px system-ui;text-anchor:middle}
+#gname{font:800 40px Montserrat,system-ui,sans-serif;text-shadow:0 0 16px #ff6fb5;min-height:50px}
+#gname.pop{animation:pop .45s}@keyframes pop{from{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}}
+#gtext{margin:4px 0;color:#bfe9f5;line-height:1.4}
+.str{stroke:#c9a6ff;stroke-width:4;fill:none;animation:str 3s infinite}
+.pl,.pr{fill:#4fe3ff;animation:pl 3s infinite}.pr{animation-name:pr}
+.tip{fill:#ff6fb5;animation:tip 3s infinite}
+@keyframes pl{0%{transform:translateX(90px)}35%,100%{transform:none}}
+@keyframes pr{0%{transform:translateX(-90px)}35%,100%{transform:none}}
+@keyframes str{0%{d:path("M120 70Q120 70 120 70")}35%,60%{d:path("M30 70Q120 70 210 70")}66%{d:path("M30 70Q120 100 210 70")}72%{d:path("M30 70Q120 48 210 70")}80%{d:path("M30 70Q120 82 210 70")}88%,100%{d:path("M30 70Q120 70 210 70")}}
+@keyframes tip{0%,40%{opacity:0;transform:translateY(-55px)}50%{opacity:1}66%{transform:translateY(22px)}80%,100%{opacity:0;transform:translateY(40px)}}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), N=['jempol','telunjuk','tengah','manis','kelingking'];
+// tiap contoh: [nama, jari tangan kanan/satu tangan, jari tangan kiri]
+const TABS=[
+ ['1 Jari','Satu jari = satu nada.',[['B',[0]],['E',[1]],['F',[2]],['G',[3]],['A',[4]]]],
+ ['Mayor','Satu tangan, dua jari = chord mayor.',[['B',[0,1]],['E',[1,2]],['F',[2,3]],['G',[3,4]]]],
+ ['Minor','Satu tangan, tiga jari = chord minor.',[['Bm',[0,1,2]],['Em',[1,2,3]],['Fm',[2,3,4]]]],
+ ['2 Tangan','Kiri memilih huruf. Kanan: 1 mayor, 2 minor, 3 kres mayor, 4 kres minor.',
+  [['C',[1],[1,2,3]],['Am',[1,2],[1]],['Dm',[1,2],[1,2,3,4]],['F',[1],[0,4]],['G',[1],[1,4]],['C#',[1,2,3],[1,2,3]]]],
+ ['Stop','Kepalkan tangan untuk menghentikan bunyi.',[['■',[]]]],
+ ['Senar','Matikan Mode jari. Cubit dua tangan, tarik, lepas, lalu petik dengan telunjuk.',[['♪']]]
+];
+// [x pangkal, y pangkal, x ujung, y ujung] untuk tangan kanan seperti di layar
+const F=[[38,108,6,76],[43,80,36,20],[61,77,60,8],[79,80,84,18],[95,87,108,40]];
+const hand=label=>'<svg viewBox="0 0 120 165">'+(label==='KIRI'?'<g transform="matrix(-1 0 0 1 120 0)">':'<g>')+
+  F.map(([a,b,c,d])=>`<line class="f" x1="${a}" y1="${b}" x2="${c}" y2="${d}" style="transform-origin:${a}px ${b}px"/>`).join('')+
+  '<path class="palm" d="M34 82Q60 66 104 84Q108 125 88 142H48Q30 128 34 82Z"/></g>'+`<text x="60" y="160">${label}</text></svg>`;
+const STRING='<svg viewBox="0 0 240 140" style="max-width:100%"><path class="str" d="M30 70Q120 70 210 70"/><circle class="pl" cx="30" cy="70" r="11"/><circle class="pr" cx="210" cy="70" r="11"/><circle class="tip" cx="120" cy="70" r="10"/></svg>';
+let tab=0, i=0, timer, kind='';
+const set=(svg,up)=>svg.querySelectorAll('.f').forEach((l,k)=>{const on=up.includes(k);l.classList.toggle('up',on);l.style.transform=on?'none':'scale(.34)'});
+function show(){
+  const [,text,list]=TABS[tab], [name,r,l]=list[i];
+  const now=tab===5?'s':l?'2':'1';
+  if(now!==kind){kind=now;$('stage').innerHTML=now==='s'?STRING:now==='2'?hand('KIRI')+hand('KANAN'):hand('SATU TANGAN')}
+  if(now!=='s'){const svg=$('stage').querySelectorAll('svg');requestAnimationFrame(()=>{if(l){set(svg[0],l);set(svg[1],r)}else set(svg[0],r)})}
+  const g=$('gname');g.textContent=name;g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop');
+  const names=a=>a.map(k=>N[k]).join(' + ')||'kepalan';
+  $('gtext').innerHTML=text+(tab<4?'<br><b>'+(l?'Kiri: '+names(l)+'<br>Kanan: '+names(r):names(r))+'</b>':'');
+  [...$('tabs').children].forEach((b,k)=>b.classList.toggle('on',k===tab));
+  $('dots').innerHTML='';
+  if(list.length>1)list.forEach((x,k)=>{const b=document.createElement('button');b.textContent=x[0];b.className=k===i?'on':'';b.onclick=()=>{i=k;show();play()};$('dots').append(b)});
+}
+const play=()=>{clearInterval(timer);timer=setInterval(()=>{i=(i+1)%TABS[tab][2].length;if(TABS[tab][2].length>1)show()},2200)};
+TABS.forEach((t,k)=>{const b=document.createElement('button');b.textContent=t[0];b.onclick=()=>{tab=k;i=0;show();play()};$('tabs').append(b)});
+const close=()=>{$('guide').hidden=true;clearInterval(timer)};
+$('help').onclick=()=>{$('guide').hidden=false;show();play()};
+$('gx').onclick=close; $('guide').onclick=e=>{if(e.target===$('guide'))close()};
+$('hide').onclick=()=>{document.body.classList.add('nodock');$('pStyle').hidden=$('pSet').hidden=true};
+$('show').onclick=()=>document.body.classList.remove('nodock');
+})();
+</script>
+<style>
+body{--bg:#ffffff24;--bd:#ffffff4d;--ink:#fff;--blur:blur(22px) saturate(1.5)}
+body[data-theme=hitam]{--bg:#111214;--bd:#2c2e33;--ink:#f2f2f2;--blur:none}
+body[data-theme=putih]{--bg:#f4f1ea;--bd:#d8d3c7;--ink:#1d1d1f;--blur:none}
+body[data-theme=marun]{--bg:#5b1a22;--bd:#8a3a42;--ink:#ffe9d6;--blur:none}
+body[data-theme=hijau]{--bg:#1f3d33;--bd:#3d6657;--ink:#e6f2d9;--blur:none}
+body[data-theme=mustard]{--bg:#d9a21b;--bd:#f0c557;--ink:#241a02;--blur:none}
+html body[data-theme] #dock,html body[data-theme] .sheet{background:var(--bg);border:1px solid var(--bd);color:var(--ink);box-shadow:0 8px 24px #0006;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+html body[data-theme] #dock{border-radius:22px}
+html body[data-theme] #dock button{color:var(--ink)}
+html body[data-theme] #dock svg{filter:none;fill-opacity:.15}
+html body[data-theme] #dock #rec svg .solid{fill:#ff453a;stroke:#ff453a;fill-opacity:1}
+html body[data-theme] .sheet select,html body[data-theme] .sheet button{color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.sheet option{color:#000}
+</style>
+<script>
+(()=>{
+const pick=document.getElementById('theme'), apply=t=>{if(t==='neon')delete document.body.dataset.theme;else document.body.dataset.theme=t;pick.value=t};
+let t='kaca'; try{t=localStorage.getItem('senarTema')||t}catch{}
+apply(t); if(!pick.value)apply('kaca');
+pick.onchange=()=>{apply(pick.value);try{localStorage.setItem('senarTema',pick.value)}catch{}};
+})();
+</script>
+</body></html>
