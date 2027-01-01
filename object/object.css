@@ -100,3 +100,16 @@ html body .sheet .row button.on{background:#7dffa8}
 #fx button.on{background:#ffd34d;border-color:#ffd34d;color:#1b1300}
 body.nodock #fx{bottom:calc(40px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (max-height:560px){#fx{bottom:8px}#dock button:not(#hide){height:48px!important}#pLoop{max-height:calc(100% - 20px);bottom:10px}}
+#lbuka{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));z-index:3}
+#lbuka,#lpanel button,#lpanel a{font:700 12px 'Chakra Petch',system-ui,sans-serif;color:#fff;background:#0008;border:1px solid #ffffff55;border-radius:10px;padding:9px 12px;text-decoration:none;cursor:pointer}
+#lpanel{position:fixed;left:8px;right:8px;top:calc(64px + env(safe-area-inset-top));bottom:calc(190px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000,0 0 2px #000}
+#lpanel[hidden],#lpanel [hidden]{display:none}
+#lpanel>*{pointer-events:auto}
+#lpanel .bar{display:flex;gap:6px;justify-content:center}
+#lpanel input{flex:1;min-width:0;background:#0008;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:9px}
+#lhasil{display:grid;gap:4px;max-height:40%;overflow:auto}
+#lteks,#lpanel textarea{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;text-align:center;font:700 15px/1.7 ui-monospace,monospace}
+#lpanel textarea{background:#000a;color:#fff;border:1px solid #ffffff55;border-radius:10px;text-align:left}
+body.nodock #lpanel{bottom:90px}
+body.nodock #show{left:auto;right:10px;transform:none}
+@media (orientation:landscape) and (max-height:560px){#lpanel{right:90px;bottom:80px}}

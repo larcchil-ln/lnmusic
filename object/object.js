@@ -135,21 +135,19 @@ function length(st){ // detik bunyi satu senar
   const ratio=st?Math.hypot(st.a.x-st.b.x,st.a.y-st.b.y)/Math.min(c.width,c.height):.4;
   return Math.max(.6,Math.min(9,(ratio-.2)*10+.6));
 }
+// chord/nada disimpan di senar saat senarnya dibuat
+const picked=()=>({root:Number($('root').value),minor:$('mode').value==='min',chord:$('play').value==='chord'});
+const nameOf=p=>note(60+p.root)+(p.chord&&p.minor?'m':'');
 function pluck(i){
-  const scale=$('mode').value==='maj'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10];
-  const at=d=>60+Number($('root').value)+scale[d%7]+12*Math.floor(d/7);
-  const chord=$('play').value==='chord';
-  const tones=chord?[at(i),at(i+2),at(i+4)]:[at(i)];
-  const inst=$('inst').value;
+  const st=strings[i]; if(!st)return;
+  const p=st.set, b=60+p.root, tones=p.chord?[b,b+(p.minor?3:4),b+7]:[b], inst=$('inst').value;
   // gitar: chord dibunyikan 6 senar berurutan seperti digenjreng
+  const voices=inst==='gitar'&&p.chord&&!lite?[b-12,b-5,b,tones[1],tones[2],b+12]:tones;
   if(!sus())hush();
-  const voices=inst==='gitar'&&chord&&!lite?[tones[0]-12,tones[2]-12,tones[0],tones[1],tones[2],tones[0]+12]:tones;
-  voices.forEach((m,k)=>sound(inst,m,audio.currentTime+(inst==='gitar'?k*.022:0),.5/Math.sqrt(voices.length),length(strings[i])*(sus()?2:1)));
+  voices.forEach((m,k)=>sound(inst,m,audio.currentTime+(inst==='gitar'?k*.022:0),.5/Math.sqrt(voices.length),length(st)*(sus()?2:1)));
   lit=tones.map(m=>m%12);
-  const third=(tones[1]-tones[0]+12)%12;
-  show(note(tones[0])+(chord?(third===4?'':(tones[2]-tones[0]+12)%12===6?'dim':'m'):''),tones,false);
-  say2('petik '+note(tones[0])+(chord?(third===4?'':(tones[2]-tones[0]+12)%12===6?'dim':'m'):''));
-  const st=strings[i]; if(st)burst((st.a.x+st.b.x)/2,(st.a.y+st.b.y)/2,HUE[i%4]);
+  show(nameOf(p),tones,false); say2('petik '+nameOf(p));
+  burst((st.a.x+st.b.x)/2,(st.a.y+st.b.y)/2,HUE[i%4]);
 }
 function effects(u){
   sparks=sparks.filter(p=>(p.life-=.035)>0);
@@ -163,32 +161,29 @@ let freq;
 function layout(){
   const px=c.height/(c.clientHeight||c.height); // satuan kanvas per piksel layar
   const u=px*Math.min(1.5,Math.max(.8,Math.min(innerWidth,innerHeight)/480));
-  const d=$('dock').getBoundingClientRect(), side=d.height>d.width, f=$('fx').hidden?null:$('fx').getBoundingClientRect();
-  return {u, mid:side?c.height-34*u-(f?56*px:0):Math.min(f?f.top:d.top,innerHeight-36)*px-30*u, x0:side?Math.max(16*u,(innerWidth-d.left+8)*px):16*u};
+  const d=$('dock').getBoundingClientRect(), f=$('fx').hidden?null:$('fx').getBoundingClientRect();
+  const hidden=document.body.classList.contains('nodock'), side=d.height>d.width;
+  const bottom=f?f.top:side||hidden?innerHeight:d.top;
+  return {u, mid:bottom*px-(hidden||side?18:24)*u, x0:side&&!hidden?Math.max(8*u,(innerWidth-d.left+8)*px):8*u};
 }
 function spectrum(){
   if(!eq)return;
   freq||=new Uint8Array(eq.frequencyBinCount); eq.getByteFrequencyData(freq);
-  const {u,mid,x0}=layout(), W=c.width, gap=65*u, span=W/2-gap-x0, N=lite?12:24, t=performance.now()/260;
-  g.lineWidth=2.5*u;
-  for(const side of [-1,1]){ // kiri dan kanan chord, nada rendah di dekat tengah
-    const pts=[];
-    for(let i=0;i<=N;i++){
-      const val=freq[i]/255, edge=Math.sin(Math.PI*(i+.5)/(N+1));
-      pts.push([W/2+side*(gap+i*span/N), (2*u+val*30*u)*edge*(.7+.3*Math.sin(i*.9-t*3))]);
-    }
-    for(const [dir,color] of [[1,'#4fe3ff'],[-.6,'#c9a6ff']]){
-      g.beginPath(); g.moveTo(pts[0][0],mid);
-      for(let i=1;i<pts.length;i++){const [px,ph]=pts[i-1],[x,h]=pts[i];g.quadraticCurveTo(px,mid-ph*dir,(px+x)/2,mid-(ph+h)/2*dir)}
-      g.lineTo(pts[N][0],mid);
-      g.strokeStyle=color; g.stroke();
-      g.globalAlpha=.22; g.fillStyle=color; g.fill(); g.globalAlpha=1;
-    }
+  const {u,mid,x0}=layout(), W=c.width, N=lite?16:32;
+  const text=shown&&(shown.hold||performance.now()-shown.at<2000)?shown.title:'';
+  g.font='800 '+36*u+'px Montserrat,system-ui,sans-serif'; g.textAlign='center';
+  const gap=text?g.measureText(text).width/2+6*u:2*u, step=(W/2-gap-x0)/N;
+  const color=g.createLinearGradient(x0,0,W-x0,0);
+  ['#ff6fb5','#c9a6ff','#4fe3ff','#c9a6ff','#ff6fb5'].forEach((k,i)=>color.addColorStop(i/4,k));
+  g.strokeStyle=color; g.lineCap='round'; g.lineWidth=step*.6; g.beginPath();
+  for(const side of [-1,1])for(let i=0;i<N;i++){ // nada rendah di dekat chord
+    const val=(freq[Math.floor(i*48/N)]/255)**1.4, h=2*u+val*48*u*(1-i/N*.5), x=W/2+side*(gap+(i+.5)*step);
+    g.moveTo(x,mid-h); g.lineTo(x,mid+h*.3);
   }
-  if(!shown||(!shown.hold&&performance.now()-shown.at>2000))return;
-  g.textAlign='center'; g.font='800 '+36*u+'px Montserrat,system-ui,sans-serif';
-  g.lineJoin='round'; g.lineWidth=5*u; g.strokeStyle='#001018cc'; g.strokeText(shown.title,W/2,mid+12*u,gap*2-8*u);
-  g.fillStyle='#fff'; g.fillText(shown.title,W/2,mid+12*u,gap*2-8*u);
+  g.stroke(); g.lineCap='butt';
+  if(!text)return;
+  g.lineJoin='round'; g.lineWidth=5*u; g.strokeStyle='#001018cc'; g.strokeText(text,W/2,mid+10*u);
+  g.fillStyle='#fff'; g.fillText(text,W/2,mid+10*u);
 }
 function panel(hands){
   const {u}=layout(), W=c.width, top=34*u;
@@ -313,11 +308,12 @@ function frame(){
   if(pins.length===2) draft={a:pins[0],b:pins[1]};
   else if(draft){
     if(Math.hypot(draft.a.x-draft.b.x,draft.a.y-draft.b.y)>100*u){
-      strings.push({...draft,hit:0}); if(strings.length>7)strings.shift(); say2('senar baru'); pluck(strings.length-1); burst(draft.a.x,draft.a.y,'#fff'); burst(draft.b.x,draft.b.y,'#fff');
+      strings.push({...draft,hit:0,set:picked()}); if(strings.length>7)strings.shift(); say2('senar baru'); pluck(strings.length-1); burst(draft.a.x,draft.a.y,'#fff'); burst(draft.b.x,draft.b.y,'#fff');
     }
     draft=null;
   }
-  strings.forEach((s,i)=>line(s.a,s.b,HUE[i%4],Math.max(0,1-(performance.now()-s.hit)/600)*26));
+  strings.forEach((s,i)=>{line(s.a,s.b,HUE[i%4],Math.max(0,1-(performance.now()-s.hit)/600)*26);
+    g.font='800 '+18*u+'px Montserrat,system-ui'; g.textAlign='center'; g.fillStyle=HUE[i%4]; g.fillText(nameOf(s.set),(s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2-14*u)});
   if(draft) line(draft.a,draft.b,HUE[strings.length%4],0);
   $('clr').hidden=!strings.length;
   effects(u); spectrum(); panel(hands.length);
