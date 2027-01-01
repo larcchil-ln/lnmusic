@@ -2,6 +2,7 @@
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Senar Cahaya</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
 :root{--c:#4fe3ff}
@@ -36,11 +37,14 @@ select{min-width:150px}option{color:#000}
   .sheet{left:auto;right:92px;transform:none;top:8px;bottom:90px;max-height:none;align-content:start}
   #s{top:calc(70px + env(safe-area-inset-top))}
 }
+#clr{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(80px + env(safe-area-inset-top));font:700 13px 'Chakra Petch',system-ui,sans-serif;color:#fff;background:#071420e6;border:1.5px solid #ff6fb5;border-radius:10px 20px;padding:10px 14px;cursor:pointer}
+#clr[hidden]{display:none}
 </style></head><body>
 <canvas id="c" width="480" height="640"></canvas>
 <div id="s">Ketuk ikon kamera untuk mulai.</div>
 <div class="sheet" id="pStyle" hidden><label>Nada dasar<select id="root" aria-label="Nada dasar"></select></label><label>Tangga nada<select id="mode" aria-label="Tangga nada"><option value="maj">Mayor</option><option value="min">Minor</option></select></label><label>Alat musik<select id="inst" aria-label="Suara"><option value="gitar">Gitar akustik</option><option value="piano">Piano</option><option value="pianika">Pianika</option><option value="sax">Saxophone</option><option value="strings">Strings</option><option value="synth">Synth</option></select></label><label>Bunyi<select id="play" aria-label="Jenis bunyi"><option value="note">Nada</option><option value="chord">Chord</option></select></label></div>
-<div class="sheet" id="pSet" hidden><button id="lite"></button><button id="jari">Mode jari: mati</button><button id="clr">Hapus senar</button><button id="full">Layar penuh</button></div>
+<div class="sheet" id="pSet" hidden><button id="lite"></button><button id="jari">Mode jari: mati</button><button id="full">Layar penuh</button></div>
+<button id="clr" hidden>✕ Hapus senar</button>
 <nav id="dock"><button id="style" aria-label="Style musik"><svg viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-2 1-1-1-4.2 4.2c.6 2.2-.4 3.300-2 3.800-.4 2.500-3.200 4-5.800 2.800-2.300-1.100-3.400-3.600-2.600-5.700.6-1.500 1.900-2.100 3.400-2 .5-1.800 2-2.800 3.900-2.300L14.500 6l-1-1z"/><circle cx="9" cy="15" r="1.8"/></svg>Musik</button><button id="go" aria-label="Nyalakan kamera"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13.5" height="12" rx="3.5"/><path d="M16 10.5l5.5-3v9l-5.5-3z"/><circle cx="9.2" cy="12" r="2.6"/></svg>Kamera</button><button id="rec" aria-label="Rekam"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle class="dot solid" cx="12" cy="12" r="4.5"/><rect class="stop solid" x="8" y="8" width="8" height="8" rx="1.5"/></svg>Rekam</button><button id="set" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><path d="M5 3v8M5 15v6M12 3v3M12 10v11M19 3v11M19 18v3"/><circle cx="5" cy="13" r="2.2"/><circle cx="12" cy="8" r="2.2"/><circle cx="19" cy="16" r="2.2"/></svg>Atur</button></nav>
 <script type="module">
 const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d'), v=document.createElement('video');
@@ -54,7 +58,7 @@ const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 NOTES.forEach((n,i)=>$('root').add(new Option(n,i)));
 let sparks=[], log=[], lit=[], fps=0, then=0;
 // Mode ringan: otomatis di HP RAM kecil, bisa diganti lewat tombol
-let lite=(navigator.deviceMemory||8)<=4, raw=[], nextAt=0;
+let lite=(navigator.deviceMemory||8)<=4, raw=[], world=[], nextAt=0;
 try{const s=localStorage.getItem('senarLite');if(s!==null)lite=s==='1'}catch{}
 const small=document.createElement('canvas'), sg=small.getContext('2d');
 const camera=()=>({facingMode:'user',width:{ideal:lite?480:640},height:{ideal:lite?360:480},frameRate:{ideal:lite?24:30,max:30}});
@@ -68,7 +72,7 @@ function detect(){
     if(small.width!==w||small.height!==h){small.width=w;small.height=h}
     sg.drawImage(v,0,0,w,h); input=small;
   }
-  raw=lm.detectForVideo(input,now).landmarks;
+  const res=lm.detectForVideo(input,now); raw=res.landmarks; world=res.worldLandmarks||[];
   const end=performance.now();
   // beri jeda sesuai beratnya deteksi, supaya video dan sentuhan tetap jalan
   nextAt=lite?end+Math.min((end-now)*(fingerMode?.15:.8),fingerMode?30:120):0;
@@ -171,8 +175,8 @@ function pluck(i){
   voices.forEach((m,k)=>sound(inst,m,audio.currentTime+(inst==='gitar'?k*.022:0),.5/Math.sqrt(voices.length)));
   lit=tones.map(m=>m%12);
   const third=(tones[1]-tones[0]+12)%12;
-  show(note(tones[0])+(chord?(third===4?' mayor':(tones[2]-tones[0]+12)%12===6?' dim':' minor'):''),tones,false);
-  say2('petik '+note(tones[0])+(chord?(third===4?' mayor':(tones[2]-tones[0]+12)%12===6?' dim':' minor'):''));
+  show(note(tones[0])+(chord?(third===4?'':(tones[2]-tones[0]+12)%12===6?'dim':'m'):''),tones,false);
+  say2('petik '+note(tones[0])+(chord?(third===4?'':(tones[2]-tones[0]+12)%12===6?'dim':'m'):''));
   const st=strings[i]; if(st)burst((st.a.x+st.b.x)/2,(st.a.y+st.b.y)/2,HUE[i%4]);
 }
 function effects(u){
@@ -210,15 +214,16 @@ function spectrum(){
     }
   }
   if(!shown||(!shown.hold&&performance.now()-shown.at>2000))return;
-  g.textAlign='center'; g.fillStyle='#fff'; g.font='700 '+22*u+'px "Chakra Petch",monospace';
-  g.fillText(shown.title,W/2,mid+7*u,gap*2-8*u);
+  g.textAlign='center'; g.font='800 '+36*u+'px Montserrat,system-ui,sans-serif';
+  g.lineJoin='round'; g.lineWidth=5*u; g.strokeStyle='#001018cc'; g.strokeText(shown.title,W/2,mid+12*u,gap*2-8*u);
+  g.fillStyle='#fff'; g.fillText(shown.title,W/2,mid+12*u,gap*2-8*u);
 }
 function panel(hands){
   const {u}=layout(), W=c.width, top=34*u;
   g.save(); g.textAlign='center'; g.shadowColor='#000c'; g.shadowBlur=lite?0:6*u;
   g.lineJoin='round'; g.strokeStyle='#0009'; g.lineWidth=3*u;
-  const text=(t,y,size,color)=>{g.font='700 '+size*u+'px "Chakra Petch",system-ui';g.strokeText(t,W/2,y);g.fillStyle=color;g.fillText(t,W/2,y)};
-  text(note(Number($('root').value))+' '+($('mode').value==='maj'?'MAYOR':'MINOR'),top,26,'#fff');
+  const text=(t,y,size,color)=>{g.font='800 '+size*u+'px Montserrat,system-ui';g.strokeText(t,W/2,y);g.fillStyle=color;g.fillText(t,W/2,y)};
+  text(note(Number($('root').value))+($('mode').value==='maj'?'':'m'),top,30,'#fff');
   text(hands+' tangan  •  '+fps.toFixed(0)+' fps'+(fingerMode?'':'  •  '+strings.length+' senar'),top+23*u,15,'#7feaff');
   g.restore();
 }
@@ -241,12 +246,18 @@ function pick(hands){ // hands sudah urut dari kiri layar ke kanan
     base=FINGER[ups[0][0]]+root; type=['','mayor','minor'][ups[0].length-1];
   }else return null;
   const tones=type?[base,base+(type==='mayor'?4:3),base+7]:[base];
-  return {tones,name:note(base)+(type?' '+type:'')};
+  return {tones,name:note(base)+(type==='minor'?'m':'')};
 }
 function raised(p){
-  const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y), up=[];
-  if(d(4,9)>.85*d(0,9))up.push(0);
-  [[8,6],[12,10],[16,14],[20,18]].forEach(([tip,pip],i)=>{if(d(tip,0)>d(pip,0)*1.15)up.push(i+1)});
+  const q=p.w||p; // koordinat 3D dari model, tidak tertipu sudut kamera
+  const vec=(a,b)=>[q[b].x-q[a].x,q[b].y-q[a].y,(q[b].z||0)-(q[a].z||0)];
+  const d=(a,b)=>Math.hypot(...vec(a,b));
+  const bend=(a,b,c,e)=>{const m=vec(a,b),n=vec(c,e);return Math.acos(Math.max(-1,Math.min(1,(m[0]*n[0]+m[1]*n[1]+m[2]*n[2])/(d(a,b)*d(c,e)||1))))*180/Math.PI};
+  const up=[];
+  // jempol: harus lurus DAN jauh dari pangkal telunjuk
+  if(bend(2,3,3,4)<30&&bend(1,2,2,3)<35&&d(4,5)>.65*d(0,9))up.push(0);
+  // jari lain: sendi tengah dan ujung lurus, ujungnya jauh dari pergelangan
+  [5,9,13,17].forEach((m,i)=>{if(bend(m,m+1,m+1,m+2)<40&&bend(m+1,m+2,m+2,m+3)<40&&d(0,m+3)>d(0,m+1)*1.15)up.push(i+1)});
   return up;
 }
 function release(keep){
@@ -278,7 +289,7 @@ function fingers(hands){
   const c=pick(hands);
   const key=c?c.name+'|'+$('inst').value+'|'+$('root').value:'';
   count=key===pending?count+1:1; pending=key;
-  if(count<(lite&&key?1:2)||key===heldKey)return; // mode ringan deteksinya jarang, jadi langsung ganti
+  if(count<2||key===heldKey)return; // 2 deteksi harus sama, supaya tidak asal bunyi
   release(); heldKey=key;
   if(!c)return;
   play(c.tones);
@@ -293,8 +304,9 @@ const crosses=(p,q,a,b)=>side(p,a,b)!==side(q,a,b)&&side(a,p,q)!==side(b,p,q);
 
 function line(a,b,color,shake){
   const mx=(a.x+b.x)/2, my=(a.y+b.y)/2+Math.sin(performance.now()/18)*shake;
+    const q=c.width/480;
     for(const [w,col,al] of [[18,color,.3],[8,color,1],[3,'#fff',1]].slice(lite?1:0)){
-    g.lineWidth=w; g.strokeStyle=col; g.globalAlpha=al; g.beginPath(); g.moveTo(a.x,a.y); g.quadraticCurveTo(mx,my,b.x,b.y); g.stroke();
+    g.lineWidth=w*q; g.strokeStyle=col; g.globalAlpha=al; g.beginPath(); g.moveTo(a.x,a.y); g.quadraticCurveTo(mx,my,b.x,b.y); g.stroke();
   }
   g.globalAlpha=1;
 }
@@ -303,14 +315,14 @@ function frame(){
   if(!v.videoWidth||v.currentTime===seen){requestAnimationFrame(frame);return}
   seen=v.currentTime;
   // kanvas mengikuti bentuk layar, video dipotong tengah
-  const vw=v.videoWidth, vh=v.videoHeight, ar=innerWidth/innerHeight, k=Math.min(1,960/Math.max(vw,vh));
+  const vw=v.videoWidth, vh=v.videoHeight, ar=innerWidth/innerHeight, k=(lite?1100:1600)/Math.max(vw,vh);
   const w=Math.round(vw*k), h=Math.round(vh*k);
   const cw=Math.round(Math.min(w,h*ar)), ch=Math.round(Math.min(h,w/ar));
   if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;strings=[];draft=null;last={}}
   const W=cw,H=ch,u=Math.min(W,H)/480, now=performance.now();
   if(then)fps=fps*.9+100/(now-then); then=now;
   g.save(); g.translate(W,0); g.scale(-1,1); g.drawImage(v,(W-w)/2,(H-h)/2,w,h); g.restore();
-  const hands=detect().map(m=>m.map(p=>({x:W-((W-w)/2+p.x*w),y:(H-h)/2+p.y*h})));
+  const hands=detect().map((m,i)=>Object.assign(m.map(p=>({x:W-((W-w)/2+p.x*w),y:(H-h)/2+p.y*h})),{w:world[i]}));
   hands.sort((a,b)=>a[0].x-b[0].x);
   if(fingerMode)fingers(hands);
   const pins=[];
@@ -318,10 +330,10 @@ function frame(){
     const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y), r=d(4,8)/d(0,9);
     pinched[j]=!fingerMode&&(pinched[j]? r<.5 : r<.3);
     if(pinched[j]) pins.push({x:(p[4].x+p[8].x)/2,y:(p[4].y+p[8].y)/2});
-    g.strokeStyle='#4fe3ffaa'; g.lineWidth=3;
+    g.strokeStyle='#4fe3ffaa'; g.lineWidth=3*u;
     for(const [a,b] of BONES){g.beginPath();g.moveTo(p[a].x,p[a].y);g.lineTo(p[b].x,p[b].y);g.stroke()}
     g.fillStyle='#e8fdff';
-    for(const q of p){g.beginPath();g.arc(q.x,q.y,3,0,7);g.fill()}
+    for(const q of p){g.beginPath();g.arc(q.x,q.y,3*u,0,7);g.fill()}
     const tip=p[8];
     g.strokeStyle='#4fe3ff'; g.lineWidth=2*u;
     for(const [r,dir] of [[14,1],[21,-1]]){const t=now/400*dir;g.beginPath();g.arc(tip.x,tip.y,r*u,t,t+4);g.stroke()}
@@ -339,6 +351,7 @@ function frame(){
   }
   strings.forEach((s,i)=>line(s.a,s.b,HUE[i%4],Math.max(0,1-(performance.now()-s.hit)/600)*26));
   if(draft) line(draft.a,draft.b,HUE[strings.length%4],0);
+  $('clr').hidden=!strings.length;
   effects(u); spectrum(); panel(hands.length);
   requestAnimationFrame(frame);
 }
@@ -377,7 +390,7 @@ $('go').onclick=async()=>{
     say('3/3 Mengunduh model tangan (sekitar 8 MB)...');
     const make=delegate=>limit(HandLandmarker.createFromOptions(files,{
       baseOptions:{delegate,modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
-      runningMode:'VIDEO',numHands:2}),'Model');
+      runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.6,minHandPresenceConfidence:.6,minTrackingConfidence:.6}),'Model');
     lm=await make('GPU').catch(()=>make('CPU'));
     say('Siap. Cubit dua tangan, tarik, lepas. Petik pakai telunjuk.');
   }catch(e){ say('Gagal: '+e.message+'. Coba matikan Brave Shields atau pakai Chrome, lalu tekan lagi.'); $('go').disabled=false }
@@ -389,8 +402,9 @@ $('full').onclick=()=>{
   else say('Browser ini tidak mendukung layar penuh.');
 };
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Keluar layar penuh':'Layar penuh'};
-$('clr').onclick=()=>strings=[];
+$('clr').onclick=()=>{strings=[];$('clr').hidden=true};
 label();
+document.fonts?.load('800 30px Montserrat').catch(()=>{});
 $('inst').onchange=async()=>{
   stopFingers(); if(!audio)return;
   say('Memuat suara...'); await preload(); say('Suara siap.');
