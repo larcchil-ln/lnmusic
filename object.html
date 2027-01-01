@@ -19,7 +19,7 @@ button:disabled{opacity:.4}
 <div id="bar"><div id="s">Pilih nada, lalu nyalakan kamera.</div>
 <select id="root" aria-label="Nada dasar"></select>
 <select id="mode" aria-label="Tangga nada"><option value="maj">Mayor</option><option value="min">Minor</option></select>
-<select id="inst" aria-label="Suara"><option value="gitar">Gitar akustik</option><option value="piano">Piano</option><option value="synth">Synth</option></select>
+<select id="inst" aria-label="Suara"><option value="gitar">Gitar akustik</option><option value="piano">Piano</option><option value="pianika">Pianika</option><option value="sax">Saxophone</option><option value="strings">Strings</option><option value="synth">Synth</option></select>
 <select id="play" aria-label="Jenis bunyi"><option value="note">Nada</option><option value="chord">Chord</option></select>
 <button id="go">Nyalakan kamera</button><button id="rec">Mulai rekam</button><button id="clr">Hapus senar</button><button id="full">Layar penuh</button><button id="lite" style="grid-column:span 2"></button><button id="jari" style="grid-column:span 2">Mode jari: mati</button></div>
 <script type="module">
@@ -70,11 +70,64 @@ function guitar(m){ // Karplus-Strong: tiruan senar yang dipetik
   for(let i=N;i<d.length;i++)d[i]=.498*(d[i-N]+d[i-N+1]);
   return cache[m]=buf;
 }
+// susunan harmonik tiap suara
+const WAVES={gitar:[1,.6,.4,.25,.15,.1],piano:[1,.4,.15,.08],pianika:[1,.75,.55,.4,.3,.2,.12],sax:[1,.55,.75,.35,.4,.2,.15,.1]};
+const waves={};
+function voice(inst,m,out,t,end){
+  const o=audio.createOscillator(), amps=WAVES[inst];
+  if(amps)o.setPeriodicWave(waves[inst]||=audio.createPeriodicWave(new Float32Array(amps.length+1),new Float32Array([0,...amps])));
+  else o.type='triangle';
+  o.frequency.value=note2hz(m); o.connect(out); o.start(t); if(end)o.stop(end);
+  if(inst==='sax'){ // vibrato
+    const lfo=audio.createOscillator(), d=audio.createGain();
+    lfo.frequency.value=5.2; d.gain.value=note2hz(m)*.008;
+    lfo.connect(d); d.connect(o.frequency); lfo.start(t); if(end)lfo.stop(end);
+    o.lfo=lfo;
+  }
+  return o;
+}
+// Rekaman alat musik asli: FluidR3 GM oleh Frank Wen (via midi-js-soundfonts, CC BY 3.0)
+const SF='https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/';
+const SAMPLE={gitar:'acoustic_guitar_nylon',piano:'acoustic_grand_piano',pianika:'accordion',sax:'alto_sax',strings:'string_ensemble_1'};
+const FLAT=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const LONG=['pianika','sax','strings']; // bisa ditahan terus (di-loop)
+let bank={}, loading={}, bankInst='';
+function loopable(buf){ // sambungan loop dibuat halus dengan crossfade
+  const sr=buf.sampleRate, st=Math.round(.8*sr), en=Math.round(Math.min(2.4,buf.duration-.3)*sr), f=Math.round(.3*sr);
+  for(let ch=0;ch<buf.numberOfChannels;ch++){
+    const d=buf.getChannelData(ch);
+    for(let i=0;i<f;i++){const k=i/f; d[en-f+i]=d[en-f+i]*Math.cos(k*Math.PI/2)+d[st-f+i]*Math.sin(k*Math.PI/2)}
+  }
+  buf.loopA=st/sr; buf.loopB=en/sr;
+}
+function load(inst,m){
+  if(!SAMPLE[inst])return;
+  if(inst!==bankInst){bank={};loading={};bankInst=inst} // hemat RAM: simpan satu alat musik saja
+  const store=bank;
+  return loading[m]||=fetch(SF+SAMPLE[inst]+'-mp3/'+FLAT[m%12]+(Math.floor(m/12)-1)+'.mp3')
+    .then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(x=>audio.decodeAudioData(x))
+    .then(buf=>{if(LONG.includes(inst))loopable(buf);store[m]=buf})
+    .catch(()=>{}); // gagal: pakai suara cadangan
+}
+async function preload(){
+  const inst=$('inst').value;
+  for(let m=45;m<=83&&inst===$('inst').value;m++)await load(inst,m);
+}
+function sample(inst,m,out,t){
+  load(inst,m);
+  const buf=inst===bankInst&&bank[m];
+  if(!buf)return;
+  const src=audio.createBufferSource(); src.buffer=buf; src.connect(out); src.start(t);
+  return src;
+}
 function sound(inst,m,t,vol){
   const a=audio.createGain(), end=t+2;
   a.connect(bus);
   a.gain.setValueAtTime(vol,t); a.gain.exponentialRampToValueAtTime(.001,end);
+  const real=sample(inst,m,a,t);
+  if(real){a.gain.setValueAtTime(vol*1.6,t);a.gain.exponentialRampToValueAtTime(.001,end);real.stop(end);return}
   if(inst==='gitar'){const src=audio.createBufferSource();src.buffer=guitar(m);src.connect(a);src.start(t);src.stop(end);return}
+  if(inst==='pianika'||inst==='sax'){voice(inst,m,a,t,end);return}
   const parts=inst==='piano'?[[1,1,'sine'],[2,.4,'sine'],[3,.15,'sine'],[4,.08,'sine']]:[[1,1,'triangle']];
   for(const [mult,amp,type] of parts){
     const o=audio.createOscillator(), h=audio.createGain();
@@ -105,35 +158,30 @@ function effects(u){
 }
 // nama chord yang sedang bunyi, ditampilkan di tengah spektrum
 let shown=null;
-const show=(title,tones,hold)=>shown={title,tones:tones.map(note).join('  '),hold,at:performance.now()};
+const show=(title,tones,hold)=>shown={title,hold,at:performance.now()};
 let freq;
 function spectrum(u){
   if(!eq)return;
   freq||=new Uint8Array(eq.frequencyBinCount); eq.getByteFrequencyData(freq);
-  const W=c.width, H=c.height, mid=H-62*u, N=lite?20:32, t=performance.now()/260;
-  // kiri-kanan simetris: nada rendah di tengah
-  const pts=[];
-  for(let i=0;i<=N*2;i++){
-    const k=Math.abs(i-N), val=freq[k]/255, edge=Math.sin(Math.PI*i/(N*2));
-    pts.push([i*W/(N*2), (3*u+val*46*u)*edge*(.75+.25*Math.sin(i*.7+t*3))]);
-  }
-  const wave=dir=>{
-    g.beginPath(); g.moveTo(0,mid);
-    for(let i=1;i<pts.length;i++){const [px,ph]=pts[i-1],[x,h]=pts[i];g.quadraticCurveTo(px,mid-ph*dir,(px+x)/2,mid-(ph+h)/2*dir)}
-    g.lineTo(W,mid);
-  };
+  const W=c.width, mid=c.height-30*u, x0=6+38*u, gap=65*u, span=W/2-gap-x0, N=lite?12:24, t=performance.now()/260;
   g.lineWidth=2.5*u;
-  for(const [dir,color] of [[1,'#4fe3ff'],[-.6,'#c9a6ff']]){
-    wave(dir); g.strokeStyle=color; g.stroke();
-    g.globalAlpha=.22; g.fillStyle=color; g.fill(); g.globalAlpha=1;
+  for(const side of [-1,1]){ // kiri dan kanan chord, nada rendah di dekat tengah
+    const pts=[];
+    for(let i=0;i<=N;i++){
+      const val=freq[i]/255, edge=Math.sin(Math.PI*(i+.5)/(N+1));
+      pts.push([W/2+side*(gap+i*span/N), (2*u+val*30*u)*edge*(.7+.3*Math.sin(i*.9-t*3))]);
+    }
+    for(const [dir,color] of [[1,'#4fe3ff'],[-.6,'#c9a6ff']]){
+      g.beginPath(); g.moveTo(pts[0][0],mid);
+      for(let i=1;i<pts.length;i++){const [px,ph]=pts[i-1],[x,h]=pts[i];g.quadraticCurveTo(px,mid-ph*dir,(px+x)/2,mid-(ph+h)/2*dir)}
+      g.lineTo(pts[N][0],mid);
+      g.strokeStyle=color; g.stroke();
+      g.globalAlpha=.22; g.fillStyle=color; g.fill(); g.globalAlpha=1;
+    }
   }
   if(!shown||(!shown.hold&&performance.now()-shown.at>2000))return;
-  const bw=170*u, bh=58*u;
-  g.fillStyle='#021420dd'; g.fillRect((W-bw)/2,mid-bh/2,bw,bh);
-  g.strokeStyle='#4fe3ff'; g.lineWidth=1.5*u; g.strokeRect((W-bw)/2,mid-bh/2,bw,bh);
-  g.textAlign='center';
-  g.fillStyle='#fff'; g.font='700 '+24*u+'px "Chakra Petch",monospace'; g.fillText(shown.title,W/2,mid+3*u);
-  g.fillStyle='#4fe3ff'; g.font=12*u+'px "Chakra Petch",monospace'; g.fillText(shown.tones,W/2,mid+21*u);
+  g.textAlign='center'; g.fillStyle='#fff'; g.font='700 '+22*u+'px "Chakra Petch",monospace';
+  g.fillText(shown.title,W/2,mid+7*u,gap*2-8*u);
 }
 function panel(u,hands){
   const W=c.width, w=230*u, h=128*u, x=W-w-8*u, y=8*u;
@@ -149,46 +197,69 @@ function panel(u,hands){
   g.textAlign='center';g.font=9*u+'px "Chakra Petch",monospace';
   NOTES.forEach((n,i)=>{const nx=x+4*u+i*18.5*u;g.fillStyle=lit.includes(i)?'#4fe3ff':'#0b3346';g.fillRect(nx,y+105*u,17*u,17*u);g.fillStyle=lit.includes(i)?'#000':'#fff';g.fillText(n,nx+8.5*u,y+117*u)});
 }
-// Mode jari: jempol D, telunjuk E, tengah F, manis G, kelingking A (ikut bergeser sesuai nada dasar)
-// 1 jari = nada, 2 jari = chord mayor, 3 jari = chord minor; akar chord = jari terangkat pertama
-const FINGER=[62,64,65,67,69], FNAME=['jempol','telunjuk','tengah','manis','kelingking'];
+// Mode jari (semua bergeser sesuai nada dasar)
+// Satu tangan: 1 jari = nada, 2 jari = mayor, 3 jari = minor; akar = jari terangkat pertama
+//   jempol B, telunjuk E, tengah F, manis G, kelingking A
+// Dua tangan. tangan KIRI = akar: 1-5 jari = A B C D E, jempol+kelingking = F, telunjuk+kelingking = G
+//   jumlah jari tangan KANAN: 1 mayor, 2 minor, 3 kres mayor, 4 kres minor
+const FINGER=[59,64,65,67,69], LEFT=[57,59,60,62,64], SPECIAL={'0,4':65,'1,4':67};
 let fingerMode=false, held=[], heldKey='', pending='', count=0, seenRaw=null;
+function pick(hands){ // hands sudah urut dari kiri layar ke kanan
+  const ups=hands.map(raised).filter(u=>u.length);
+  const root=Number($('root').value);
+  let base, type;
+  if(ups.length===2){
+    const [l,r]=ups.map(u=>u.length);
+    if(r>4)return null;
+    base=(SPECIAL[ups[0].join()]||LEFT[l-1])+root+(r>2?1:0); type=r%2?'mayor':'minor';
+  }else if(ups.length===1&&ups[0].length<=3){
+    base=FINGER[ups[0][0]]+root; type=['','mayor','minor'][ups[0].length-1];
+  }else return null;
+  const tones=type?[base,base+(type==='mayor'?4:3),base+7]:[base];
+  return {tones,name:note(base)+(type?' '+type:'')};
+}
 function raised(p){
   const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y), up=[];
   if(d(4,9)>.85*d(0,9))up.push(0);
   [[8,6],[12,10],[16,14],[20,18]].forEach(([tip,pip],i)=>{if(d(tip,0)>d(pip,0)*1.15)up.push(i+1)});
   return up;
 }
-function release(){
+function release(keep){
   if(!audio)return;
   const t=audio.currentTime;
-  for(const {o,a} of held){a.gain.cancelScheduledValues(t);a.gain.setTargetAtTime(0,t,.08);o.stop(t+.5)}
-  held=[]; lit=[]; if(shown?.hold)shown=null;
+  clearInterval(restrum);
+  for(const {o,a} of held){a.gain.cancelScheduledValues(t);a.gain.setTargetAtTime(0,t,.12);o.stop(t+.8);o.lfo?.stop(t+.8)}
+  held=[]; if(keep)return; lit=[]; if(shown?.hold)shown=null;
 }
-function hold(m,vol){
-  const inst=$('inst').value, o=audio.createOscillator(), a=audio.createGain(), t=audio.currentTime;
-  const amps=inst==='gitar'?[1,.6,.4,.25,.15,.1]:inst==='piano'?[1,.4,.15,.08]:null;
-  if(amps)o.setPeriodicWave(audio.createPeriodicWave(new Float32Array(amps.length+1),new Float32Array([0,...amps])));
-  else o.type='triangle';
-  o.frequency.value=note2hz(m);
-  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.05);
-  o.connect(a);a.connect(bus);o.start(t);held.push({o,a});
+let restrum;
+function hold(m,vol,delay){
+  const inst=$('inst').value, a=audio.createGain(), t=audio.currentTime+delay;
+  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.04);
+  a.connect(bus);
+  let o=sample(inst,m,a,t);
+  if(o&&LONG.includes(inst)){o.loop=true;o.loopStart=o.buffer.loopA;o.loopEnd=o.buffer.loopB}
+  o||=voice(inst,m,a,t);
+  held.push({o,a});
+}
+function play(tones){
+  const inst=$('inst').value, vol=(SAMPLE[inst]?.9:.35)/Math.sqrt(tones.length);
+  tones.forEach((m,i)=>hold(m,vol,i*(LONG.includes(inst)?0:.045)));
+  // gitar dan piano nadanya meredup, jadi dipetik lagi dengan lembut selama jari terangkat
+  if(inst==='gitar'||inst==='piano')restrum=setInterval(()=>{release(true);play(tones)},2600);
 }
 function fingers(hands){
   if(raw===seenRaw)return; // hitung hanya hasil deteksi baru
   seenRaw=raw;
-  const up=hands.map(raised).find(u=>u.length>=1&&u.length<=3)||[];
-  const key=up.length?up.join()+'|'+$('inst').value+'|'+$('root').value:'';
+  const c=pick(hands);
+  const key=c?c.name+'|'+$('inst').value+'|'+$('root').value:'';
   count=key===pending?count+1:1; pending=key;
   if(count<2||key===heldKey)return; // tunggu 2 deteksi sama supaya tidak loncat-loncat
   release(); heldKey=key;
-  if(!key)return;
-  const base=FINGER[up[0]]+Number($('root').value);
-  const tones=up.length===1?[base]:[base,base+(up.length===2?4:3),base+7];
-  tones.forEach(m=>hold(m,.35/Math.sqrt(tones.length)));
-  lit=tones.map(m=>m%12);
-  show(note(base)+(up.length===2?' mayor':up.length===3?' minor':''),tones,true);
-  say2(FNAME[up[0]]+': '+note(base)+(up.length===2?' mayor':up.length===3?' minor':''));
+  if(!c)return;
+  play(c.tones);
+  lit=c.tones.map(m=>m%12);
+  show(c.name,c.tones,true);
+  say2(c.name);
 }
 const stopFingers=()=>{release();heldKey=pending='';count=0};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFingers()});
@@ -252,10 +323,16 @@ $('go').onclick=async()=>{
     if(!audio){
       audio=new AudioContext(); bus=audio.createDynamicsCompressor(); eq=audio.createAnalyser(); eq.fftSize=256;
       audio.rec=audio.createMediaStreamDestination();
+      if(!lite){ // gema ruangan supaya lebih manis
+        const ir=audio.createBuffer(2,audio.sampleRate*1.2,audio.sampleRate);
+        for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3}
+        const verb=audio.createConvolver(), wet=audio.createGain(); verb.buffer=ir; wet.gain.value=.18;
+        bus.connect(verb); verb.connect(wet); wet.connect(audio.destination); wet.connect(audio.rec);
+      }
       bus.connect(audio.destination); bus.connect(audio.rec); bus.connect(eq);
       const idle=audio.createConstantSource(); idle.offset.value=0; idle.connect(audio.rec); idle.start();
     }
-    audio.resume();
+    audio.resume(); preload();
     if(!v.srcObject){
       say('1/3 Membuka kamera... pilih Izinkan kalau ditanya.');
       v.srcObject=await limit(navigator.mediaDevices.getUserMedia({video:camera()}),'Kamera');
@@ -282,6 +359,10 @@ $('full').onclick=()=>{
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Keluar layar penuh':'Layar penuh'};
 $('clr').onclick=()=>strings=[];
 label();
+$('inst').onchange=async()=>{
+  stopFingers(); if(!audio)return;
+  say('Memuat suara...'); await preload(); say('Suara siap.');
+};
 $('jari').onclick=()=>{
   fingerMode=!fingerMode; stopFingers(); draft=null;
   $('jari').textContent='Mode jari: '+(fingerMode?'AKTIF':'mati');
