@@ -21,7 +21,7 @@ button:disabled{opacity:.4}
 <select id="mode" aria-label="Tangga nada"><option value="maj">Mayor</option><option value="min">Minor</option></select>
 <select id="inst" aria-label="Suara"><option value="gitar">Gitar akustik</option><option value="piano">Piano</option><option value="synth">Synth</option></select>
 <select id="play" aria-label="Jenis bunyi"><option value="note">Nada</option><option value="chord">Chord</option></select>
-<button id="go">Nyalakan kamera</button><button id="rec">Mulai rekam</button><button id="clr">Hapus senar</button><button id="full">Layar penuh</button></div>
+<button id="go">Nyalakan kamera</button><button id="rec">Mulai rekam</button><button id="clr">Hapus senar</button><button id="full">Layar penuh</button><button id="lite" style="grid-column:span 2"></button><button id="jari" style="grid-column:span 2">Mode jari: mati</button></div>
 <script type="module">
 const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d'), v=document.createElement('video');
 v.muted=true; v.playsInline=true;
@@ -33,9 +33,31 @@ let bus, eq, lm, strings=[], draft=null, pinched={}, last={}, audio, recorder;
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 NOTES.forEach((n,i)=>$('root').add(new Option(n,i)));
 let sparks=[], log=[], lit=[], fps=0, then=0;
+// Mode ringan: otomatis di HP RAM kecil, bisa diganti lewat tombol
+let lite=(navigator.deviceMemory||8)<=4, raw=[], nextAt=0;
+try{const s=localStorage.getItem('senarLite');if(s!==null)lite=s==='1'}catch{}
+const small=document.createElement('canvas'), sg=small.getContext('2d');
+const camera=()=>({facingMode:'user',width:{ideal:lite?480:640},height:{ideal:lite?360:480},frameRate:{ideal:lite?24:30,max:30}});
+const label=()=>$('lite').textContent='Mode ringan: '+(lite?'AKTIF':'mati');
+function detect(){
+  const now=performance.now();
+  if(!lm||now<nextAt)return raw;
+  let input=v;
+  if(lite){ // gambar kecil = lebih cepat diproses
+    const w=320, h=Math.round(w*v.videoHeight/v.videoWidth);
+    if(small.width!==w||small.height!==h){small.width=w;small.height=h}
+    sg.drawImage(v,0,0,w,h); input=small;
+  }
+  raw=lm.detectForVideo(input,now).landmarks;
+  const end=performance.now();
+  // beri jeda sesuai beratnya deteksi, supaya video dan sentuhan tetap jalan
+  nextAt=lite?end+Math.min((end-now)*.8,120):0;
+  return raw;
+}
 const note=m=>NOTES[m%12], note2hz=m=>440*2**((m-69)/12);
 const say2=t=>{log.unshift(t);log.length=Math.min(log.length,4)};
 function burst(x,y,color,n=18){
+  if(lite)n=6;
   for(let i=0;i<n;i++){const a=Math.random()*7,v=1+Math.random()*4;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,color})}
   if(sparks.length>150)sparks.splice(0,sparks.length-150);
 }
@@ -68,10 +90,11 @@ function pluck(i){
   const tones=chord?[at(i),at(i+2),at(i+4)]:[at(i)];
   const inst=$('inst').value;
   // gitar: chord dibunyikan 6 senar berurutan seperti digenjreng
-  const voices=inst==='gitar'&&chord?[tones[0]-12,tones[2]-12,tones[0],tones[1],tones[2],tones[0]+12]:tones;
+  const voices=inst==='gitar'&&chord&&!lite?[tones[0]-12,tones[2]-12,tones[0],tones[1],tones[2],tones[0]+12]:tones;
   voices.forEach((m,k)=>sound(inst,m,audio.currentTime+(inst==='gitar'?k*.022:0),.5/Math.sqrt(voices.length)));
   lit=tones.map(m=>m%12);
   const third=(tones[1]-tones[0]+12)%12;
+  show(note(tones[0])+(chord?(third===4?' mayor':(tones[2]-tones[0]+12)%12===6?' dim':' minor'):''),tones,false);
   say2('petik '+note(tones[0])+(chord?(third===4?' mayor':(tones[2]-tones[0]+12)%12===6?' dim':' minor'):''));
   const st=strings[i]; if(st)burst((st.a.x+st.b.x)/2,(st.a.y+st.b.y)/2,HUE[i%4]);
 }
@@ -80,6 +103,38 @@ function effects(u){
   for(const p of sparks){p.x+=p.vx*u;p.y+=p.vy*u;p.vy+=.12;g.globalAlpha=p.life;g.fillStyle=p.color;g.fillRect(p.x,p.y,4*u,4*u)}
   g.globalAlpha=1;
 }
+// nama chord yang sedang bunyi, ditampilkan di tengah spektrum
+let shown=null;
+const show=(title,tones,hold)=>shown={title,tones:tones.map(note).join('  '),hold,at:performance.now()};
+let freq;
+function spectrum(u){
+  if(!eq)return;
+  freq||=new Uint8Array(eq.frequencyBinCount); eq.getByteFrequencyData(freq);
+  const W=c.width, H=c.height, mid=H-62*u, N=lite?20:32, t=performance.now()/260;
+  // kiri-kanan simetris: nada rendah di tengah
+  const pts=[];
+  for(let i=0;i<=N*2;i++){
+    const k=Math.abs(i-N), val=freq[k]/255, edge=Math.sin(Math.PI*i/(N*2));
+    pts.push([i*W/(N*2), (3*u+val*46*u)*edge*(.75+.25*Math.sin(i*.7+t*3))]);
+  }
+  const wave=dir=>{
+    g.beginPath(); g.moveTo(0,mid);
+    for(let i=1;i<pts.length;i++){const [px,ph]=pts[i-1],[x,h]=pts[i];g.quadraticCurveTo(px,mid-ph*dir,(px+x)/2,mid-(ph+h)/2*dir)}
+    g.lineTo(W,mid);
+  };
+  g.lineWidth=2.5*u;
+  for(const [dir,color] of [[1,'#4fe3ff'],[-.6,'#c9a6ff']]){
+    wave(dir); g.strokeStyle=color; g.stroke();
+    g.globalAlpha=.22; g.fillStyle=color; g.fill(); g.globalAlpha=1;
+  }
+  if(!shown||(!shown.hold&&performance.now()-shown.at>2000))return;
+  const bw=170*u, bh=58*u;
+  g.fillStyle='#021420dd'; g.fillRect((W-bw)/2,mid-bh/2,bw,bh);
+  g.strokeStyle='#4fe3ff'; g.lineWidth=1.5*u; g.strokeRect((W-bw)/2,mid-bh/2,bw,bh);
+  g.textAlign='center';
+  g.fillStyle='#fff'; g.font='700 '+24*u+'px "Chakra Petch",monospace'; g.fillText(shown.title,W/2,mid+3*u);
+  g.fillStyle='#4fe3ff'; g.font=12*u+'px "Chakra Petch",monospace'; g.fillText(shown.tones,W/2,mid+21*u);
+}
 function panel(u,hands){
   const W=c.width, w=230*u, h=128*u, x=W-w-8*u, y=8*u;
   g.fillStyle='#021420cc';g.fillRect(x,y,w,h);g.strokeStyle='#4fe3ff';g.lineWidth=u;g.strokeRect(x,y,w,h);
@@ -87,8 +142,6 @@ function panel(u,hands){
   const L=30*u,H=c.height;g.lineWidth=3*u;g.beginPath();
   for(const [px,py,dx,dy] of [[6,6,1,1],[W-6,6,-1,1],[6,H-6,1,-1],[W-6,H-6,-1,-1]]){g.moveTo(px+dx*L,py);g.lineTo(px,py);g.lineTo(px,py+dy*L)}
   g.stroke();
-  if(eq){const f=new Uint8Array(eq.frequencyBinCount);eq.getByteFrequencyData(f);g.fillStyle='#4fe3ffaa';
-    f.forEach((val,i)=>{const bw=(W-80*u)/f.length,bh=val/255*60*u;g.fillRect(40*u+i*bw,H-10*u-bh,bw*.6,bh)})}
   g.font=11*u+'px "Chakra Petch",monospace';g.textAlign='left';g.fillStyle='#4fe3ff';
   g.fillText('Live tracking  '+fps.toFixed(0)+' fps',x+8*u,y+16*u);
   g.fillText('tangan '+hands+'  senar '+strings.length+'  '+note(Number($('root').value))+' '+$('mode').value,x+8*u,y+31*u);
@@ -96,12 +149,55 @@ function panel(u,hands){
   g.textAlign='center';g.font=9*u+'px "Chakra Petch",monospace';
   NOTES.forEach((n,i)=>{const nx=x+4*u+i*18.5*u;g.fillStyle=lit.includes(i)?'#4fe3ff':'#0b3346';g.fillRect(nx,y+105*u,17*u,17*u);g.fillStyle=lit.includes(i)?'#000':'#fff';g.fillText(n,nx+8.5*u,y+117*u)});
 }
+// Mode jari: jempol D, telunjuk E, tengah F, manis G, kelingking A (ikut bergeser sesuai nada dasar)
+// 1 jari = nada, 2 jari = chord mayor, 3 jari = chord minor; akar chord = jari terangkat pertama
+const FINGER=[62,64,65,67,69], FNAME=['jempol','telunjuk','tengah','manis','kelingking'];
+let fingerMode=false, held=[], heldKey='', pending='', count=0, seenRaw=null;
+function raised(p){
+  const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y), up=[];
+  if(d(4,9)>.85*d(0,9))up.push(0);
+  [[8,6],[12,10],[16,14],[20,18]].forEach(([tip,pip],i)=>{if(d(tip,0)>d(pip,0)*1.15)up.push(i+1)});
+  return up;
+}
+function release(){
+  if(!audio)return;
+  const t=audio.currentTime;
+  for(const {o,a} of held){a.gain.cancelScheduledValues(t);a.gain.setTargetAtTime(0,t,.08);o.stop(t+.5)}
+  held=[]; lit=[]; if(shown?.hold)shown=null;
+}
+function hold(m,vol){
+  const inst=$('inst').value, o=audio.createOscillator(), a=audio.createGain(), t=audio.currentTime;
+  const amps=inst==='gitar'?[1,.6,.4,.25,.15,.1]:inst==='piano'?[1,.4,.15,.08]:null;
+  if(amps)o.setPeriodicWave(audio.createPeriodicWave(new Float32Array(amps.length+1),new Float32Array([0,...amps])));
+  else o.type='triangle';
+  o.frequency.value=note2hz(m);
+  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.05);
+  o.connect(a);a.connect(bus);o.start(t);held.push({o,a});
+}
+function fingers(hands){
+  if(raw===seenRaw)return; // hitung hanya hasil deteksi baru
+  seenRaw=raw;
+  const up=hands.map(raised).find(u=>u.length>=1&&u.length<=3)||[];
+  const key=up.length?up.join()+'|'+$('inst').value+'|'+$('root').value:'';
+  count=key===pending?count+1:1; pending=key;
+  if(count<2||key===heldKey)return; // tunggu 2 deteksi sama supaya tidak loncat-loncat
+  release(); heldKey=key;
+  if(!key)return;
+  const base=FINGER[up[0]]+Number($('root').value);
+  const tones=up.length===1?[base]:[base,base+(up.length===2?4:3),base+7];
+  tones.forEach(m=>hold(m,.35/Math.sqrt(tones.length)));
+  lit=tones.map(m=>m%12);
+  show(note(base)+(up.length===2?' mayor':up.length===3?' minor':''),tones,true);
+  say2(FNAME[up[0]]+': '+note(base)+(up.length===2?' mayor':up.length===3?' minor':''));
+}
+const stopFingers=()=>{release();heldKey=pending='';count=0};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFingers()});
 const side=(p,a,b)=>Math.sign((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x));
 const crosses=(p,q,a,b)=>side(p,a,b)!==side(q,a,b)&&side(a,p,q)!==side(b,p,q);
 
 function line(a,b,color,shake){
   const mx=(a.x+b.x)/2, my=(a.y+b.y)/2+Math.sin(performance.now()/18)*shake;
-    for(const [w,col,al] of [[18,color,.3],[8,color,1],[3,'#fff',1]]){
+    for(const [w,col,al] of [[18,color,.3],[8,color,1],[3,'#fff',1]].slice(lite?1:0)){
     g.lineWidth=w; g.strokeStyle=col; g.globalAlpha=al; g.beginPath(); g.moveTo(a.x,a.y); g.quadraticCurveTo(mx,my,b.x,b.y); g.stroke();
   }
   g.globalAlpha=1;
@@ -115,12 +211,13 @@ function frame(){
   const W=cw,H=ch,w=W,h=H,u=Math.min(W,H)/480, now=performance.now();
   if(then)fps=fps*.9+100/(now-then); then=now;
   g.save(); g.translate(W,0); g.scale(-1,1); g.drawImage(v,(W-w)/2,(H-h)/2,w,h); g.restore();
-  const hands=(lm?lm.detectForVideo(v,performance.now()).landmarks:[]).map(m=>m.map(p=>({x:W-((W-w)/2+p.x*w),y:(H-h)/2+p.y*h})));
+  const hands=detect().map(m=>m.map(p=>({x:W-((W-w)/2+p.x*w),y:(H-h)/2+p.y*h})));
   hands.sort((a,b)=>a[0].x-b[0].x);
+  if(fingerMode)fingers(hands);
   const pins=[];
   hands.forEach((p,j)=>{
     const d=(a,b)=>Math.hypot(p[a].x-p[b].x,p[a].y-p[b].y), r=d(4,8)/d(0,9);
-    pinched[j]=pinched[j]? r<.5 : r<.3;
+    pinched[j]=!fingerMode&&(pinched[j]? r<.5 : r<.3);
     if(pinched[j]) pins.push({x:(p[4].x+p[8].x)/2,y:(p[4].y+p[8].y)/2});
     g.strokeStyle='#4fe3ffaa'; g.lineWidth=3;
     for(const [a,b] of BONES){g.beginPath();g.moveTo(p[a].x,p[a].y);g.lineTo(p[b].x,p[b].y);g.stroke()}
@@ -129,7 +226,7 @@ function frame(){
     const tip=p[8];
     g.strokeStyle='#4fe3ff'; g.lineWidth=2*u;
     for(const [r,dir] of [[14,1],[21,-1]]){const t=now/400*dir;g.beginPath();g.arc(tip.x,tip.y,r*u,t,t+4);g.stroke()}
-    if(last[j]&&!pinched[j]) strings.forEach((s,i)=>{
+    if(!fingerMode&&last[j]&&!pinched[j]) strings.forEach((s,i)=>{
       if(performance.now()-s.hit>200&&crosses(last[j],tip,s.a,s.b)){s.hit=performance.now();pluck(i)}
     });
     last[j]=tip;
@@ -143,7 +240,7 @@ function frame(){
   }
   strings.forEach((s,i)=>line(s.a,s.b,HUE[i%4],Math.max(0,1-(performance.now()-s.hit)/600)*26));
   if(draft) line(draft.a,draft.b,HUE[strings.length%4],0);
-  effects(u); panel(u,hands.length);
+  effects(u); spectrum(u); panel(u,hands.length);
   requestAnimationFrame(frame);
 }
 const say=t=>$('s').textContent=t;
@@ -153,7 +250,7 @@ $('go').onclick=async()=>{
   $('go').disabled=true;
   try{
     if(!audio){
-      audio=new AudioContext(); bus=audio.createDynamicsCompressor(); eq=audio.createAnalyser(); eq.fftSize=64;
+      audio=new AudioContext(); bus=audio.createDynamicsCompressor(); eq=audio.createAnalyser(); eq.fftSize=256;
       audio.rec=audio.createMediaStreamDestination();
       bus.connect(audio.destination); bus.connect(audio.rec); bus.connect(eq);
       const idle=audio.createConstantSource(); idle.offset.value=0; idle.connect(audio.rec); idle.start();
@@ -161,7 +258,7 @@ $('go').onclick=async()=>{
     audio.resume();
     if(!v.srcObject){
       say('1/3 Membuka kamera... pilih Izinkan kalau ditanya.');
-      v.srcObject=await limit(navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}}),'Kamera');
+      v.srcObject=await limit(navigator.mediaDevices.getUserMedia({video:camera()}),'Kamera');
     }
     await v.play();
     if(!running){running=true;frame()}
@@ -184,6 +281,16 @@ $('full').onclick=()=>{
 };
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Keluar layar penuh':'Layar penuh'};
 $('clr').onclick=()=>strings=[];
+label();
+$('jari').onclick=()=>{
+  fingerMode=!fingerMode; stopFingers(); draft=null;
+  $('jari').textContent='Mode jari: '+(fingerMode?'AKTIF':'mati');
+};
+$('lite').onclick=()=>{
+  lite=!lite; nextAt=0; label();
+  try{localStorage.setItem('senarLite',lite?'1':'0')}catch{}
+  v.srcObject?.getVideoTracks()[0].applyConstraints(camera()).catch(()=>{});
+};
 $('rec').onclick=()=>{
   if(recorder?.state==='recording'){recorder.stop();$('rec').textContent='Mulai rekam';return}
   if(!lm){$('s').textContent='Nyalakan kamera dulu.';return}
