@@ -100,16 +100,37 @@ html body .sheet .row button.on{background:#7dffa8}
 #fx button.on{background:#ffd34d;border-color:#ffd34d;color:#1b1300}
 body.nodock #fx{bottom:calc(40px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (max-height:560px){#fx{bottom:8px}#dock button:not(#hide){height:48px!important}#pLoop{max-height:calc(100% - 20px);bottom:10px}}
-#lbuka{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));z-index:3}
-#lbuka,#lpanel button,#lpanel a{font:700 12px 'Chakra Petch',system-ui,sans-serif;color:#fff;background:#0008;border:1px solid #ffffff55;border-radius:10px;padding:9px 12px;text-decoration:none;cursor:pointer}
-#lpanel{position:fixed;left:8px;right:8px;top:calc(64px + env(safe-area-inset-top));bottom:calc(190px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:2;text-shadow:0 1px 4px #000,0 0 2px #000}
-#lpanel[hidden],#lpanel [hidden]{display:none}
-#lpanel>*{pointer-events:auto}
-#lpanel .bar{display:flex;gap:6px;justify-content:center}
-#lpanel input{flex:1;min-width:0;background:#0008;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:9px}
-#lhasil{display:grid;gap:4px;max-height:40%;overflow:auto}
-#lteks,#lpanel textarea{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;text-align:center;font:700 15px/1.7 ui-monospace,monospace}
-#lpanel textarea{background:#000a;color:#fff;border:1px solid #ffffff55;border-radius:10px;text-align:left}
-body.nodock #lpanel{bottom:90px}
 body.nodock #show{left:auto;right:10px;transform:none}
 @media (orientation:landscape) and (max-height:560px){#lpanel{right:90px;bottom:80px}}
+
+#dock,.sheet{z-index:4}
+.sheet .head{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 4px 10px;font-size:15px}
+.sheet .head button{width:32px;height:32px;padding:0;border-radius:50%}
+#lite{border:1px solid #ffffff55!important;border-radius:12px;width:100%}
+.sheet select{border:1px solid #ffffff55}
+body.nodock #show{bottom:calc(52px + env(safe-area-inset-bottom))}
+#pins>div{position:fixed;left:0;top:0;display:flex;gap:4px;z-index:1}
+#pins button{width:28px;height:28px;padding:6px;border-radius:50%;border:1px solid #ffffff66;background:#0b1117d9;cursor:pointer}
+#pins svg,#full svg,#lbuka svg,.cari svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#full{position:fixed;left:calc(62px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;padding:11px;border:0;background:none;cursor:pointer}
+#full svg{stroke:#4fe3ff}#full.on svg{stroke:#ffd34d}
+#lbuka{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;padding:11px;border-radius:50%;border:1px solid #ffffff33;background:#0b1117b3;z-index:3;cursor:pointer}
+#lpanel{position:fixed;left:10px;right:10px;top:calc(68px + env(safe-area-inset-top));bottom:calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:3;pointer-events:none;font:14px system-ui,sans-serif;text-shadow:0 1px 3px #000}
+#lpanel[hidden],#lpanel [hidden]{display:none!important}
+#lpanel>*{pointer-events:auto}
+.cari{display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;border-radius:999px;background:#0b1117cc;border:1px solid #ffffff2e}
+.cari input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:15px system-ui,sans-serif;padding:13px 0}
+.cari:focus-within{border-color:#7cc7ff}
+.cari button{width:36px;height:36px;padding:9px;border:0;border-radius:50%;background:#ffffff1f;cursor:pointer}
+#lhasil{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:0 1 auto;max-height:45%}
+#lhasil:empty{display:none}
+#lhasil button{text-align:left;padding:10px 14px;border-radius:12px;border:1px solid #ffffff1f;background:#0b1117d9;color:#fff;cursor:pointer}
+#lhasil small{display:block;color:#aab8c4;margin-top:2px}
+#ljudul{text-align:center;font-weight:700;font-size:16px}
+.alat{display:flex;justify-content:center;gap:8px}
+.alat button,.alat a{padding:8px 14px;border-radius:999px;border:1px solid #ffffff2e;background:#0b1117cc;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#lteks,#lpanel textarea{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;font:500 15px/1.75 ui-monospace,Menlo,monospace;padding:12px 14px;border-radius:16px}
+#lteks{background:#0000004d;text-align:left}
+#lteks .ch{color:#ffd166;font-weight:800}
+#lpanel textarea{background:#0b1117e6;color:#fff;border:1px solid #ffffff2e}
+@media (orientation:landscape) and (max-height:560px){#lpanel{right:90px;bottom:70px}}

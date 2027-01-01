@@ -173,14 +173,12 @@ function spectrum(){
   const text=shown&&(shown.hold||performance.now()-shown.at<2000)?shown.title:'';
   g.font='800 '+36*u+'px Montserrat,system-ui,sans-serif'; g.textAlign='center';
   const gap=text?g.measureText(text).width/2+6*u:2*u, step=(W/2-gap-x0)/N;
-  const color=g.createLinearGradient(x0,0,W-x0,0);
-  ['#ff6fb5','#c9a6ff','#4fe3ff','#c9a6ff','#ff6fb5'].forEach((k,i)=>color.addColorStop(i/4,k));
-  g.strokeStyle=color; g.lineCap='round'; g.lineWidth=step*.6; g.beginPath();
+  g.strokeStyle='#eef4f8'; g.globalAlpha=.8; g.lineCap='round'; g.lineWidth=Math.min(step*.4,3.5*u); g.beginPath();
   for(const side of [-1,1])for(let i=0;i<N;i++){ // nada rendah di dekat chord
-    const val=(freq[Math.floor(i*48/N)]/255)**1.4, h=2*u+val*48*u*(1-i/N*.5), x=W/2+side*(gap+(i+.5)*step);
-    g.moveTo(x,mid-h); g.lineTo(x,mid+h*.3);
+    const val=(freq[Math.floor(i*48/N)]/255)**1.8, h=1.5*u+val*34*u*(1-i/N*.6), x=W/2+side*(gap+(i+.5)*step);
+    g.moveTo(x,mid-h); g.lineTo(x,mid+h);
   }
-  g.stroke(); g.lineCap='butt';
+  g.stroke(); g.globalAlpha=1; g.lineCap='butt';
   if(!text)return;
   g.lineJoin='round'; g.lineWidth=5*u; g.strokeStyle='#001018cc'; g.strokeText(text,W/2,mid+10*u);
   g.fillStyle='#fff'; g.fillText(text,W/2,mid+10*u);
@@ -315,15 +313,15 @@ function frame(){
   strings.forEach((s,i)=>{line(s.a,s.b,HUE[i%4],Math.max(0,1-(performance.now()-s.hit)/600)*26);
     g.font='800 '+18*u+'px Montserrat,system-ui'; g.textAlign='center'; g.fillStyle=HUE[i%4]; g.fillText(nameOf(s.set),(s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2-14*u)});
   if(draft) line(draft.a,draft.b,HUE[strings.length%4],0);
-  $('clr').hidden=!strings.length;
+  drawPins();
   effects(u); spectrum(); panel(hands.length);
   requestAnimationFrame(frame);
 }
 let sayTimer;
 const say=t=>{$('s').textContent=t;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('s').textContent='',5000)};
 const sheets={style:'pStyle',set:'pSet',loop:'pLoop'};
-for(const id in sheets)$(id).onclick=()=>{for(const k in sheets)$(sheets[k]).hidden=k!==id||!$(sheets[k]).hidden};
-c.onclick=()=>{for(const k in sheets)$(sheets[k]).hidden=true};
+for(const id in sheets)$(id).onclick=()=>{pEdit.hidden=true;for(const k in sheets)$(sheets[k]).hidden=k!==id||!$(sheets[k]).hidden};
+c.onclick=()=>{pEdit.hidden=true;for(const k in sheets)$(sheets[k]).hidden=true};
 const limit=(p,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(what+' kelamaan (lebih dari 60 detik)')),60000))]);
 let running=false;
 function initAudio(){
@@ -368,8 +366,7 @@ $('full').onclick=()=>{
   else if(el.requestFullscreen) el.requestFullscreen();
   else say('Browser ini tidak mendukung layar penuh.');
 };
-document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Keluar layar penuh':'Layar penuh'};
-$('clr').onclick=()=>{hush();strings=[];$('clr').hidden=true};
+document.onfullscreenchange=()=>{$('full').classList.toggle('on',!!document.fullscreenElement)};
 label();
 document.fonts?.load('800 30px Montserrat').catch(()=>{});
 $('inst').onchange=async()=>{
@@ -496,3 +493,45 @@ for(const [k,name] of ROWS){
   $('grid').append(row);
 }
 $('bpm').value=song.bpm; $('bpm').oninput=()=>{song.bpm=+$('bpm').value;save()};
+
+// ===== Tombol tutup di tiap panel =====
+function head(sheet,title){
+  const h=document.createElement('div'); h.className='head'; h.innerHTML='<b></b><button aria-label="Tutup">✕</button>';
+  h.firstChild.textContent=title; h.lastChild.onclick=()=>sheet.hidden=true; sheet.prepend(h);
+}
+// ===== Ikon edit & hapus di ujung tiap senar =====
+const ICON={edit:'M4 20h4L19 9l-4-4L4 16zM13.5 6.500l4 4',del:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'};
+const pinBox=document.createElement('div'), pEdit=document.createElement('div'); let editing;
+pinBox.id='pins'; pEdit.className='sheet'; pEdit.hidden=true;
+pEdit.innerHTML='<label>Nada<select id="eroot"></select></label><label>Jenis<select id="etype"><option value="maj">Chord mayor</option><option value="min">Chord minor</option><option value="note">Nada tunggal</option></select></label>';
+document.body.append(pinBox,pEdit); head(pEdit,'Ubah chord');
+NOTES.forEach((n,i)=>$('eroot').add(new Option(n,i)));
+$('eroot').onchange=$('etype').onchange=()=>{
+  const t=$('etype').value; editing.set={root:+$('eroot').value,minor:t==='min',chord:t!=='note'};
+  pluck(strings.indexOf(editing));
+};
+function pin(){
+  const box=document.createElement('div');
+  for(const [k,name] of [['edit','Ubah chord'],['del','Hapus senar']]){
+    const b=document.createElement('button'); b.setAttribute('aria-label',name);
+    b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+ICON[k]+'"/></svg>';
+    b.onclick=()=>{
+      const st=strings[[...pinBox.children].indexOf(box)]; if(!st)return;
+      if(k==='del'){hush();strings.splice(strings.indexOf(st),1);pEdit.hidden=true;drawPins();return}
+      editing=st; $('eroot').value=st.set.root; $('etype').value=!st.set.chord?'note':st.set.minor?'min':'maj';
+      for(const id in sheets)$(sheets[id]).hidden=true; pEdit.hidden=false;
+    };
+    box.append(b);
+  }
+  return box;
+}
+function drawPins(){
+  while(pinBox.children.length<strings.length)pinBox.append(pin());
+  while(pinBox.children.length>strings.length)pinBox.lastChild.remove();
+  const k=Math.max(innerWidth/c.width,innerHeight/c.height), ox=(innerWidth-c.width*k)/2, oy=(innerHeight-c.height*k)/2;
+  strings.forEach((st,i)=>{
+    const e=st.a.x>st.b.x?st.a:st.b, x=Math.max(4,Math.min(innerWidth-64,ox+e.x*k-14)), y=oy+e.y*k-14;
+    pinBox.children[i].style.transform='translate('+x+'px,'+y+'px)';
+  });
+}
+head($('pStyle'),'Musik'); head($('pLoop'),'Loop'); head($('pSet'),'Atur');
