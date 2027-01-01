@@ -28,7 +28,7 @@ function detect(){
   const res=lm.detectForVideo(input,now); raw=res.landmarks; world=res.worldLandmarks||[];
   const end=performance.now();
   // beri jeda sesuai beratnya deteksi, supaya video dan sentuhan tetap jalan
-  nextAt=lite?end+Math.min((end-now)*(fingerMode?.15:.4),fingerMode?30:60):0;
+  nextAt=lite?end+Math.min((end-now)*(fingerMode?0:.4),fingerMode?0:60):0;
   return raw;
 }
 const note=m=>NOTES[m%12], note2hz=m=>440*2**((m-69)/12);
@@ -65,10 +65,10 @@ function voice(inst,m,out,t,end){
 }
 // Rekaman alat musik asli: FluidR3 GM oleh Frank Wen (via midi-js-soundfonts, CC BY 3.0)
 const SF='https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/';
-const SAMPLE={gitar:'acoustic_guitar_nylon',piano:'acoustic_grand_piano',pianika:'accordion',sax:'alto_sax',strings:'string_ensemble_1'};
+const SAMPLE={gitar:'acoustic_guitar_nylon',piano:'acoustic_grand_piano',pianika:'accordion',sax:'alto_sax',trompet:'trumpet',bass:'acoustic_bass',strings:'string_ensemble_1'};
 const FLAT=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
-const LONG=['pianika','sax','strings']; // bisa ditahan terus (di-loop)
-let bank={}, loading={}, bankInst='';
+const LONG=['pianika','sax','trompet','strings']; // bisa ditahan terus (di-loop)
+let bank={}, loading={};
 function loopable(buf){ // sambungan loop dibuat halus dengan crossfade
   const sr=buf.sampleRate, st=Math.round(.8*sr), en=Math.round(Math.min(2.4,buf.duration-.3)*sr), f=Math.round(.3*sr);
   for(let ch=0;ch<buf.numberOfChannels;ch++){
@@ -79,14 +79,12 @@ function loopable(buf){ // sambungan loop dibuat halus dengan crossfade
 }
 function load(inst,m){
   if(!SAMPLE[inst])return;
-  if(inst!==bankInst){bank={};loading={};bankInst=inst} // hemat RAM: simpan satu alat musik saja
-  const store=bank;
-  return loading[m]||=fetch(SF+SAMPLE[inst]+'-mp3/'+FLAT[m%12]+(Math.floor(m/12)-1)+'.mp3')
+  return loading[inst+m]||=fetch(SF+SAMPLE[inst]+'-mp3/'+FLAT[m%12]+(Math.floor(m/12)-1)+'.mp3')
     .then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(x=>audio.decodeAudioData(x))
     .then(buf=>{
       const d=buf.getChannelData(0); let i=0; while(i<d.length&&Math.abs(d[i])<.01)i++;
       buf.skip=Math.min(i/buf.sampleRate,.5);
-      if(LONG.includes(inst))loopable(buf); store[m]=buf})
+      if(LONG.includes(inst))loopable(buf); bank[inst+m]=buf})
     .catch(()=>{}); // gagal: pakai suara cadangan
 }
 async function preload(){
@@ -105,7 +103,7 @@ function sustain(buf){ // salinan yang volumenya diratakan, supaya nada petik bi
 }
 function sample(inst,m,out,t,long){
   load(inst,m);
-  const buf=inst===bankInst&&bank[m];
+  const buf=bank[inst+m];
   if(!buf)return;
   const src=audio.createBufferSource(), use=long&&!LONG.includes(inst)?sustain(buf):buf;
   src.buffer=use; if(long){src.loop=true;src.loopStart=use.loopA;src.loopEnd=use.loopB} src.connect(out); src.start(t,buf.skip);
@@ -115,7 +113,7 @@ let ringing=[];
 const hush=()=>{if(audio)for(const a of ringing)a.gain.cancelScheduledValues(0),a.gain.setTargetAtTime(0,audio.currentTime,.05);ringing=[]};
 function sound(inst,m,t,vol,dur){
   const a=audio.createGain(), end=t+dur;
-  a.connect(bus); ringing.push(a);
+  a.connect(fxIn); ringing.push(a);
   if(ringing.length>(lite?8:20))ringing.shift().disconnect(); // batasi suara menumpuk
   const fade=v=>{a.gain.cancelScheduledValues(t);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(v*.3,t+dur*.7);a.gain.exponentialRampToValueAtTime(.001,end)};
   fade(vol);
@@ -144,9 +142,9 @@ function pluck(i){
   const tones=chord?[at(i),at(i+2),at(i+4)]:[at(i)];
   const inst=$('inst').value;
   // gitar: chord dibunyikan 6 senar berurutan seperti digenjreng
-  hush();
+  if(!sus())hush();
   const voices=inst==='gitar'&&chord&&!lite?[tones[0]-12,tones[2]-12,tones[0],tones[1],tones[2],tones[0]+12]:tones;
-  voices.forEach((m,k)=>sound(inst,m,audio.currentTime+(inst==='gitar'?k*.022:0),.5/Math.sqrt(voices.length),length(strings[i])));
+  voices.forEach((m,k)=>sound(inst,m,audio.currentTime+(inst==='gitar'?k*.022:0),.5/Math.sqrt(voices.length),length(strings[i])*(sus()?2:1)));
   lit=tones.map(m=>m%12);
   const third=(tones[1]-tones[0]+12)%12;
   show(note(tones[0])+(chord?(third===4?'':(tones[2]-tones[0]+12)%12===6?'dim':'m'):''),tones,false);
@@ -165,8 +163,8 @@ let freq;
 function layout(){
   const px=c.height/(c.clientHeight||c.height); // satuan kanvas per piksel layar
   const u=px*Math.min(1.5,Math.max(.8,Math.min(innerWidth,innerHeight)/480));
-  const d=$('dock').getBoundingClientRect(), side=d.height>d.width;
-  return {u, mid:side?c.height-34*u:Math.min(d.top,innerHeight-36)*px-30*u, x0:side?Math.max(16*u,(innerWidth-d.left+8)*px):16*u};
+  const d=$('dock').getBoundingClientRect(), side=d.height>d.width, f=$('fx').hidden?null:$('fx').getBoundingClientRect();
+  return {u, mid:side?c.height-34*u-(f?56*px:0):Math.min(f?f.top:d.top,innerHeight-36)*px-30*u, x0:side?Math.max(16*u,(innerWidth-d.left+8)*px):16*u};
 }
 function spectrum(){
   if(!eq)return;
@@ -221,7 +219,7 @@ function raised(p){
   const bend=(a,b,c,e)=>{const m=vec(a,b),n=vec(c,e);return Math.acos(Math.max(-1,Math.min(1,(m[0]*n[0]+m[1]*n[1]+m[2]*n[2])/(d(a,b)*d(c,e)||1))))*180/Math.PI};
   const up=[];
   // jempol: harus lurus DAN jauh dari pangkal telunjuk
-  if(bend(2,3,3,4)<30&&bend(1,2,2,3)<35&&d(4,5)>.65*d(0,9))up.push(0);
+  if(bend(2,3,3,4)<50&&d(4,5)>.5*d(0,9)&&d(4,17)>d(3,17))up.push(0);
   // jari lain: sendi tengah dan ujung lurus, ujungnya jauh dari pergelangan
   [5,9,13,17].forEach((m,i)=>{if(bend(m,m+1,m+1,m+2)<40&&bend(m+1,m+2,m+2,m+3)<40&&d(0,m+3)>d(0,m+1)*1.15)up.push(i+1)});
   return up;
@@ -230,14 +228,14 @@ function release(keep){
   if(!audio)return;
   const t=audio.currentTime;
   clearInterval(restrum);
-  for(const {o,a} of held){a.gain.cancelScheduledValues(t);a.gain.setTargetAtTime(0,t,.03);o.stop(t+.2);o.lfo?.stop(t+.2)}
+  for(const {o,a} of held){a.gain.cancelScheduledValues(t);a.gain.setTargetAtTime(0,t,sus()?.7:.03);const e=t+(sus()?3:.2);o.stop(e);o.lfo?.stop(e)}
   held=[]; if(keep)return; lit=[]; if(shown?.hold)shown=null;
 }
-let restrum;
+let restrum, lastDet=0;
 function hold(m,vol,delay){
   const inst=$('inst').value, a=audio.createGain(), t=audio.currentTime+delay;
   a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.012);
-  a.connect(bus);
+  a.connect(fxIn);
   let o=sample(inst,m,a,t);
   if(o&&LONG.includes(inst)){o.loop=true;o.loopStart=o.buffer.loopA;o.loopEnd=o.buffer.loopB}
   o||=voice(inst,m,a,t);
@@ -255,7 +253,8 @@ function fingers(hands){
   const c=pick(hands);
   const key=c?c.name+'|'+$('inst').value:'';
   count=key===pending?count+1:1; pending=key;
-  if(count<2||key===heldKey)return; // 2 deteksi harus sama, supaya tidak asal bunyi
+  const now=performance.now(), slow=now-lastDet>60; lastDet=now; // HP lambat: langsung bunyi
+  if(count<(slow?1:2)||key===heldKey)return; // 2 deteksi harus sama, supaya tidak asal bunyi
   release(); heldKey=key;
   if(!c)return;
   play(c.tones);
@@ -326,14 +325,12 @@ function frame(){
 }
 let sayTimer;
 const say=t=>{$('s').textContent=t;clearTimeout(sayTimer);sayTimer=setTimeout(()=>$('s').textContent='',5000)};
-const sheets={style:'pStyle',set:'pSet'};
+const sheets={style:'pStyle',set:'pSet',loop:'pLoop'};
 for(const id in sheets)$(id).onclick=()=>{for(const k in sheets)$(sheets[k]).hidden=k!==id||!$(sheets[k]).hidden};
 c.onclick=()=>{for(const k in sheets)$(sheets[k]).hidden=true};
 const limit=(p,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(what+' kelamaan (lebih dari 60 detik)')),60000))]);
 let running=false;
-$('go').onclick=async()=>{
-  $('go').disabled=true;
-  try{
+function initAudio(){
     if(!audio){
       audio=new AudioContext({latencyHint:'interactive'}); bus=audio.createDynamicsCompressor(); eq=audio.createAnalyser(); eq.fftSize=256;
       audio.rec=audio.createMediaStreamDestination();
@@ -344,8 +341,13 @@ $('go').onclick=async()=>{
         bus.connect(verb); verb.connect(wet); wet.connect(audio.destination); wet.connect(audio.rec);
       }
       bus.connect(audio.destination); bus.connect(audio.rec); bus.connect(eq);
-      const idle=audio.createConstantSource(); idle.offset.value=0; idle.connect(audio.rec); idle.start();
+      const idle=audio.createConstantSource(); idle.offset.value=0; idle.connect(audio.rec); idle.start(); buildFx();
     }
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true;
+  try{
+    initAudio();
     audio.resume(); preload();
     if(!v.srcObject){
       say('1/3 Membuka kamera... pilih Izinkan kalau ditanya.');
@@ -375,7 +377,7 @@ $('clr').onclick=()=>{hush();strings=[];$('clr').hidden=true};
 label();
 document.fonts?.load('800 30px Montserrat').catch(()=>{});
 $('inst').onchange=async()=>{
-  stopFingers(); if(!audio)return;
+  stopFingers(); showFx(); if(!audio)return;
   say('Memuat suara...'); await preload(); say('Suara siap.');
 };
 $('main').onchange=()=>{
@@ -399,3 +401,102 @@ $('rec').onclick=()=>{
   recorder.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='object-x.'+type.split(/[\/;]/)[1];a.click()};
   recorder.start(); $('rec').classList.add('on'); say('Merekam...');
 };
+
+// ===== Pedal efek =====
+const on={dist:false,rev:false,dly:false,sus:false};
+const PEDAL={gitar:[['clean','Akustik'],['dist','Distorsi'],['rev','Reverb'],['dly','Delay']],piano:[['sus','Sustain']]};
+const sus=()=>$('inst').value==='piano'&&on.sus;
+let fxIn, fxNode;
+function buildFx(){
+  fxIn=audio.createGain(); const post=audio.createGain(), dry=audio.createGain();
+  const shaper=audio.createWaveShaper(), drive=audio.createGain(), level=audio.createGain();
+  shaper.curve=Float32Array.from({length:1024},(_,i)=>Math.tanh((i/512-1)*4));
+  fxIn.connect(dry); dry.connect(post); fxIn.connect(drive); drive.gain.value=5; drive.connect(shaper); shaper.connect(level); level.connect(post); post.connect(bus);
+  const dIn=audio.createGain(), delay=audio.createDelay(1), fb=audio.createGain();
+  delay.delayTime.value=.32; fb.gain.value=.4; post.connect(dIn); dIn.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(bus);
+  const rIn=audio.createGain(), verb=audio.createConvolver(), len=audio.sampleRate*(lite?1:2), ir=audio.createBuffer(1,len,audio.sampleRate), d=ir.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3;
+  verb.buffer=ir; post.connect(rIn); rIn.connect(verb); verb.connect(bus);
+  fxNode={dry,level,dIn,rIn}; applyFx();
+}
+function applyFx(){
+  if(!fxNode)return; const g=$('inst').value==='gitar', d=g&&on.dist;
+  fxNode.dry.gain.value=d?0:1; fxNode.level.gain.value=d?.35:0;
+  fxNode.dIn.gain.value=g&&on.dly?.5:0; fxNode.rIn.gain.value=g&&on.rev?.6:0;
+}
+function showFx(){
+  const list=PEDAL[$('inst').value]; $('fx').hidden=!list; $('fx').innerHTML='';
+  for(const [k,name] of list||[]){
+    const b=document.createElement('button'); b.textContent=name;
+    b.className=(k==='clean'?!(on.dist||on.rev||on.dly):on[k])?'on':'';
+    b.onclick=()=>{if(k==='clean')on.dist=on.rev=on.dly=false;else on[k]=!on[k];applyFx();showFx()};
+    $('fx').append(b);
+  }
+  applyFx();
+}
+showFx();
+
+// ===== Loop musik: 1 birama = 8 ketukan, 4 chord =====
+const ROWS=[['kick','Kick'],['snare','Snare'],['hat','Hihat'],['bass','Bass'],['piano','Piano'],['gitar','Gitar'],['sax','Sax'],['trompet','Terompet'],['strings','String']];
+let song={bpm:90,chords:['C','Am','F','G'],grid:{kick:'10001000',snare:'00100010',hat:'11111111',bass:'10001010'}};
+try{song=JSON.parse(localStorage.getItem('objLoop'))||song}catch{}
+const save=()=>{try{localStorage.setItem('objLoop',JSON.stringify(song))}catch{}};
+const tonesOf=n=>{const base=BASE[LETTER.indexOf(n[0])]+(n.includes('#')?1:0);return [base,base+(n.endsWith('m')?3:4),base+7]};
+let noise, timer=null, step=0, next=0;
+function drum(k,t){
+  const a=audio.createGain(), len=k==='hat'?.05:.18; a.connect(bus);
+  a.gain.setValueAtTime(k==='kick'?.9:k==='snare'?.4:.15,t); a.gain.exponentialRampToValueAtTime(.001,t+len);
+  let src;
+  if(k==='kick'){src=audio.createOscillator();src.frequency.setValueAtTime(150,t);src.frequency.exponentialRampToValueAtTime(45,t+.15);src.connect(a)}
+  else{
+    if(!noise){noise=audio.createBuffer(1,audio.sampleRate/4,audio.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const f=audio.createBiquadFilter(); f.type='highpass'; f.frequency.value=k==='hat'?7000:1200;
+    src=audio.createBufferSource(); src.buffer=noise; src.connect(f); f.connect(a);
+  }
+  src.start(t); src.stop(t+len);
+}
+const notesOf=(k,tones,i)=>k==='bass'?[tones[0]-24]:k==='sax'||k==='trompet'?[tones[i%3]+12]:tones;
+function tone(inst,m,t,dur,vol){
+  const a=audio.createGain(); a.connect(bus);
+  a.gain.setValueAtTime(vol,t); a.gain.setTargetAtTime(0,t+dur,.08);
+  const o=sample(inst,m,a,t)||voice(inst,m,a,t);
+  o.stop(t+dur+.4); o.lfo?.stop(t+dur+.4);
+}
+function tick(){
+  while(next<audio.currentTime+.2){
+    const i=step%8, bar=Math.floor(step/8)%4, dt=30/song.bpm, tones=tonesOf(song.chords[bar]);
+    for(const [k] of ROWS){
+      const row=song.grid[k]; if(row?.[i]!=='1')continue;
+      if(k==='kick'||k==='snare'||k==='hat'){drum(k,next);continue}
+      let n=1; while(i+n<8&&row[i+n]!=='1')n++; // bunyi sampai ketukan aktif berikutnya
+      const ns=notesOf(k,tones,i);
+      ns.forEach((m,j)=>tone(k,m,next+(k==='gitar'?j*.02:0),n*dt*.95,(k==='bass'?.8:.5)/Math.sqrt(ns.length)));
+    }
+    [...$('chords').children].forEach((x,j)=>x.classList.toggle('now',j===bar));
+    next+=dt; step++;
+  }
+}
+const stopLoop=()=>{clearInterval(timer);timer=null;$('lplay').textContent='Mainkan loop'};
+$('lplay').onclick=async()=>{
+  if(timer)return stopLoop();
+  initAudio(); await audio.resume(); $('lplay').textContent='Memuat...';
+  await Promise.all(ROWS.slice(3).flatMap(([k])=>song.grid[k]?.includes('1')?song.chords.flatMap(ch=>[0,1,2].flatMap(i=>notesOf(k,tonesOf(ch),i).map(m=>load(k,m)))):[]));
+  step=0; next=audio.currentTime+.1; clearInterval(timer); timer=setInterval(tick,40); $('lplay').textContent='Stop loop';
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLoop()});
+song.chords.forEach((ch,j)=>{
+  const sel=document.createElement('select'); sel.setAttribute('aria-label','Chord '+(j+1));
+  for(const l of LETTER)for(const x of ['','m','#','#m'])sel.add(new Option(l+x));
+  sel.value=ch; sel.onchange=()=>{song.chords[j]=sel.value;save()}; $('chords').append(sel);
+});
+for(const [k,name] of ROWS){
+  const row=document.createElement('div'); row.className='row'; row.append(Object.assign(document.createElement('span'),{textContent:name}));
+  for(let i=0;i<8;i++){
+    const b=document.createElement('button'); b.setAttribute('aria-label',name+' ketukan '+(i+1));
+    b.className=song.grid[k]?.[i]==='1'?'on':'';
+    b.onclick=()=>{const a=[...(song.grid[k]||'00000000')];a[i]=a[i]==='1'?'0':'1';song.grid[k]=a.join('');b.classList.toggle('on');save()};
+    row.append(b);
+  }
+  $('grid').append(row);
+}
+$('bpm').value=song.bpm; $('bpm').oninput=()=>{song.bpm=+$('bpm').value;save()};

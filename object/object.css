@@ -84,3 +84,19 @@ html body[data-theme] #dock svg{filter:none;fill-opacity:.15}
 html body[data-theme] #dock #rec svg .solid{fill:#ff453a;stroke:#ff453a;fill-opacity:1}
 html body[data-theme] .sheet select,html body[data-theme] .sheet button{color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .sheet option{color:#000}
+
+#loop{--k:#7dffa8}
+#dock button:not(#hide){width:56px!important}
+#pLoop{width:min(94vw,380px);max-height:calc(100% - 210px)}
+#chords{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#chords select{min-width:0;padding:8px 2px}
+#chords .now{outline:2px solid #7dffa8}
+.row{display:grid;grid-template-columns:62px repeat(8,1fr);gap:3px;align-items:center;margin-bottom:4px;font-size:12px}
+html body .sheet .row button{height:30px;padding:0;border-radius:6px}
+html body .sheet .row button.on{background:#7dffa8}
+#fx{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));display:flex;gap:6px}
+#fx[hidden]{display:none}
+#fx button{font:700 12px 'Chakra Petch',system-ui,sans-serif;color:#fff;background:#071420e6;border:1.5px solid #ffffff55;border-radius:10px;padding:12px 10px;white-space:nowrap;cursor:pointer}
+#fx button.on{background:#ffd34d;border-color:#ffd34d;color:#1b1300}
+body.nodock #fx{bottom:calc(40px + env(safe-area-inset-bottom))}
+@media (orientation:landscape) and (max-height:560px){#fx{bottom:8px}#dock button:not(#hide){height:48px!important}#pLoop{max-height:calc(100% - 20px);bottom:10px}}
